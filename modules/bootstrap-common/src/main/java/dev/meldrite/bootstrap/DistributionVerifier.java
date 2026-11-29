@@ -1,5 +1,7 @@
 package dev.meldrite.bootstrap;
 
+import dev.meldrite.foundation.BuildTarget;
+
 import java.util.Objects;
 import java.util.Set;
 
@@ -43,6 +45,18 @@ public final class DistributionVerifier {
             throw new Rejected("MISSING_REQUIRED_CAPABILITY", "Required capability or actual port absent");
         }
     }
+    /** Runtime compositions must verify observed loader identity as well as the legacy checks. */
+    public void verify(Manifest manifest, Environment environment, BuildTarget expected, BuildTarget observed) {
+        Objects.requireNonNull(expected); Objects.requireNonNull(observed);
+        if (!manifest.id().equals("mc-" + expected.id())
+                || !manifest.minecraftVersion().equals(expected.minecraftVersion())
+                || !environment.minecraftVersion().equals(observed.minecraftVersion())
+                || !expected.equals(observed)) {
+            throw new Rejected("DISTRIBUTION_MISMATCH", "Expected " + expected.id() + ", observed " + observed.id());
+        }
+        verify(manifest, environment);
+    }
+
     private static void token(String value) {
         if (Objects.requireNonNull(value).isBlank()) throw new IllegalArgumentException("Empty manifest value");
     }

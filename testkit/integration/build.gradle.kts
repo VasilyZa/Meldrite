@@ -1,20 +1,24 @@
 import groovy.json.JsonSlurper
 plugins { id("meldrite.java") }
+val fixtureTarget = project.meldriteTargets.getValue("1.20.1-fabric")
+val fixtureManifest = rootProject.file("distributions/${fixtureTarget.distributionId}/build/distribution.json")
+val nativeProbe = rootProject.file("${fixtureTarget.versionDirectory}/bootstrap/build/native-probes/intermediary.jar")
 dependencies {
     implementation(project(":bootstrap-common"))
     implementation(project(":testkit-runtime"))
     testImplementation(project(":extension-api"))
-    testImplementation(project(":paper-1201"))
+    testImplementation(project(fixtureTarget.adapterProject))
 }
-val protectionApiIndex = JsonSlurper().parse(rootProject.file("contracts/profiles/paper-1.20.1/api-index.json")) as Map<*, *>
-val protectionApiJars = (protectionApiIndex["artifacts"] as List<*>).map { rootProject.file((it as Map<*, *>) ["cachePath"] as String) }
+val apiIndex = JsonSlurper().parse(rootProject.file("contracts/profiles/${fixtureTarget.profile}/api-index.json")) as Map<*, *>
+val apiJars = (apiIndex["artifacts"] as List<*>).map { rootProject.file((it as Map<*, *>)["cachePath"] as String) }
 tasks.test {
-    dependsOn(":mc1201:assemble")
-    dependsOn(":v1201-bootstrap:remapNativeProbeJar")
+    check(project.selectedMeldriteTarget == fixtureTarget) { "The live integration suite requires -Ptarget=${fixtureTarget.id}" }
+    dependsOn("${fixtureTarget.distributionProject}:assemble")
+    dependsOn("${fixtureTarget.bootstrapProject}:remapNativeProbeJar")
     dependsOn("bootstrapSTARTUPFixtureJar", "bootstrapPOSTWORLDFixtureJar", "protectionFixtureJar")
-    inputs.file(rootProject.file("versions/v1_20_1/bootstrap/build/native-probes/intermediary.jar"))
+    inputs.file(nativeProbe)
         .withPropertyName("nativeProbeJar")
-    inputs.file(rootProject.file("distributions/mc-1.20.1/build/distribution.json"))
+    inputs.file(fixtureManifest)
         .withPropertyName("nativeDistributionManifest")
     inputs.dir(layout.buildDirectory.dir("bootstrap-fixture")).withPropertyName("bootstrapFixtures")
     inputs.file(layout.buildDirectory.file("protection-fixture/protection.jar")).withPropertyName("protectionFixture")
@@ -29,7 +33,7 @@ tasks.test {
     systemProperty("meldrite.runtimeNamespace",providers.gradleProperty("runtimeNamespace").getOrElse("intermediary"))
     systemProperty("meldrite.bootstrapFixtures", layout.buildDirectory.dir("bootstrap-fixture").get().asFile.absolutePath)
     systemProperty("meldrite.protectionFixture", layout.buildDirectory.file("protection-fixture/protection.jar").get().asFile.absolutePath)
-    systemProperty("meldrite.nativeProbeJar", rootProject.file("versions/v1_20_1/bootstrap/build/native-probes/intermediary.jar").absolutePath)
+    systemProperty("meldrite.nativeProbeJar", nativeProbe.absolutePath)
     providers.gradleProperty("meldrite.eulaFile").orNull?.let { systemProperty("meldrite.eulaFile",it) }
     providers.gradleProperty("eulaFile").orNull?.let { systemProperty("meldrite.eulaFile",it) }
     providers.gradleProperty("java17Home").orNull?.let { systemProperty("meldrite.java17Home",it) }
@@ -47,9 +51,9 @@ tasks.test {
 }
 
 val compileProtectionFixture = tasks.register<JavaCompile>("compileProtectionFixture") {
-    dependsOn(rootProject.tasks.named("verifyContractArtifacts"))
+    dependsOn(rootProject.tasks.named("verifyContractArtifacts-${fixtureTarget.profile}"))
     source(rootProject.fileTree("testkit/fixtures/protection/src/main/java"))
-    classpath = files(protectionApiJars)
+    classpath = files(apiJars)
     destinationDirectory.set(layout.buildDirectory.dir("protection-fixture/classes"))
     options.release.set(17)
 }
@@ -69,10 +73,8 @@ val protectionFixtureJar = tasks.register<Jar>("protectionFixtureJar") {
     from(descriptor) { rename { "plugin.yml" } }
 }
 
-val apiIndex = JsonSlurper().parse(rootProject.file("contracts/profiles/paper-1.20.1/api-index.json")) as Map<*, *>
-val apiJars = (apiIndex["artifacts"] as List<*>).map { rootProject.file((it as Map<*, *>)["cachePath"] as String) }
 val compileBootstrapFixture = tasks.register<JavaCompile>("compileBootstrapFixture") {
-    dependsOn(rootProject.tasks.named("verifyContractArtifacts"))
+    dependsOn(rootProject.tasks.named("verifyContractArtifacts-${fixtureTarget.profile}"))
     source(rootProject.fileTree("testkit/fixtures/bootstrap/src/main/java"))
     classpath = files(apiJars)
     destinationDirectory.set(layout.buildDirectory.dir("bootstrap-fixture/classes"))

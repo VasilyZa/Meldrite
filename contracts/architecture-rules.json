@@ -519,9 +519,9 @@
         "org/spigotmc/"
       ]
     },
-    "v1201-bridge": {
-      "path": "versions/v1_20_1/bridge",
-      "gradlePath": ":v1201-bridge",
+    "v1201-bridge-fabric": {
+      "path": "versions/v1_20_1-fabric/bridge",
+      "gradlePath": ":v1201-bridge-fabric",
       "allowedProjectDependencies": [":bridge-spi", ":extension-api"],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
@@ -569,9 +569,9 @@
         "org/bukkit/craftbukkit/v1_20_R1/": ["org.bukkit.", "org/bukkit/"]
       }
     },
-    "v1211-bridge": {
-      "path": "versions/v1_21_1/bridge",
-      "gradlePath": ":v1211-bridge",
+    "v1211-bridge-fabric": {
+      "path": "versions/v1_21_1-fabric/bridge",
+      "gradlePath": ":v1211-bridge-fabric",
       "maxJavaMajor": 65,
       "allowedProjectDependencies": [":bridge-spi", ":extension-api"],
       "allowedExternalCompileDependencies": [],
@@ -590,11 +590,11 @@
         "org/spigotmc/"
       ]
     },
-    "v1211-bootstrap": {
-      "path": "versions/v1_21_1/bootstrap",
-      "gradlePath": ":v1211-bootstrap",
+    "v1211-bootstrap-fabric": {
+      "path": "versions/v1_21_1-fabric/bootstrap",
+      "gradlePath": ":v1211-bootstrap-fabric",
       "maxJavaMajor": 65,
-      "allowedProjectDependencies": [":adventure", ":bootstrap-common", ":bridge-spi", ":paper-1211", ":plugin-classloading", ":v1211-bridge"],
+      "allowedProjectDependencies": [":adventure", ":bootstrap-common", ":bridge-spi", ":paper-1211", ":plugin-classloading", ":v1211-bridge-fabric"],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
       "allowedExternalCompilePrefixes": [
@@ -683,10 +683,10 @@
         "org/spigotmc/"
       ]
     },
-    "v1201-bootstrap": {
-      "path": "versions/v1_20_1/bootstrap",
-      "gradlePath": ":v1201-bootstrap",
-      "allowedProjectDependencies": [":adventure", ":bootstrap-common", ":bridge-spi", ":paper-1201", ":plugin-classloading", ":v1201-bridge"],
+    "v1201-bootstrap-fabric": {
+      "path": "versions/v1_20_1-fabric/bootstrap",
+      "gradlePath": ":v1201-bootstrap-fabric",
+      "allowedProjectDependencies": [":adventure", ":bootstrap-common", ":bridge-spi", ":paper-1201", ":plugin-classloading", ":v1201-bridge-fabric"],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
       "allowedExternalCompilePrefixes": [
@@ -796,9 +796,9 @@
         "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
       ]
     },
-    "mc1201": {
-      "path": "distributions/mc-1.20.1",
-      "gradlePath": ":mc1201",
+    "mc1201-fabric": {
+      "path": "distributions/mc-1.20.1-fabric",
+      "gradlePath": ":mc1201-fabric",
       "allowedProjectDependencies": [],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
@@ -810,9 +810,9 @@
         "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
       ]
     },
-    "mc1211": {
-      "path": "distributions/mc-1.21.1",
-      "gradlePath": ":mc1211",
+    "mc1211-fabric": {
+      "path": "distributions/mc-1.21.1-fabric",
+      "gradlePath": ":mc1211-fabric",
       "allowedProjectDependencies": [],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
@@ -838,6 +838,7 @@
   "forbiddenExternalGroups": [
     "net.minecraft",
     "net.fabricmc",
+    "net.minecraftforge",
     "org.spongepowered",
     "org.bukkit",
     "com.destroystokyo.paper",

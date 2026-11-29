@@ -28,7 +28,7 @@ public final class GenerateCraftPlayer {
     }
     public static void main(String[] args) throws Exception {
         Path root = args.length == 0 ? Path.of(".") : Path.of(args[0]);
-        Path nativeDirectory = root.resolve("versions/v1_20_1/bootstrap/src/main/java/org/bukkit/craftbukkit/v1_20_R1/entity");
+        Path nativeDirectory = root.resolve("versions/v1_20_1-fabric/bootstrap/src/main/java/org/bukkit/craftbukkit/v1_20_R1/entity");
         Path target = nativeDirectory.resolve("CraftPlayer.java");
         Source previous = parse(target);
         Source entity = parse(nativeDirectory.resolve("CraftEntity.java"));

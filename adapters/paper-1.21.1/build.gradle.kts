@@ -20,6 +20,6 @@ dependencies {
     compileOnly(files(contractArtifacts))
     testImplementation(project(":testkit-runtime"))
 }
-tasks.named("compileJava") { dependsOn(rootProject.tasks.named("verifyContractArtifacts")) }
+tasks.named("compileJava") { dependsOn(rootProject.tasks.named("verifyContractArtifacts-paper-1.21.1")) }
 tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
 tasks.test { systemProperty("meldrite.root", rootProject.projectDir.absolutePath) }

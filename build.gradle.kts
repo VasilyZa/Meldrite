@@ -6,32 +6,64 @@ plugins { base; `java-base` }
 val localRepositories = Properties()
 val localRepositoryFile = file(".gradle/meldrite/local-repositories.properties")
 if (localRepositoryFile.isFile) localRepositoryFile.inputStream().use(localRepositories::load)
-val moduleTests = subprojects.map { "${it.path}:test" }
-tasks.register("test") { group = "verification"; dependsOn(moduleTests) }
-tasks.register("fixtureTest") { group = "verification"; dependsOn(subprojects.map { "${it.path}:fixtureTest" }) }
+@Suppress("UNCHECKED_CAST")
+val targets = extensions.extraProperties["meldrite.targets"] as Map<String, Map<String, Any>>
+val targetId = extensions.extraProperties["meldrite.selected-target"] as String
+val target = targets.getValue(targetId)
+val targetProfile = target.getValue("profile") as String
+val requestedProfile = providers.gradleProperty("profile").orNull
+val knownProfiles = targets.values.map { it.getValue("profile") as String }.toSet()
+fun apiProfile(): String = (requestedProfile ?: targetProfile).also {
+    require(it in knownProfiles) { "Unsupported profile: $it" }
+}
+fun checkTargetProfile() {
+    require(requestedProfile == null || requestedProfile == targetProfile) {
+        "Target $targetId requires profile $targetProfile (requested: $requestedProfile)"
+    }
+}
+val distributionId = "mc-$targetId"
+val liveSuiteProject = ":testkit-integration".takeIf { targetId == "1.20.1-fabric" }
+fun projectPaths(spec: Map<String, Any>) =
+    listOf("bridgeProject", "bootstrapProject", "distributionProject", "adapterProject").map { spec.getValue(it) as String }
+val registeredProjectPaths = targets.values.flatMap(::projectPaths).toSet()
+val selectedProjectPaths = projectPaths(target).toSet()
+val targetProjects = subprojects.filter { it.path !in registeredProjectPaths || it.path in selectedProjectPaths }
+val testProjects = targetProjects.filter { it.path != ":testkit-integration" || it.path == liveSuiteProject }
+tasks.register("testTarget") {
+    group = "verification"
+    description = "Run the shared tests and the selected target's tests."
+    checkTargetProfile()
+    dependsOn(testProjects.map { "${it.path}:test" })
+}
+tasks.register("fixtureTestTarget") {
+    group = "verification"
+    description = "Run the shared and selected target fixture suites."
+    checkTargetProfile()
+    dependsOn(testProjects.map { "${it.path}:fixtureTest" })
+}
+// Explicit :test / :fixtureTest still work. Bare 'test' is Gradle's recursive task selector.
+tasks.register("test") { group = "verification"; dependsOn("testTarget") }
+tasks.register("fixtureTest") { group = "verification"; dependsOn("fixtureTestTarget") }
 tasks.register("integrationTest") {
     group = "verification"
-    description = "Run the selected integration matrix."
-    dependsOn(":testkit-integration:test")
-    doFirst {
-        val mc = providers.gradleProperty("mc").getOrElse("1.20.1")
-        val profile = providers.gradleProperty("profile").getOrElse("paper-$mc")
-        require(mc in setOf("1.20.1", "1.21.1")) { "Unsupported mc=$mc" }
-        require(profile == "paper-$mc") { "profile must match mc: paper-$mc" }
-        require(providers.gradleProperty("modset").getOrElse("fixture").isNotBlank()) { "modset must be non-empty" }
-        require(providers.gradleProperty("scenario").getOrElse("all").isNotBlank()) { "scenario must be non-empty" }
-    }
+    description = "Run the 1.20.1-fabric live integration suite and shared fixtures."
+    checkTargetProfile()
+    require(liveSuiteProject != null) { "No live integration suite is registered for $targetId" }
+    require(providers.gradleProperty("modset").getOrElse("fixture").isNotBlank()) { "modset must be non-empty" }
+    require(providers.gradleProperty("scenario").getOrElse("all").isNotBlank()) { "scenario must be non-empty" }
+    dependsOn("$liveSuiteProject:test")
 }
 tasks.register<JavaExec>("verifyRelease") {
     group = "verification"
-    description = "Verify the selected release policy and compatibility report."
+    description = "Verify the selected target's release policy and distribution manifest."
+    checkTargetProfile()
+    val requestedDistribution = providers.gradleProperty("distribution").orNull
+    require(requestedDistribution == null || requestedDistribution == distributionId) {
+        "Target $targetId requires distribution $distributionId (requested: $requestedDistribution)"
+    }
     dependsOn(":testkit-contract:classes")
     mainClass.set("dev.meldrite.contract.ReleaseVerifier")
-    doFirst {
-        args("verify", rootDir.absolutePath,
-            "--profile", providers.gradleProperty("profile").getOrElse("paper-1.20.1"),
-            "--distribution", providers.gradleProperty("distribution").getOrElse("mc-1.20.1"))
-    }
+    args("verify", rootDir.absolutePath, "--target", targetId)
 }
 tasks.register<JavaExec>("lockTools") {
     group = "verification"
@@ -48,8 +80,7 @@ tasks.register<JavaExec>("lockContracts") {
     dependsOn(":testkit-contract:classes", "lockTools")
     mainClass.set("dev.meldrite.contract.ArtifactLocker")
     doFirst {
-        val profile = providers.gradleProperty("profile").getOrElse("paper-1.20.1")
-        require(profile in setOf("paper-1.20.1", "paper-1.21.1")) { "Unsupported profile=$profile" }
+        val profile = apiProfile()
         require(!gradle.startParameter.isOffline) { "Contract resolution is unavailable offline; run verifyContracts" }
         args("lock", if (profile == "paper-1.20.1") "contracts/lock-input.json" else "contracts/lock-input-$profile.json")
         localRepositories.getProperty("centralRepository")?.let { args("--central-repository", it) }
@@ -57,41 +88,46 @@ tasks.register<JavaExec>("lockContracts") {
 }
 tasks.register<JavaExec>("verifyContracts") {
     group = "verification"
-    dependsOn(subprojects.map { "${it.path}:classes" })
+    checkTargetProfile()
+    dependsOn(targetProjects.map { "${it.path}:classes" })
     mainClass.set("dev.meldrite.contract.ContractAudit")
-    doFirst {
-        val profile = providers.gradleProperty("profile").getOrElse("paper-1.20.1")
-        require(profile in setOf("paper-1.20.1", "paper-1.21.1")) { "Unsupported profile=$profile" }
-        args("verify", rootDir.absolutePath, "--profile", profile)
-    }
+    args("verify", rootDir.absolutePath, "--target", targetId)
     jvmArgs("-Xmx2g")
 }
-tasks.register<JavaExec>("verifyContractArtifacts") {
+fun JavaExec.verifyApiArtifacts(profile: String) {
     group = "verification"
     dependsOn(":testkit-contract:classes")
     mainClass.set("dev.meldrite.contract.LockVerifier")
-    doFirst {
-        val profile = providers.gradleProperty("profile").getOrElse("paper-1.20.1")
-        args("verify", "contracts/locks/$profile.lock.json", "contracts/locks/tools.lock.json", "--cache", rootDir.absolutePath)
-    }
+    args("verify", "contracts/locks/$profile.lock.json", "contracts/locks/tools.lock.json", "--cache", rootDir.absolutePath)
+}
+tasks.register<JavaExec>("verifyContractArtifacts") { verifyApiArtifacts(apiProfile()) }
+for (profile in knownProfiles) {
+    tasks.register<JavaExec>("verifyContractArtifacts-$profile") { verifyApiArtifacts(profile) }
 }
 tasks.register<JavaExec>("generateContracts") {
     group = "verification"
-    description = "Explicitly regenerate the selected locked inventory and initial unsupported bindings."
+    description = "Explicitly regenerate the locked inventory and initial unsupported bindings for the selected target."
+    checkTargetProfile()
     dependsOn(":testkit-contract:classes")
     mainClass.set("dev.meldrite.contract.ContractAudit")
+    args("generate", rootDir.absolutePath, "--target", targetId)
     jvmArgs("-Xmx2g")
-    doFirst {
-        val profile = providers.gradleProperty("profile").getOrElse("paper-1.20.1")
-        require(profile in setOf("paper-1.20.1", "paper-1.21.1")) { "Unsupported profile=$profile" }
-        args("generate", rootDir.absolutePath, "--profile", profile)
-    }
+}
+tasks.register<JavaExec>("contractBehaviorFingerprint") {
+    group = "verification"
+    description = "Print the current evidence fingerprint for the selected target; does not issue evidence."
+    checkTargetProfile()
+    dependsOn(":testkit-contract:classes")
+    mainClass.set("dev.meldrite.contract.ContractAudit")
+    args("fingerprint", rootDir.absolutePath, "--target", targetId)
 }
 tasks.register<JavaExec>("verifyArchitecture") {
     group = "verification"
     dependsOn(subprojects.map { "${it.path}:classes" })
     mainClass.set("dev.meldrite.contract.ArchitectureVerifier")
     doFirst {
+        @Suppress("UNCHECKED_CAST")
+        val targetByProject = rootProject.extensions.extraProperties["meldrite.target-by-project"] as Map<String, String>
         val projectEdges = linkedMapOf<String, List<String>>()
         val directExternal = linkedMapOf<String, List<String>>()
         val resolvedExternal = linkedMapOf<String, List<String>>()
@@ -101,6 +137,14 @@ tasks.register<JavaExec>("verifyArchitecture") {
         val compileFiles = linkedMapOf<String, List<String>>()
         val runtimeFiles = linkedMapOf<String, List<String>>()
         rootProject.allprojects.filter { it != rootProject }.forEach { candidate ->
+            // Loom's nested JAR configuration is separate from the compile/runtime graphs below.
+            candidate.configurations.findByName("include")?.allDependencies
+                ?.withType(org.gradle.api.artifacts.ProjectDependency::class.java)?.forEach { dependency ->
+                    val owner = targetByProject[dependency.path]
+                    require(owner == null || owner == targetByProject[candidate.path]) {
+                        "CROSS_TARGET_PACKAGING: ${candidate.path} must not embed ${dependency.path} ($owner)"
+                    }
+                }
             val compile = candidate.configurations.getByName("compileClasspath")
             projectEdges[candidate.path] = compile.allDependencies.withType(org.gradle.api.artifacts.ProjectDependency::class.java)
                 .map { it.path }.sorted()
@@ -138,14 +182,20 @@ tasks.withType<JavaExec>().configureEach {
         standardOutput = output
         errorOutput = output
         isIgnoreExitValue = true
-        val reportDirectory = rootProject.layout.buildDirectory.dir("reports/meldrite/$name")
+        val reportKey = when (name) {
+            "verifyContracts", "generateContracts", "verifyRelease", "contractBehaviorFingerprint" -> "$name/$targetId"
+            "verifyContractArtifacts", "lockContracts" -> "$name/${apiProfile()}"
+            else -> name
+        }
+        val reportDirectory = rootProject.layout.buildDirectory.dir("reports/meldrite/$reportKey")
         doLast {
             val report = reportDirectory.get().asFile
             report.mkdirs()
             val processOutput = output.toString("UTF-8")
             report.resolve("process.log").writeText(processOutput)
             val exitCode = executionResult.get().exitValue
-            report.resolve("execution.json").writeText("""{"exitCode":$exitCode,"java":17,"processLog":"process.log"}""")
+            val javaFeature = javaLauncher.get().metadata.languageVersion.asInt()
+            report.resolve("execution.json").writeText("""{"exitCode":$exitCode,"java":$javaFeature,"processLog":"process.log"}""")
             logger.lifecycle(processOutput.trimEnd())
             if (exitCode != 0) throw GradleException("$name failed with exit code $exitCode; see ${report.resolve("process.log")}")
         }
@@ -154,6 +204,8 @@ tasks.withType<JavaExec>().configureEach {
                 .getByName("main").runtimeClasspath
         })
         javaLauncher.convention(project.extensions.getByType<JavaToolchainService>().launcherFor {
+            // The locked API inventory includes inherited JDK symbols. Generate and verify it
+            // on the same Java 17 baseline, independent of the game's runtime Java version.
             languageVersion.set(JavaLanguageVersion.of(17))
         })
 }

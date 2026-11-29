@@ -86,7 +86,7 @@ public final class NativeExtensionAudit {
         var audit = new NativeExtensionAudit();
         var parser = Path.of(ClassReader.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         if (Files.isRegularFile(parser)) audit.input(parser);
-        var aliases = LegacyMappings.class.getResource("/meldrite/mappings/1.20.1/legacy-names.bin.gz");
+        var aliases = LegacyMappings.class.getResource("/meldrite/mappings/1.20.1-fabric/legacy-names.bin.gz");
         if (aliases != null && aliases.getProtocol().equals("file")) audit.input(Path.of(aliases.toURI()));
         audit.bindMappings(Path.of(positional.get(2)));
         audit.indexJar(Path.of(positional.get(1))); audit.indexJar(Path.of(positional.get(6))); audit.indexJar(Path.of(positional.get(7)));
@@ -513,6 +513,7 @@ public final class NativeExtensionAudit {
         var unique = new TreeMap<String, String>(); uses.values().forEach(use -> unique.put(use.transformed, use.status));
         var uniqueCounts = new TreeMap<String, Long>(); unique.values().forEach(status -> uniqueCounts.merge(status, 1L, Long::sum));
         var report = new LinkedHashMap<String, Object>(); report.put("schema", 1);
+        report.put("target", "1.20.1-fabric");
         report.put("scope", "Static actual plugin bytecode after EntityAbiTransform + LegacyNameTransform, named native jar, compiled mixin declarations, explicit installed preApply generation models and accesswidener. Generation hooks are modeled, not executed. Multi-version and optional dependency paths are counted; reachability, reflection, source/artifact staleness and behavior remain unverified. ACCESS_NOT_PUBLIC needs caller/subclass/reflection analysis.");
         report.put("asmParser", ClassReader.class.getProtectionDomain().getCodeSource().getLocation().toString());
         report.put("inputs", inputs); report.put("pluginClassesScanned", scannedClasses); report.put("classesWithDirectNativeReferences", nativeClasses);
@@ -531,6 +532,9 @@ public final class NativeExtensionAudit {
         var result = new LinkedHashMap<String, Object>();
         result.put("schemaVersion", 1);
         result.put("minecraft", "1.20.1");
+        result.put("target", "1.20.1-fabric");
+        result.put("loader", "fabric");
+        result.put("profile", "paper-1.20.1");
         result.put("namespace", "intermediary");
         result.put("requests", runtimeRequests.values());
         Files.createDirectories(output.toAbsolutePath().getParent());

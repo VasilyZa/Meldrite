@@ -5,9 +5,11 @@
   "properties": {
     "id": {"type":"string", "pattern":"^[a-z0-9._-]+$"},
     "minecraft": {"type":"string"},
+    "target": {"type":"string", "pattern":"^[0-9]+\\.[0-9]+(\\.[0-9]+)?-[a-z][a-z0-9]*$"},
     "profile": {"type":"string"},
     "entrypoint": {"type":"string"},
     "enabledByDefault": {"type":"boolean"}
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$comment": "An omitted target is a legacy unscoped pack, not a wildcard. PackMatcher verifies target, Minecraft version, profile and plugin JAR hash."
 }

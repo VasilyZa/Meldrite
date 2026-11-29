@@ -1,19 +1,33 @@
 package dev.meldrite.remap;
 
-import java.util.Map;
+import dev.meldrite.foundation.BuildTarget;
+
 import java.util.Arrays;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class RemapCache {
     public enum Status { HIT, MISS, REBUILD }
-    private final Map<String, String> entries = new ConcurrentHashMap<>();
-    public Status check(String plugin, MappingBundle mapping, byte[] input) {
-        String key = plugin + ":" + Integer.toHexString(Arrays.hashCode(input));
-        String fingerprint = mapping.mappingHash() + ":" + mapping.hierarchyHash() + ":" + mapping.transformerVersion();
-        String previous = entries.put(key, fingerprint);
-        if (previous == null) return Status.MISS;
-        return previous.equals(fingerprint) ? Status.HIT : Status.REBUILD;
-    }
-    public void invalidate(String plugin) { entries.keySet().removeIf(key -> key.startsWith(plugin + ":")); }
+    private record Key(Optional<BuildTarget> target, String plugin, int inputHash) {}
+    private final Map<Key, MappingBundle> entries = new ConcurrentHashMap<>();
 
+    /** Legacy cache entries are isolated from target-aware lookups. */
+    public Status check(String plugin, MappingBundle mapping, byte[] input) {
+        return check(Optional.empty(), plugin, mapping, input);
+    }
+
+    public Status check(BuildTarget target, String plugin, MappingBundle mapping, byte[] input) {
+        return check(Optional.of(target), plugin, mapping, input);
+    }
+
+    private Status check(Optional<BuildTarget> target, String plugin, MappingBundle mapping, byte[] input) {
+        Key key = new Key(target, Objects.requireNonNull(plugin), Arrays.hashCode(input));
+        MappingBundle previous = entries.put(key, mapping);
+        if (previous == null) return Status.MISS;
+        return previous.equals(mapping) ? Status.HIT : Status.REBUILD;
+    }
+
+    public void invalidate(String plugin) { entries.keySet().removeIf(key -> key.plugin().equals(plugin)); }
 }

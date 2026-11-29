@@ -5,6 +5,10 @@
   "required": ["schemaVersion", "entries"],
   "properties": {
     "schemaVersion": {"const": 1},
+    "target": {"type": "string", "minLength": 1},
+    "minecraftVersion": {"type": "string", "minLength": 1},
+    "loader": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "minLength": 1},
     "entries": {
       "type": "object",
       "additionalProperties": {
@@ -30,5 +34,11 @@
       }
     }
   },
-  "$comment": "BindingVerifier and ContractAudit also enforce classfile linkage, exact symbol coverage, provider provenance, current source/class/report hashes, and passing named behavior/regression testcases. Schema alone never establishes compatibility."
+  "dependentRequired": {
+    "target": ["minecraftVersion", "loader", "profile"],
+    "minecraftVersion": ["target"],
+    "loader": ["target"],
+    "profile": ["target"]
+  },
+  "$comment": "Implementation bindings require target identity; only Profile-level vendor-bindings shards omit it. ContractAudit verifies that identity as well as linkage, exact symbol coverage and current, passing evidence."
 }

@@ -30,7 +30,7 @@ public final class GenerateCraftBlockData {
         if (args.length != 4) throw new IllegalArgumentException("Usage: GenerateCraftBlockData <repo> <Leaf Craft root> <Mojang mappings> <Yarn tiny>");
         Path root = Path.of(args[0]);
         Path upstream = Path.of(args[1]);
-        Path target = root.resolve("versions/v1_20_1/bootstrap/src/main/java/org/bukkit/craftbukkit/v1_20_R1/block/impl");
+        Path target = root.resolve("versions/v1_20_1-fabric/bootstrap/src/main/java/org/bukkit/craftbukkit/v1_20_R1/block/impl");
         Map<String, String> classes = classMappings(Path.of(args[2]), Path.of(args[3]));
         List<String> skipped = new ArrayList<>();
         int generated = 0;
@@ -83,7 +83,7 @@ public final class GenerateCraftBlockData {
                     text.replace(edit.start, edit.end, edit.text);
                 }
                 int headerEnd = text.indexOf("package ");
-                text.replace(0, headerEnd, "/**\n * " + GENERATED + ".\n * Adapted from Leaf 1.20.1 / CraftBukkit block/impl/" + file.getFileName() + ".\n * Upstream source license: GPL-3.0, see versions/v1_20_1/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt.\n */\n");
+                text.replace(0, headerEnd, "/**\n * " + GENERATED + ".\n * Adapted from Leaf 1.20.1 / CraftBukkit block/impl/" + file.getFileName() + ".\n * Upstream source license: GPL-3.0, see versions/v1_20_1-fabric/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt.\n */\n");
                 Files.createDirectories(output.getParent());
                 Files.writeString(output, text.toString().replaceAll("(?m)^ +$", "").replaceAll("\n{3,}", "\n\n"));
                 generated++;
@@ -94,7 +94,7 @@ public final class GenerateCraftBlockData {
         Files.createDirectories(report.getParent());
         Files.writeString(report, "Generated property adapters: " + generated + "\nUnmapped upstream classes:\n" + String.join("\n", skipped) + "\n");
         Files.copy(upstream.getParent().getParent().getParent().getParent().getParent().getParent().resolve("LICENSE.txt"),
-                root.resolve("versions/v1_20_1/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                root.resolve("versions/v1_20_1-fabric/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         System.out.println("Generated " + generated + " property adapters; unmapped " + skipped.size() + ": " + skipped);
     }
 
@@ -163,7 +163,7 @@ public final class GenerateCraftBlockData {
                     }
                 }
                 """);
-        Files.writeString(root.resolve("versions/v1_20_1/bootstrap/src/main/java/dev/meldrite/v1201/compat/NativeBlockDataBindings.java"), text);
+        Files.writeString(root.resolve("versions/v1_20_1-fabric/bootstrap/src/main/java/dev/meldrite/v1201/compat/NativeBlockDataBindings.java"), text);
         System.out.println("Generated " + bindings.size() + " native block bindings");
     }
 

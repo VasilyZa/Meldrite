@@ -31,7 +31,7 @@ public final class GenerateCraftBlockTemplates {
         if (args.length != 2) throw new IllegalArgumentException("Usage: GenerateCraftBlockTemplates <repo> <Leaf Craft root>");
         Path root = Path.of(args[0]);
         Path sourceRoot = Path.of(args[1]).resolve("block/data");
-        Path targetRoot = root.resolve("versions/v1_20_1/bootstrap/src/main/java/" + CRAFT.replace('.', '/') + "/block/data");
+        Path targetRoot = root.resolve("versions/v1_20_1-fabric/bootstrap/src/main/java/" + CRAFT.replace('.', '/') + "/block/data");
         var compiler = ToolProvider.getSystemJavaCompiler();
         var probes = new StringBuilder();
         var checks = new StringBuilder();
@@ -92,7 +92,7 @@ public final class GenerateCraftBlockTemplates {
                 edits.add(new Edit(body + 1, body + 1, constructors));
                 var result = new StringBuilder(source);
                 for (var edit : edits.stream().sorted(Comparator.comparingInt(Edit::start).reversed()).toList()) result.replace(edit.start(), edit.end(), edit.text());
-                result.insert(0, "/**\n * " + MARKER + ".\n * Adapted from Leaf 1.20.1 / CraftBukkit block/data/" + sourceRoot.relativize(file) + ".\n * GPL-3.0; see versions/v1_20_1/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt.\n */\n");
+                result.insert(0, "/**\n * " + MARKER + ".\n * Adapted from Leaf 1.20.1 / CraftBukkit block/data/" + sourceRoot.relativize(file) + ".\n * GPL-3.0; see versions/v1_20_1-fabric/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt.\n */\n");
                 if (result.indexOf("net.minecraft.world.") >= 0) throw new IllegalStateException("Unmapped native reference: " + file);
                 Files.createDirectories(target.getParent());
                 Files.writeString(target, result);
@@ -137,7 +137,7 @@ public final class GenerateCraftBlockTemplates {
                 count++;
             }
         }
-        Path probe = root.resolve("versions/v1_20_1/bootstrap/src/test/java/dev/meldrite/v1201/compat/NativeBlockTemplateBatchProbe.java");
+        Path probe = root.resolve("versions/v1_20_1-fabric/bootstrap/src/test/java/dev/meldrite/v1201/compat/NativeBlockTemplateBatchProbe.java");
         Files.writeString(probe, """
                 package dev.meldrite.v1201.compat;
 

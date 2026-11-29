@@ -1,7 +1,10 @@
 import groovy.json.JsonSlurper
 import java.io.File
 plugins { id("meldrite.java") }
-sourceSets.main { resources.srcDir(rootProject.file("versions/v1_20_1/mappings/resources")) }
+// Keep the legacy host entry points working from the adapter JAR alone.
+// The Fabric Target owns these sources; the adapter does not depend on its projects.
+val legacyMappingTarget = project.meldriteTargets.getValue("1.20.1-fabric")
+sourceSets.main { resources.srcDir(rootProject.file("${legacyMappingTarget.versionDirectory}/mappings/resources")) }
 // Keep incubator references separate so the ordinary runtime does not require the module.
 val vector = sourceSets.create("vector")
 val compileMain = tasks.named<JavaCompile>("compileJava")
@@ -68,7 +71,7 @@ dependencies {
     testImplementation(project(":testkit-runtime"))
 }
 repositories { maven("https://libraries.minecraft.net/") }
-tasks.named("compileJava") { dependsOn(rootProject.tasks.named("verifyContractArtifacts")) }
+tasks.named("compileJava") { dependsOn(rootProject.tasks.named("verifyContractArtifacts-paper-1.20.1")) }
 
 apply(from = rootProject.file("testkit/fixtures/paper-provider/build.gradle.kts"))
 tasks.test {
