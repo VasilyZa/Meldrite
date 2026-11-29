@@ -72,6 +72,11 @@ contracts/profiles/**/bindings.json
 contracts/profiles/**/capabilities.json
 contracts/profiles/**/domain-batches.json
 contracts/profiles/**/evidence.json
+contracts/targets/**/evidence-reports/
+contracts/targets/**/bindings.json
+contracts/targets/**/capabilities.json
+contracts/targets/**/domain-batches.json
+contracts/targets/**/evidence.json
 javac.*.args
 __pycache__/
 *.py[cod]

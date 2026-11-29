@@ -1,4 +1,6 @@
 package dev.meldrite.paper;
+import dev.meldrite.paper.compat.LegacyPluginRemapping;
+import dev.meldrite.paper.compat.PluginRemapping;
 import dev.meldrite.plugin.classloading.*;
 import dev.meldrite.plugin.runtime.PluginDiscovery.DiscoveredPlugin;
 import dev.meldrite.plugin.spi.*;
@@ -12,7 +14,18 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.Server;
 public final class PaperProviderAdapter {
     private final PluginLoaderEngine engine;private final Server server;private final Path dataRoot;private final LibraryResolver resolver;
-    public PaperProviderAdapter(PluginLoaderEngine engine,Server server,Path dataRoot,LibraryResolver resolver){this.engine=engine;this.server=server;this.dataRoot=dataRoot.toAbsolutePath().normalize();this.resolver=Objects.requireNonNull(resolver);}
+    private final PluginRemapping remapping;
+    public PaperProviderAdapter(PluginLoaderEngine engine, Server server, Path dataRoot, LibraryResolver resolver) {
+        this(engine, server, dataRoot, resolver, new LegacyPluginRemapping());
+    }
+    public PaperProviderAdapter(PluginLoaderEngine engine, Server server, Path dataRoot, LibraryResolver resolver,
+                                PluginRemapping remapping) {
+        this.engine = engine;
+        this.server = server;
+        this.dataRoot = dataRoot.toAbsolutePath().normalize();
+        this.resolver = Objects.requireNonNull(resolver);
+        this.remapping = Objects.requireNonNull(remapping);
+    }
     private final Map<String,MeldriteConfiguredClassLoader> registered=new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String,PhaseVisibilityPolicy> policies=new LinkedHashMap<>();
     public List<PluginHostAdapter> prepare(List<DiscoveredPlugin> discovered,LoadPlan plan)throws Exception {
@@ -41,7 +54,7 @@ public final class PaperProviderAdapter {
             }
             if(descriptor.kind()==PluginDescriptor.Kind.LEGACY)libraries.addAll(resolver.resolve(metadata.description().getLibraries()));
             var policy=new PhaseVisibilityPolicy(new PaperVisibilityPolicy(plan.bootstrapVisibility()));policies.put(id,policy);
-                var access = dev.meldrite.paper.compat.InternalAccessDetector.requiresRemapping(id, found.jar(), libraries)
+                var access = remapping.requiresInternalAccess(id, found.jar(), libraries)
                         ? TransformContext.Access.INTERNAL : TransformContext.Access.API_ONLY;
                 ClassTransform preparation=metadata.meta().getAPIVersion()==null?(bytes,c)->bytes:new dev.meldrite.paper.compat.ModernMaterialTransform();
                 var configured=(MeldriteConfiguredClassLoader)engine.open(id,found.jar(),libraries,access,policy,preparation,(e,p,l,a,c,t,v)->new MeldriteConfiguredClassLoader(e,p,l,a,c,t,v,server,metadata,data,logger,registered));registered.put(id,configured);

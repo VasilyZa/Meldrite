@@ -1,0 +1,7 @@
+{
+  "target": "1.21.1-fabric",
+  "minecraft": "1.21.1",
+  "loader": "fabric",
+  "profile": "paper-1.21.1",
+  "capabilities": ["bootstrap.lifecycle", "events.block-break", "registry.snapshot", "item.nbt-opaque", "extension.services", "craft.abi"]
+}

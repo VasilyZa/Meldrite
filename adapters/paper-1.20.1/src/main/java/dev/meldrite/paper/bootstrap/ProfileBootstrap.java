@@ -8,9 +8,8 @@ import dev.meldrite.paper.facade.*;
 import dev.meldrite.paper.generated.org.bukkit.plugin.ServicesManagerAdapter;
 import dev.meldrite.paper.scheduler.SchedulerAdapter;
 import dev.meldrite.paper.scheduler.PaperSchedulerAdapter;
-import dev.meldrite.paper.compat.LegacyNameTransform;
-import dev.meldrite.paper.compat.EntityAbiTransform;
-import dev.meldrite.paper.compat.LegacyTextConstructorTransform;
+import dev.meldrite.paper.compat.LegacyPluginRemapping;
+import dev.meldrite.paper.compat.PluginRemapping;
 import dev.meldrite.paper.compat.WorldSpawnAbiTransform;
 import dev.meldrite.plugin.classloading.*;
 import dev.meldrite.plugin.runtime.*;
@@ -58,6 +57,7 @@ public final class ProfileBootstrap implements AutoCloseable {
     private final EventFactory eventFactory;
     private volatile PluginManager pluginManager;
     private final CommandMap commandMap;
+    private final PluginRemapping remapping;
     private final Set<Plugin> commandsRegistered = Collections.newSetFromMap(new IdentityHashMap<>());
     private final ComponentCodec components = new ComponentCodec();
     private volatile List<PluginHostAdapter> hosts = List.of();
@@ -76,31 +76,37 @@ public final class ProfileBootstrap implements AutoCloseable {
     }
     public static ProfileBootstrap create(BridgeBundle bridges, Path directory, List<NativeRoute> nativeRoutes,
             java.util.function.BiFunction<FacadeContext, ProfileBootstrap, org.bukkit.Server> serverCreator) throws Exception {
-        return new ProfileBootstrap(bridges, directory, nativeRoutes, serverCreator, null);
+        return create(bridges, directory, nativeRoutes, serverCreator, null);
     }
     public static ProfileBootstrap create(BridgeBundle bridges, Path directory, List<NativeRoute> nativeRoutes,
             java.util.function.BiFunction<FacadeContext, ProfileBootstrap, org.bukkit.Server> serverCreator,
             dev.meldrite.plugin.spi.GlobalLibraryAccess globalLibraries) throws Exception {
-        return new ProfileBootstrap(bridges, directory, nativeRoutes, serverCreator, globalLibraries);
+        return create(bridges, directory, nativeRoutes, serverCreator, globalLibraries, new LegacyPluginRemapping());
+    }
+    public static ProfileBootstrap create(BridgeBundle bridges, Path directory, List<NativeRoute> nativeRoutes,
+            java.util.function.BiFunction<FacadeContext, ProfileBootstrap, org.bukkit.Server> serverCreator,
+            dev.meldrite.plugin.spi.GlobalLibraryAccess globalLibraries, PluginRemapping remapping) throws Exception {
+        return new ProfileBootstrap(bridges, directory, nativeRoutes, serverCreator, globalLibraries, remapping);
     }
     public FacadeContext facadeContext() { primary(); return facade; }
     private ProfileBootstrap(BridgeBundle bridges, Path directory, List<NativeRoute> nativeRoutes,
             java.util.function.BiFunction<FacadeContext, ProfileBootstrap, org.bukkit.Server> serverCreator,
-            dev.meldrite.plugin.spi.GlobalLibraryAccess globalLibraries) throws Exception {
+            dev.meldrite.plugin.spi.GlobalLibraryAccess globalLibraries, PluginRemapping remapping) throws Exception {
+        this.remapping = java.util.Objects.requireNonNull(remapping);
         execution = bridges.execution().orElseThrow(() -> new IllegalStateException("MISSING_REQUIRED_CAPABILITY: execution"));
         primary();
         pluginsDirectory = Files.createDirectories(directory.resolve("plugins"));
         var authority = new ApiAuthority(getClass().getClassLoader(), ApiProviderLocator.paths());
         ClassTransform transformer = new ClassTransform() {
                     @Override public void prepareLibrary(Path source, TransformContext context) throws Exception {
-                        dev.meldrite.paper.compat.InternalAccessDetector.indexLibrary(context.pluginId(), source);
+                        remapping.prepareLibrary(source, context);
                     }
-                    @Override public byte[] prepare(byte[] bytes, TransformContext context) {
-                        return new WorldSpawnAbiTransform().apply(bytes, context);
+                    @Override public byte[] prepare(byte[] bytes, TransformContext context) throws Exception {
+                        return remapping.prepare(new WorldSpawnAbiTransform().apply(bytes, context), context);
                     }
-                    @Override public byte[] apply(byte[] bytes, TransformContext context) {
+                    @Override public byte[] apply(byte[] bytes, TransformContext context) throws Exception {
                         remaps.incrementAndGet();
-                        return new LegacyNameTransform().apply(new EntityAbiTransform().apply(new LegacyTextConstructorTransform().apply(bytes, context), context), context);
+                        return remapping.apply(bytes, context);
                     }
                 };
         engine = own(globalLibraries == null ? new PluginLoaderEngine(authority, transformer, nativeRoutes)
@@ -177,7 +183,7 @@ public final class ProfileBootstrap implements AutoCloseable {
         var discovered = new PluginDiscovery(descriptor).discover(pluginsDirectory);
         plan = new DependencyPlanner().plan(discovered.stream().map(PluginDiscovery.DiscoveredPlugin::descriptor).toList(), descriptor.dependencyRules());
         provider = new PaperProviderAdapter(engine, facade.server(), pluginsDirectory,
-                new LibraryResolver(pluginsDirectory.resolve(".libraries"), List.of(), List.of(), true, true));
+                new LibraryResolver(pluginsDirectory.resolve(".libraries"), List.of(), List.of(), true, true), remapping);
         hosts = provider.prepare(discovered, plan);
         controller = new PluginController(plan, new ArrayList<PluginHost>(hosts), Set.of(PluginController.Step.ENABLE));
     }

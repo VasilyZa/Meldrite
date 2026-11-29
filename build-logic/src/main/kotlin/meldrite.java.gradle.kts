@@ -5,6 +5,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 
 plugins { `java-library` }
+val selectedTarget = project.selectedMeldriteTarget
+val ownedTarget = project.ownedMeldriteTarget
 // Resolve once per build so every embedded module uses the same date/count/channel.
 val buildVersionKey = "meldrite.build-version"
 val buildVersion = synchronized(rootProject) {
@@ -27,29 +29,34 @@ val buildVersion = synchronized(rootProject) {
             git.standardOutput.asText.get().trim()
         }
         require(commits.matches(Regex("0|[1-9][0-9]*"))) { "meldrite.commitCount must be a non-negative integer" }
-        val minecraft = rootProject.providers.gradleProperty("mc").orNull
-            ?: if (gradle.startParameter.taskNames.any { it.contains("1211") }) "1.21.1" else "1.20.1"
-        require(minecraft in setOf("1.20.1", "1.21.1")) { "Unsupported Minecraft version: $minecraft" }
-        extra[buildVersionKey] = mapOf("prefix" to "$date.$commits", "channel" to channel, "minecraft" to minecraft)
-        rootProject.version = "$date.$commits-$minecraft-$channel"
+        extra[buildVersionKey] = mapOf("prefix" to "$date.$commits", "channel" to channel)
+        rootProject.version = "$date.$commits-${selectedTarget.id}-$channel"
     }
     @Suppress("UNCHECKED_CAST")
     extra[buildVersionKey] as Map<String, String>
 }
-val versionMinecraft = when {
-    project.name.contains("1201") -> "1.20.1"
-    project.name.contains("1211") -> "1.21.1"
-    else -> buildVersion.getValue("minecraft")
-}
-version = "${buildVersion.getValue("prefix")}-$versionMinecraft-${buildVersion.getValue("channel")}"
+// Shared and API adapter artifacts keep their loader-independent version form.
+val versionIdentity = ownedTarget?.id ?: project.adapterMinecraftVersion ?: selectedTarget.minecraftVersion
+version = "${buildVersion.getValue("prefix")}-$versionIdentity-${buildVersion.getValue("channel")}"
 tasks.withType<Jar>().configureEach {
     manifest.attributes["Implementation-Version"] = project.version.toString()
 }
-tasks.matching { it.name == "remapJar" }.configureEach {
-    doFirst {
-        check(versionMinecraft == buildVersion.getValue("minecraft")) {
-            "Build one Minecraft distribution per invocation; use its specific task with -Pmc=$versionMinecraft"
+if (ownedTarget != null) {
+    val expected = ownedTarget.id
+    val actual = selectedTarget.id
+    val expectedProfile = ownedTarget.profile
+    val requestedProfile = providers.gradleProperty("profile").orNull
+    // Gate execution separately from the artifact task's up-to-date decision.
+    val requireTarget = tasks.register("requireSelectedTarget") {
+        doLast {
+            check(expected == actual) { "Task in ${project.path} requires -Ptarget=$expected (selected: $actual)" }
+            check(requestedProfile == null || requestedProfile == expectedProfile) {
+                "Target $expected requires profile $expectedProfile (requested: $requestedProfile)"
+            }
         }
+    }
+    tasks.matching { it.name in setOf("remapJar", "runServer", "assemble") }.configureEach {
+        dependsOn(requireTarget)
     }
 }
 val localRepositories = Properties()

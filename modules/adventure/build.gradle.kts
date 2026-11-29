@@ -7,4 +7,4 @@ dependencies {
     api(files(providers))
     testImplementation(project(":testkit-runtime"))
 }
-tasks.named("compileJava") { dependsOn(rootProject.tasks.named("verifyContractArtifacts")) }
+tasks.named("compileJava") { dependsOn(rootProject.tasks.named("verifyContractArtifacts-paper-1.20.1")) }

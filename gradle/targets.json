@@ -1,0 +1,27 @@
+{
+  "defaultTarget": "1.20.1-fabric",
+  "targets": {
+    "1.20.1-fabric": {
+      "minecraftVersion": "1.20.1",
+      "loader": "fabric",
+      "profile": "paper-1.20.1",
+      "javaFeature": 17,
+      "versionDirectory": "versions/v1_20_1-fabric",
+      "bridgeProject": ":v1201-bridge-fabric",
+      "bootstrapProject": ":v1201-bootstrap-fabric",
+      "distributionProject": ":mc1201-fabric",
+      "adapterProject": ":paper-1201"
+    },
+    "1.21.1-fabric": {
+      "minecraftVersion": "1.21.1",
+      "loader": "fabric",
+      "profile": "paper-1.21.1",
+      "javaFeature": 21,
+      "versionDirectory": "versions/v1_21_1-fabric",
+      "bridgeProject": ":v1211-bridge-fabric",
+      "bootstrapProject": ":v1211-bootstrap-fabric",
+      "distributionProject": ":mc1211-fabric",
+      "adapterProject": ":paper-1211"
+    }
+  }
+}

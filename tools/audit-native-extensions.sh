@@ -63,7 +63,7 @@ for task_plugin in "${task_positionals[@]}"; do
 done
 
 task_native_cache=.gradle/loom-cache/minecraftMaven/net/minecraft
-task_mapping_cache=.gradle/loom-cache/projects/v1201-bootstrap/source_mappings
+task_mapping_cache=.gradle/loom-cache/projects/v1201-bootstrap-fabric/source_mappings
 task_native_candidates=()
 if [[ -z "$task_native" ]]; then
     if [[ -d "$task_native_cache" ]]; then
@@ -107,19 +107,19 @@ if [[ ! -f "$task_mappings" ]]; then
 fi
 task_mappings=$(realpath "$task_mappings")
 
-task_roots=$(find modules adapters/paper-1.20.1 versions/v1_20_1 -type d -path '*/build/classes/java/main' -printf '%p:' | sed 's/:$//')
+task_roots=$(find modules adapters/paper-1.20.1 versions/v1_20_1-fabric -type d -path '*/build/classes/java/main' -printf '%p:' | sed 's/:$//')
 task_asm=$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.ow2.asm" -path '*/9.9.1/*' -name '*.jar' -printf '%p:' 2>/dev/null | tr -d '\n')
 if [[ -z "$task_asm" ]]; then
     echo "Cached ASM 9.9.1 is required to scan the supplied Java 25 plugin classes" >&2
     exit 2
 fi
 task_cached_artifacts=$(find .gradle/meldrite/artifacts -name '*.jar' -not -name '*sources*' -printf '%p:' | tr -d '\n')
-task_cp="$task_asm$task_roots:versions/v1_20_1/mappings/resources:$task_cached_artifacts"
+task_cp="$task_asm$task_roots:versions/v1_20_1-fabric/mappings/resources:$task_cached_artifacts"
 
 task_fabric_api=$(find "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/0.92.12+1.20.1" \
     -name '*.jar' -not -name '*sources*' -print -quit 2>/dev/null || true)
 if [[ -z "$task_fabric_api" ]]; then
-    task_fabric_api=$(find versions/v1_20_1/bootstrap/build/loom-cache/remapped_working \
+    task_fabric_api=$(find versions/v1_20_1-fabric/bootstrap/build/loom-cache/remapped_working \
         -name '*fabric-api-base*.jar' -not -name '*sources*' -print -quit 2>/dev/null || true)
 fi
 if [[ -z "$task_fabric_api" ]]; then
@@ -142,7 +142,7 @@ fi
 java -cp "$task_output:$task_cp" NativeExtensionAudit \
     "${task_runtime_args[@]}" \
     "$task_report" "$task_native" "$task_mappings" "$task_roots" \
-    versions/v1_20_1/bootstrap/src/main/resources/meldrite.mixins.json \
-    versions/v1_20_1/bootstrap/src/main/resources/meldrite.accesswidener \
+    versions/v1_20_1-fabric/bootstrap/src/main/resources/meldrite.mixins.json \
+    versions/v1_20_1-fabric/bootstrap/src/main/resources/meldrite.accesswidener \
     "$task_paper" "$task_fabric_api" \
     "${task_positionals[@]}"

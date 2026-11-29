@@ -24,24 +24,49 @@ public final class ContractAudit {
         return selected.values().stream().filter(a->a.cachePath().endsWith(".jar")).toList();
     }
     public static void main(String[] args)throws Exception{
-        if(args.length<2||args.length>4||!Set.of("generate","verify").contains(args[0]))throw new IllegalArgumentException("Usage: ContractAudit <generate|verify> <project-root> [--profile <profile>]");
-        Path root=Path.of(args[1]).toAbsolutePath().normalize();
-        String profile = "paper-1.20.1";
-        if (args.length == 4 && args[2].equals("--profile")) profile = args[3];
-        if (!profile.matches("paper-[0-9]+\\.[0-9]+(?:\\.[0-9]+)?")) throw new IllegalArgumentException("Invalid profile: " + profile);
+        if (args.length < 2 || !Set.of("generate", "verify", "fingerprint").contains(args[0])) {
+            throw new IllegalArgumentException("Usage: ContractAudit <generate|verify|fingerprint> <project-root> [--target <target>] [--profile <profile>]");
+        }
+        Path root = Path.of(args[1]).toAbsolutePath().normalize();
+        Map<String, String> options = new HashMap<>();
+        for (int i = 2; i < args.length; i += 2) {
+            if (i + 1 == args.length || !Set.of("--target", "--profile").contains(args[i])
+                    || options.putIfAbsent(args[i], args[i + 1]) != null) {
+                throw new IllegalArgumentException("Invalid or duplicate option: " + args[i]);
+            }
+        }
+        TargetSpec target = TargetSpec.resolve(root, options.get("--target"));
+        target.requireProfile(options.get("--profile"));
+        if (args[0].equals("fingerprint")) {
+            System.out.println(BindingVerifier.behaviorFingerprint(root, target));
+            return;
+        }
+        JsonNode evidence = null;
+        if (args[0].equals("verify")) {
+            evidence = readScoped(root.resolve(target.contractDirectory()), "evidence.json", target);
+            verifyScenarioReports(root, target, evidence.path("scenarios"));
+        }
+        String profile = target.profile();
         ArtifactLockFile paper=ArtifactLockFile.read(root.resolve("contracts/locks/" + profile + ".lock.json"));
         for(ArtifactLock lock:paper.roots())LockVerifier.verify(lock,root);
         ArtifactLockFile tools=ArtifactLockFile.read(root.resolve("contracts/locks/tools.lock.json"));for(ArtifactLock lock:tools.roots())LockVerifier.verify(lock,root);
         if(paper.roots().size()!=1)throw new IOException("One API root is required");
         List<ArtifactLock> selected=canonicalArtifacts(paper.roots().get(0));
         verifyClassIdentity(selected,root);
-        Path profileDirectory=root.resolve("contracts/profiles/" + profile);
-        if(args[0].equals("generate"))generate(root,profileDirectory,profile,selected);else verify(root,profileDirectory,profile,selected);
+        if (args[0].equals("generate")) generate(root, target, selected);
+        else verify(root, target, selected, evidence);
     }
-    private static void generate(Path root,Path profileDirectory,String profileName,List<ArtifactLock> selected)throws Exception{
-        if(Files.exists(profileDirectory.resolve("bindings.json")))requireInitialBindings(read(profileDirectory.resolve("bindings.json")));
+    private static void generate(Path root, TargetSpec target, List<ArtifactLock> selected) throws Exception {
+        Path profileDirectory = root.resolve(target.profileDirectory());
+        Path scoped = root.resolve(target.contractDirectory());
+        // Never initialize a blank table over a profile's as-yet unmigrated results.
+        if (Files.exists(profileDirectory.resolve("bindings.json"))) {
+            requireInitialBindings(read(profileDirectory.resolve("bindings.json")));
+            BindingVerifier.fail("UNSCOPED_CONTRACT_DATA", profileDirectory.toString());
+        }
+        if (Files.exists(scoped.resolve("bindings.json"))) requireInitialBindings(readScoped(scoped, "bindings.json", target));
         Files.createDirectories(profileDirectory.resolve("inventory"));Files.createDirectories(profileDirectory.resolve("vendor-bindings"));
-        ObjectNode manifest=ApiInventory.JSON.createObjectNode().put("schemaVersion",1).put("profile",profileName)
+        ObjectNode manifest=ApiInventory.JSON.createObjectNode().put("schemaVersion",1).put("profile",target.profile())
                 .put("mediation","nearest definition; declared order breaks depth ties; artifact/classifier identity");
         ArrayNode artifacts=manifest.putArray("artifacts");List<Path> classpath=selected.stream().map(a->root.resolve(a.cachePath())).toList();
         int count=0;
@@ -53,14 +78,15 @@ public final class ContractAudit {
                     .put("cachePath",lock.cachePath()).put("sourceUrl",lock.sourceUrl()).put("provenance",api?"API_PUBLIC":"TRANSITIVE_API")
                     .put("inventoryFile",shard).put("inventorySha256",LockVerifier.sha256(Files.readAllBytes(profileDirectory.resolve(shard))))
                     .put("classCount",inventory.path("classCount").asInt()).put("symbolCount",inventory.path("symbolCount").asInt());
-            ObjectNode bindings=BindingVerifier.initialBindings(inventory);
+            ObjectNode bindings=BindingVerifier.initialBindings(inventory, target.adapterDirectory());
             if(api){
-                write(profileDirectory.resolve("bindings.json"),bindings);write(profileDirectory.resolve("domain-batches.json"),CapabilityWorklist.create(inventory,bindings));
+                write(scoped.resolve("bindings.json"), target.identify(bindings));
+                write(scoped.resolve("domain-batches.json"), target.identify(CapabilityWorklist.create(inventory, bindings)));
                 ObjectNode capabilities=ApiInventory.JSON.createObjectNode().put("schemaVersion",1);ObjectNode entries=capabilities.putObject("entries");
                 for(JsonNode binding:bindings.path("entries")){
                     String name=binding.path("capability").asText();if(!entries.has(name))entries.putObject(name).put("status","UNSUPPORTED").put("reason","No delivered server behavior or regression evidence.").putArray("evidenceIds");
                 }
-                write(profileDirectory.resolve("capabilities.json"),capabilities);
+                write(scoped.resolve("capabilities.json"), target.identify(capabilities));
             }else{
                 String bindingFile="vendor-bindings/"+lock.sha256()+".json.gz";writeGzip(profileDirectory.resolve(bindingFile),bindings);
                 artifact.put("bindingsFile",bindingFile).put("bindingsSha256",LockVerifier.sha256(Files.readAllBytes(profileDirectory.resolve(bindingFile))));
@@ -70,14 +96,20 @@ public final class ContractAudit {
         manifest.put("symbolCount",count);manifest.putObject("serverImplementation").put("status","NOT_EXTRACTED")
                 .put("prerequisite","C1/C3: independently locked server/Craft artifacts; never treat their symbols as public API.");
         write(profileDirectory.resolve("api-index.json"),manifest);
-        if(!Files.exists(profileDirectory.resolve("evidence.json")))write(profileDirectory.resolve("evidence.json"),ApiInventory.JSON.createObjectNode().put("schemaVersion",1).set("scenarios",ApiInventory.JSON.createArrayNode()));
+        if (!Files.exists(scoped.resolve("evidence.json"))) {
+            ObjectNode evidence = target.identify(ApiInventory.JSON.createObjectNode().put("schemaVersion", 1));
+            evidence.putArray("scenarios");
+            write(scoped.resolve("evidence.json"), evidence);
+        }
     }
-    private static void verify(Path root,Path profile,String profileName,List<ArtifactLock> selected)throws Exception{
+    private static void verify(Path root, TargetSpec target, List<ArtifactLock> selected, JsonNode evidence) throws Exception {
+        Path profile = root.resolve(target.profileDirectory());
+        Path scoped = root.resolve(target.contractDirectory());
         JsonNode manifest=read(profile.resolve("api-index.json"));
-        if(manifest.path("schemaVersion").asInt()!=1||!manifest.path("profile").asText().equals(profileName)||manifest.path("artifacts").size()!=selected.size())BindingVerifier.fail("INVALID_INVENTORY","profile/artifact set");
-        JsonNode evidence=read(profile.resolve("evidence.json"));Map<String,Integer> total=new TreeMap<>();List<Path> classpath=selected.stream().map(a->root.resolve(a.cachePath())).toList();
+        if(manifest.path("schemaVersion").asInt()!=1||!manifest.path("profile").asText().equals(target.profile())||manifest.path("artifacts").size()!=selected.size())BindingVerifier.fail("INVALID_INVENTORY","profile/artifact set");
+        Map<String,Integer> total=new TreeMap<>();List<Path> classpath=selected.stream().map(a->root.resolve(a.cachePath())).toList();
         verifyLifecycle(read(profile.resolve("lifecycle.json")));
-        String workspaceHash=BindingVerifier.behaviorFingerprint(root);
+        String workspaceHash=BindingVerifier.behaviorFingerprint(root, target);
         Map<String,JsonNode> scenarioMap=new HashMap<>();evidence.path("scenarios").forEach(s->scenarioMap.put(s.path("id").asText(),s));
         int symbols=0,classes=0;
         for(int i=0;i<selected.size();i++){
@@ -87,26 +119,55 @@ public final class ContractAudit {
             JsonNode recorded=readGzip(shard),actual=ApiInventory.extract(root.resolve(lock.cachePath()),lock.coordinate(),api?"API_PUBLIC":"TRANSITIVE_API",classpath);
             if(!recorded.path("coordinate").equals(actual.path("coordinate"))||!recorded.path("sha256").equals(actual.path("sha256")))BindingVerifier.fail("ARTIFACT_IDENTITY_CHANGED",lock.coordinate());
             JsonNode bindings;
-            if(api)bindings=read(profile.resolve("bindings.json"));else{
+            if(api)bindings=readScoped(scoped, "bindings.json", target);else{
                 Path path=safeProfilePath(profile,artifact.path("bindingsFile").asText());checkHash(path,artifact.path("bindingsSha256").asText());bindings=readGzip(path);
             }
             Map<String,Integer> counts=BindingVerifier.verify(recorded,actual,bindings,evidence);counts.forEach((state,count)->total.merge(state,count,Integer::sum));
             if(api){
                 for(JsonNode binding:bindings.path("entries"))if(Set.of("SUPPORTED","PARTIAL").contains(binding.path("status").asText())){
-                    List<JsonNode> scenarios=new ArrayList<>();binding.path("evidenceIds").forEach(id->scenarios.add(scenarioMap.get(id.asText())));BindingVerifier.verifyImplementation(root,binding,scenarios);BindingVerifier.verifyLinkage(root,binding,classpath);
-                    for(JsonNode scenario:scenarios)if(!workspaceHash.equals(scenario.path("workspaceSha256").asText()))BindingVerifier.fail("STALE_EVIDENCE",binding.path("symbolId").asText()+" workspace changed");
+                    List<JsonNode> scenarios=new ArrayList<>();binding.path("evidenceIds").forEach(id->scenarios.add(scenarioMap.get(id.asText())));
+                    BindingVerifier.verifyImplementation(root, binding, scenarios);
+                    BindingVerifier.verifyLinkage(root, binding, classpath, target);
+                    for(JsonNode scenario:scenarios)if(!workspaceHash.equals(scenario.path("workspaceSha256").asText()))BindingVerifier.fail("STALE_EVIDENCE",binding.path("symbolId").asText()+" workspace changed for " + target.id());
                 }
-                verifyWorklist(actual,bindings,read(profile.resolve("domain-batches.json")));
-                verifyCapabilities(bindings,read(profile.resolve("capabilities.json")));
+                verifyWorklist(actual,bindings,readScoped(scoped, "domain-batches.json", target));
+                verifyCapabilities(bindings,readScoped(scoped, "capabilities.json", target));
             }
             symbols+=actual.path("symbolCount").asInt();classes+=actual.path("classCount").asInt();
             if(artifact.path("symbolCount").asInt()!=actual.path("symbolCount").asInt()||artifact.path("classCount").asInt()!=actual.path("classCount").asInt())BindingVerifier.fail("INVALID_INVENTORY","counts "+lock.coordinate());
         }
         if(symbols!=manifest.path("symbolCount").asInt())BindingVerifier.fail("INVALID_INVENTORY","total symbol count");
-        Path report=root.resolve("build/reports/meldrite/verifyContracts/api-report.json");
-        write(report,ApiInventory.JSON.createObjectNode().put("profile",profileName).put("artifacts",selected.size()).put("classes",classes).put("symbols",symbols)
+        Path report=root.resolve("build/reports/meldrite/verifyContracts").resolve(target.id()).resolve("api-report.json");
+        write(report,target.identify(ApiInventory.JSON.createObjectNode()).put("artifacts",selected.size()).put("classes",classes).put("symbols",symbols)
                 .put("missingBindings",0).put("unclassifiedSymbols",0).put("surfaceDifferences",0).put("serverImplementation","NOT_EXTRACTED: C1/C3 prerequisite").set("statuses",ApiInventory.JSON.valueToTree(total)));
-        System.out.println("Offline locks and complete API inventory verified: "+selected.size()+" artifacts, "+classes+" classes, "+symbols+" symbols; "+total);
+        System.out.println(target.id() + ": offline locks and complete API inventory verified: "+selected.size()+" artifacts, "+classes+" classes, "+symbols+" symbols; "+total);
+    }
+    static void verifyScenarioReports(Path root, TargetSpec target, JsonNode scenarios) throws IOException {
+        if (!scenarios.isArray()) BindingVerifier.fail("INVALID_EVIDENCE", "scenarios array required");
+        Path relativeDirectory = Path.of(target.contractDirectory(), "evidence-reports");
+        Path reportDirectory = root.resolve(relativeDirectory);
+        Path realReportDirectory = root.toRealPath().resolve(relativeDirectory);
+        for (JsonNode scenario : scenarios) {
+            Path report = BindingVerifier.safePath(root, scenario.path("reportFile").asText());
+            String label = target.id() + ": " + scenario.path("id").asText();
+            if (!report.startsWith(reportDirectory) ||
+                    (Files.exists(report) && !report.toRealPath().startsWith(realReportDirectory))) {
+                BindingVerifier.fail("WRONG_TARGET_EVIDENCE", label);
+            }
+            Path sidecar = report.resolveSibling(report.getFileName() + ".target.json");
+            if (!Files.isRegularFile(sidecar)) BindingVerifier.fail("MISSING_REPORT_IDENTITY", label);
+            if (!sidecar.toRealPath().startsWith(realReportDirectory)) BindingVerifier.fail("WRONG_TARGET_EVIDENCE", label);
+            JsonNode identity = read(sidecar);
+            if (identity == null || !target.matches(identity, "minecraftVersion")) {
+                BindingVerifier.fail("WRONG_TARGET_EVIDENCE", label);
+            }
+            if (identity.path("schemaVersion").asInt() != 1 || identity.path("testTask").asText().isBlank()
+                    || identity.path("testJavaFeature").asInt() < target.javaFeature()
+                    || !identity.path("reportSha256").equals(scenario.path("reportSha256"))
+                    || !identity.path("workspaceSha256").equals(scenario.path("workspaceSha256"))) {
+                BindingVerifier.fail("INVALID_REPORT_IDENTITY", label);
+            }
+        }
     }
     private static void verifyWorklist(JsonNode inventory,JsonNode bindings,JsonNode worklist){
         Set<String> required=new HashSet<>();inventory.path("symbols").forEach(s->{if(s.path("requiresImplementation").asBoolean())required.add(s.path("id").asText());});
@@ -156,6 +217,15 @@ public final class ContractAudit {
     }
     private static Path safeProfilePath(Path profile,String relative){Path input=Path.of(relative),target=profile.resolve(input).normalize();if(relative.isBlank()||input.isAbsolute()||!target.startsWith(profile))BindingVerifier.fail("INVALID_INVENTORY_PATH",relative);return target;}
     private static void checkHash(Path path,String hash)throws IOException{if(!Files.isRegularFile(path)||!LockVerifier.sha256(Files.readAllBytes(path)).equals(hash))BindingVerifier.fail("INVENTORY_HASH_MISMATCH",path.toString());}
+    private static JsonNode readScoped(Path directory, String filename, TargetSpec target) throws IOException {
+        Path path = directory.resolve(filename);
+        if (!Files.isRegularFile(path)) BindingVerifier.fail("MISSING_TARGET_CONTRACT", path.toString());
+        JsonNode document = read(path);
+        if (document == null || !target.matches(document, "minecraftVersion") || document.path("schemaVersion").asInt() != 1) {
+            BindingVerifier.fail("TARGET_CONTRACT_MISMATCH", path + " must identify " + target.id() + " / " + target.profile());
+        }
+        return document;
+    }
     private static JsonNode read(Path path)throws IOException{return ApiInventory.JSON.readTree(path.toFile());}
     private static JsonNode readGzip(Path path)throws IOException{try(var input=new GZIPInputStream(Files.newInputStream(path))){return ApiInventory.JSON.readTree(input);}}
     private static void writeGzip(Path path,JsonNode document)throws IOException{try(var output=new GZIPOutputStream(Files.newOutputStream(path))){ApiInventory.JSON.writeValue(output,document);}}

@@ -9,7 +9,10 @@ import java.util.*;
 public final class CapabilityWorklist {
     public record Assignment(String batch,String owner,String capability,String adapterFile) {}
     private CapabilityWorklist() {}
-    public static Assignment assign(JsonNode symbol){
+    public static Assignment assign(JsonNode symbol) {
+        return assign(symbol, "adapters/paper-1.20.1");
+    }
+    static Assignment assign(JsonNode symbol, String adapterDirectory) {
         String owner=symbol.path("owner").asText(),name=symbol.path("name").asText();String batch,service,capability;
         if(owner.contains("/permissions/")||owner.endsWith("/Permissible")||owner.endsWith("/ServerOperator")){batch="S7a";service="PermissionService";capability="permissions";}
         else if(owner.contains("/messaging/")||owner.contains("/ServicesManager")||owner.endsWith("/RegisteredServiceProvider")){batch="S7b";service="ServiceDirectory/PluginMessageService";capability="services-messaging";}
@@ -25,7 +28,7 @@ public final class CapabilityWorklist {
         else if(owner.contains("/plugin/")){batch="R3";service="PluginRuntime";capability="plugin-lifecycle";}
         else if(name.toLowerCase(Locale.ROOT).contains("message")||name.toLowerCase(Locale.ROOT).contains("audience")){batch="S2";service="AudienceService";capability="adventure";}
         else {batch="S7h";service="StatisticsService/MapService/RemainingApiServices";capability="remaining-api";}
-        String adapter="adapters/paper-1.20.1/src/main/java/dev/meldrite/paper/generated/"+owner.replace('$','_')+"Adapter.java";
+        String adapter=adapterDirectory + "/src/main/java/dev/meldrite/paper/generated/"+owner.replace('$','_')+"Adapter.java";
         return new Assignment(batch,service,capability,adapter);
     }
     public static ObjectNode create(JsonNode inventory,JsonNode bindings){

@@ -115,6 +115,40 @@ def ensure_file(entry, check_only):
     path.write_bytes(data)
 
 
+def verify_fabric_bundle(archive, version, minecraft, profile, *, legacy=False):
+    resource = "META-INF/meldrite/bundle.properties"
+    if archive.namelist().count(resource) != 1:
+        raise ValueError("Expected exactly one Meldrite bundle.properties in the archive")
+    properties = {}
+    with io.TextIOWrapper(archive.open(resource), encoding="utf-8") as stream:
+        lines = stream.read().split("\n")
+    for line in lines:
+        line = line.lstrip(" \t\f")
+        if not line or line.startswith(("#", "!")):
+            continue
+        # Gradle writes this resource with Properties.store. Identity keys
+        # are plain; reject alternate keys, continuations and duplicate keys.
+        key, separator, value = line.partition("=")
+        if not separator or not re.fullmatch(r"[a-zA-Z0-9.]+", key) or value.endswith("\\") or key in properties:
+            raise ValueError(f"Invalid or duplicate Meldrite bundle property: {key}")
+        properties[key] = value
+    expected = {
+        "meldriteVersion": version,
+        "minecraftVersion": minecraft,
+        "mainClass": "net.fabricmc.loader.impl.launch.server.FabricServerLauncher",
+        "target": f"{minecraft}-fabric",
+        "loader": "fabric",
+        "profile": profile,
+    }
+    for key, value in expected.items():
+        # Before target IDs, the explicit Fabric launcher was the loader
+        # marker. If newer markers are present, they must not contradict it.
+        if legacy and key in {"target", "loader", "profile"} and key not in properties:
+            continue
+        if properties.get(key) != value:
+            raise ValueError(f"Meldrite Fabric bundle {key}: expected {value!r}, got {properties.get(key)!r}")
+
+
 def release_archive(entry):
     if entry.get("archiveRelease") != "latest":
         return download(entry["sourceUrl"], entry["archiveSha256"])
@@ -122,16 +156,27 @@ def release_archive(entry):
         "User-Agent": "Meldrite-CI", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(request, timeout=30) as response:
         release = json.load(response)
-    assets = [asset for asset in release["assets"]
-              if re.fullmatch(r"meldrite-.+-1\.20\.1-release\.jar", asset["name"])]
+    # Recognize only versions emitted by the legacy and target-aware
+    # builds. In particular, no other loader can be hidden in the prefix.
+    assets = []
+    for asset in release["assets"]:
+        match = re.fullmatch(
+            r"meldrite-([0-9]{4}\.[0-9]{2}\.[0-9]{2}\.(?:0|[1-9][0-9]*)-1\.20\.1(-fabric)?-release)\.jar",
+            asset["name"],
+        )
+        if match:
+            assets.append((asset, match[1], match[2] is None))
     if len(assets) != 1:
-        raise ValueError("Latest release must contain exactly one Minecraft 1.20.1 release JAR")
-    asset = assets[0]
+        raise ValueError("Latest release must contain exactly one legacy or target-aware Minecraft 1.20.1 Fabric release JAR")
+    asset, version, legacy = assets[0]
     digest = asset.get("digest") or ""
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("Latest release JAR has no valid SHA-256 asset digest")
     print(f"Fetching dependency archive from latest release: {release['tag_name']}")
-    return download(asset["browser_download_url"], digest.removeprefix("sha256:"))
+    data = download(asset["browser_download_url"], digest.removeprefix("sha256:"))
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        verify_fabric_bundle(archive, version, "1.20.1", "paper-1.20.1", legacy=legacy)
+    return data
 
 
 def ensure_extra(entry, check_only):

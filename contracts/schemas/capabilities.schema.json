@@ -2,9 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Behavioral capability status",
   "type": "object",
-  "required": ["schemaVersion", "entries"],
+  "required": ["schemaVersion", "target", "minecraftVersion", "loader", "profile", "entries"],
   "properties": {
     "schemaVersion": {"const": 1},
+    "target": {"type": "string", "minLength": 1},
+    "minecraftVersion": {"type": "string", "minLength": 1},
+    "loader": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "minLength": 1},
     "entries": {"type": "object", "additionalProperties": {
       "type": "object",
       "required": ["status", "evidenceIds"],

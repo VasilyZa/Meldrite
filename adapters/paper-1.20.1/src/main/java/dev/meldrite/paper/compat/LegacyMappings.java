@@ -27,7 +27,7 @@ public final class LegacyMappings {
     private record Symbol(boolean method, String owner, String name, String descriptor) {}
     private record Target(String owner, String name, int access) {}
     private record LineageKey(String owner, boolean declared) {}
-    private static final String RESOURCE = "/meldrite/mappings/1.20.1/legacy-names.bin.gz";
+    private static final String RESOURCE = "/meldrite/mappings/1.20.1-fabric/legacy-names.bin.gz";
     private static final Pattern INTERMEDIARY_CLASS =
             Pattern.compile("net/minecraft/(?:server/)?class_[0-9]+(?:\\$class_[0-9]+)*");
     private static final LegacyMappings INSTANCE = read();
@@ -111,7 +111,7 @@ public final class LegacyMappings {
     private static final class AmbiguousReflectionNames {
         static final java.util.Set<String> CLASSES = read();
         private static java.util.Set<String> read() {
-            String resource = "/meldrite/mappings/1.20.1/reflection-names.tiny.gz";
+            String resource = "/meldrite/mappings/1.20.1-fabric/reflection-names.tiny.gz";
             try (var input = LegacyMappings.class.getResourceAsStream(resource)) {
                 if (input == null) throw new IOException("REFLECTION_MAPPINGS_MISSING: " + resource);
                 try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
@@ -147,7 +147,7 @@ public final class LegacyMappings {
      */
     public static void writePaperReflectionMappings(java.io.OutputStream destination) throws IOException {
         RuntimeNamespace namespace = runtime;
-        String resource = "/meldrite/mappings/1.20.1/reflection-names.tiny.gz";
+        String resource = "/meldrite/mappings/1.20.1-fabric/reflection-names.tiny.gz";
         try (var input = LegacyMappings.class.getResourceAsStream(resource)) {
             if (input == null) throw new IOException("REFLECTION_MAPPINGS_MISSING: " + resource);
             try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(

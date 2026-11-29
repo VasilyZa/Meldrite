@@ -10,12 +10,15 @@ import org.objectweb.asm.Opcodes;
 public final class BindingVerifier {
     private BindingVerifier() {}
     public static ObjectNode initialBindings(JsonNode inventory) {
+        return initialBindings(inventory, "adapters/paper-1.20.1");
+    }
+    static ObjectNode initialBindings(JsonNode inventory, String adapterDirectory) {
         ObjectNode document=ApiInventory.JSON.createObjectNode().put("schemaVersion",1);
         ObjectNode entries=document.putObject("entries");
         for(JsonNode symbol:inventory.path("symbols")){
             String id=symbol.path("id").asText();boolean vendor=symbol.path("provenance").asText().equals("TRANSITIVE_API");
             boolean required=symbol.path("requiresImplementation").asBoolean()&&!vendor;
-            CapabilityWorklist.Assignment assignment=CapabilityWorklist.assign(symbol);
+            CapabilityWorklist.Assignment assignment=CapabilityWorklist.assign(symbol, adapterDirectory);
             ObjectNode binding=entries.putObject(id).put("symbolId",id).put("status",required?"UNSUPPORTED":"NOT_APPLICABLE")
                     .put("adapterFile",assignment.adapterFile()).put("serviceOwner",assignment.owner()).put("capability",assignment.capability());
             binding.put("reason",required?"Server implementation has not been delivered or behavior-verified.":
@@ -100,23 +103,29 @@ public final class BindingVerifier {
             if(!passed)fail("MISSING_BEHAVIOR_EVIDENCE",id+" testcase missing");
         }
     }
-    private static Path safePath(Path root,String relative){
+    static Path safePath(Path root,String relative){
         Path base=root.toAbsolutePath().normalize();Path input=Path.of(relative);Path result=base.resolve(input).normalize();
         if(relative.isBlank()||input.isAbsolute()||!result.startsWith(base))fail("INVALID_EVIDENCE_PATH",relative);
         return result;
     }
-    public static void verifyLinkage(Path root,JsonNode binding,List<Path> canonicalClasspath)throws Exception{
+    static void verifyLinkage(Path root, JsonNode binding, List<Path> canonicalClasspath, TargetSpec scope) throws Exception {
         JsonNode target=binding.path("implementation");String id=binding.path("symbolId").asText();int separator=id.indexOf('#'),last=id.lastIndexOf('#');
         if(separator<1||last<=separator||!id.substring(separator+1,last).equals(target.path("name").asText()+target.path("descriptor").asText()))fail("INVALID_SYMBOL_LINKAGE",id+" target signature differs");
         String apiName=id.substring(0,separator).replace('/','.');Path classFile=safePath(root,target.path("classFile").asText());
         Path classRoot=classFile;for(String part:(target.path("owner").asText()+".class").split("/"))classRoot=classRoot.getParent();
         List<java.net.URL> urls=new ArrayList<>();for(Path path:canonicalClasspath)urls.add(path.toUri().toURL());urls.add(classRoot.toUri().toURL());
-        for(String directory:List.of("modules","adapters","versions")){
+        List<Path> implementationRoots = new ArrayList<>();
+        for(String directory : scope.implementationDirectories()){
             Path parent=root.resolve(directory);if(!Files.isDirectory(parent))continue;
             try(var paths=Files.walk(parent)){
-                for(Path path:paths.filter(Files::isDirectory).filter(p->p.endsWith(Path.of("build/classes/java/main"))).sorted().toList())urls.add(path.toUri().toURL());
+                implementationRoots.addAll(paths.filter(Files::isDirectory).filter(p->p.endsWith(Path.of("build/classes/java/main"))).sorted().toList());
             }
         }
+        Path sourceFile = safePath(root, binding.path("adapterFile").asText());
+        if (!implementationRoots.contains(classRoot) || scope.implementationDirectories().stream().map(root::resolve).noneMatch(sourceFile::startsWith)) {
+            fail("WRONG_TARGET_BINDING", scope.id() + ": " + id);
+        }
+        for (Path path : implementationRoots) if (!path.equals(classRoot)) urls.add(path.toUri().toURL());
         try(var loader=new java.net.URLClassLoader(urls.toArray(java.net.URL[]::new),ClassLoader.getPlatformClassLoader())){
             Class<?> api=Class.forName(apiName,false,loader),implementation=Class.forName(target.path("owner").asText().replace('/','.'),false,loader);
             if(!api.isAssignableFrom(implementation))fail("INVALID_SYMBOL_LINKAGE",id+" target is not assignable to API owner");
@@ -124,9 +133,14 @@ public final class BindingVerifier {
             if(!found)fail("INVALID_SYMBOL_LINKAGE",id+" target descriptor is unavailable");
         }catch(ClassNotFoundException|LinkageError unavailable){throw new IllegalStateException("INVALID_SYMBOL_LINKAGE: "+id,unavailable);}
     }
-    public static String behaviorFingerprint(Path root)throws java.io.IOException{
-        TreeMap<String,String> hashes=new TreeMap<>();
-        for(String directory:List.of("modules","adapters","versions","compat-packs","testkit/fixtures","testkit/integration")){
+    static String behaviorFingerprint(Path root, TargetSpec target) throws java.io.IOException {
+        TreeMap<String,String> hashes = new TreeMap<>();
+        hashes.put("@target", target.id());
+        hashes.put("@profile", target.profile());
+        hashes.put("@javaFeature", Integer.toString(target.javaFeature()));
+        List<String> directories = new ArrayList<>(target.implementationDirectories());
+        directories.addAll(List.of("compat-packs", "testkit/fixtures", "testkit/integration", "testkit/runtime", "build-logic/src/main"));
+        for (String directory : directories) {
             Path parent=root.resolve(directory);if(!Files.isDirectory(parent))continue;
             Files.walkFileTree(parent,new SimpleFileVisitor<Path>(){
                 @Override public FileVisitResult preVisitDirectory(Path directory,java.nio.file.attribute.BasicFileAttributes attributes){return Set.of("build",".gradle",".git").contains(directory.getFileName().toString())?FileVisitResult.SKIP_SUBTREE:FileVisitResult.CONTINUE;}
@@ -135,7 +149,9 @@ public final class BindingVerifier {
                 }
             });
         }
-        for(String file:List.of("settings.gradle.kts","build.gradle.kts","gradle/libs.versions.toml","contracts/locks/paper-1.20.1.lock.json","contracts/profiles/paper-1.20.1/api-index.json","contracts/profiles/paper-1.20.1/lifecycle.json")){
+        for (String file : List.of("settings.gradle.kts", "build.gradle.kts", "gradle/libs.versions.toml",
+                "gradle/verification-metadata.xml", "contracts/locks/" + target.profile() + ".lock.json",
+                target.profileDirectory() + "/api-index.json", target.profileDirectory() + "/lifecycle.json")) {
             Path path=root.resolve(file);if(Files.isRegularFile(path))hashes.put(file,LockVerifier.sha256(Files.readAllBytes(path)));
         }
         return LockVerifier.sha256(ApiInventory.JSON.writeValueAsBytes(hashes));
