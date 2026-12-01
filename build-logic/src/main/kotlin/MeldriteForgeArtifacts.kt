@@ -9,11 +9,12 @@ import java.time.LocalDateTime
 import java.util.HexFormat
 import java.util.zip.Adler32
 import java.util.zip.CRC32
+import java.util.zip.GZIPInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-/** Normalizes only locally generated AT outputs. Upstream artifacts retain their original verification. */
+/** Normalizes locally generated AT outputs and mappings before dependency verification. */
 internal fun normalizeMeldriteForgeArtifacts(
     repository: File,
     minecraftVersion: String,
@@ -24,18 +25,58 @@ internal fun normalizeMeldriteForgeArtifacts(
     val forge = repository.resolve(
         "net/minecraftforge/forge/$minecraftVersion-$forgeVersion/forge-$minecraftVersion-$forgeVersion.jar"
     )
-    for (jar in listOf(client, forge)) {
-        check(jar.isFile) { "Mavenizer did not publish expected generated artifact $jar" }
-        normalizeForgeJar(jar)
-        val hashes = forgeArtifactHashes(jar)
-        writeForgeArtifactHashes(jar, hashes)
+    val mappings = repository.resolve("net/minecraft/mappings_official/$mcpVersion")
+    val artifacts = listOf(
+        client,
+        forge,
+        mappings.resolve("mappings_official-$mcpVersion-map2obf.tsrg.gz"),
+        mappings.resolve("mappings_official-$mcpVersion-map2srg.tsrg.gz")
+    )
+    for (artifact in artifacts) {
+        check(artifact.isFile) { "Mavenizer did not publish expected generated artifact $artifact" }
+        if (artifact.extension == "gz") normalizeForgeMappings(artifact) else normalizeForgeJar(artifact)
+        val hashes = forgeArtifactHashes(artifact)
+        writeForgeArtifactHashes(artifact, hashes)
 
         // Mavenizer publishes file hashes inside both variants and module metadata.
         // Its *.cache files describe raw inputs and must keep those original input hashes.
-        val variants = File("$jar.variants")
-        if (variants.isFile) normalizeForgeMetadata(variants, jar, hashes)
-        val module = jar.resolveSibling("${jar.nameWithoutExtension}.module")
-        if (module.isFile) normalizeForgeMetadata(module, jar, hashes)
+        val variants = File("$artifact.variants")
+        if (variants.isFile) normalizeForgeMetadata(variants, artifact, hashes)
+        val module = artifact.resolveSibling("${artifact.nameWithoutExtension}.module")
+        if (module.isFile) normalizeForgeMetadata(module, artifact, hashes)
+    }
+}
+
+private fun normalizeForgeMappings(mappings: File) {
+    replaceForgeArtifact(mappings) { staged ->
+        GZIPInputStream(mappings.inputStream().buffered()).use { input ->
+            staged.outputStream().buffered().use { output ->
+                // RFC 1952 header with no timestamp or optional fields.
+                output.write(byteArrayOf(0x1f, 0x8b.toByte(), 8, 0, 0, 0, 0, 0, 0, 0xff.toByte()))
+                val crc = CRC32()
+                var size = 0L
+                var block = input.readNBytes(65535)
+                while (block.isNotEmpty()) {
+                    // Fixed-size RFC 1951 stored blocks avoid native zlib differences.
+                    val length = block.size
+                    val complement = length xor 0xffff
+                    output.write(0)
+                    output.write(length)
+                    output.write(length ushr 8)
+                    output.write(complement)
+                    output.write(complement ushr 8)
+                    output.write(block)
+                    crc.update(block)
+                    size += length
+                    block = input.readNBytes(65535)
+                }
+                // Finish with an empty final block, then the little-endian gzip trailer.
+                output.write(byteArrayOf(1, 0, 0, 0xff.toByte(), 0xff.toByte()))
+                for (value in listOf(crc.value, size)) {
+                    for (shift in 0..24 step 8) output.write((value ushr shift).toInt())
+                }
+            }
+        }
     }
 }
 

@@ -109,7 +109,7 @@ jobs:
             -Pmeldrite.buildDate="$BUILD_DATE" \
             -Pmeldrite.commitCount="$COMMIT_COUNT" \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_17_X64,$JAVA_HOME_21_X64" \
-            --configure-on-demand --no-daemon --console=plain | tee build/ci/build.log
+            --configure-on-demand --no-daemon --console=plain 2>&1 | tee build/ci/build.log
 
       - name: 收集版本化 JAR 与 SHA-256
         env:
@@ -171,7 +171,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: meldrite-build-log-${{ env.BUILD_TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/ci/build.log
+          path: |
+            build/ci/build.log
+            build/reports/dependency-verification/
           if-no-files-found: ignore
 
   publish:

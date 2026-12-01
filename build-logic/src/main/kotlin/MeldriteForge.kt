@@ -19,7 +19,7 @@ private const val MELDRITE_FORGE_VERSION = "47.4.29"
  * Call after applying ForgeGradle, before declaring Mavenizer repositories or Minecraft dependencies.
  * Both projects must pass the same AT file, resolved by the caller (for example, rootProject.file(...)).
  * Mavenizer applies ATs after mapping the dependency, so `official` mappings require Mojmap AT names.
- * Its generated development JARs are normalized before Gradle resolves and verifies them.
+ * Its generated development JARs and mappings are normalized before Gradle resolves and verifies them.
  */
 fun Project.configureMeldriteForgeMavenizer(target: MeldriteTarget, accessTransformer: File) {
     require(target.loader == "forge") { "Mavenizer isolation requires a Forge Target (received ${target.id})" }
