@@ -16,6 +16,10 @@ on:
           - dev
           - release
           - pre-release
+      release_notes:
+        description: 发布说明，留空时自动生成
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -197,6 +201,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BUILD_CHANNEL: ${{ inputs.channel }}
       BUILD_TARGET: ${{ matrix.target }}
+      RELEASE_NOTES: ${{ inputs.release_notes }}
     steps:
       - name: 检出本次构建的源码提交
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -252,9 +257,15 @@ jobs:
           if [[ "$BUILD_CHANNEL" == 'pre-release' ]]; then
             release_flags=(--prerelease --latest=false)
           fi
+          notes_flags=(--generate-notes)
+          if [[ -n "$RELEASE_NOTES" ]]; then
+            notes_file="$RUNNER_TEMP/meldrite-release-notes.md"
+            printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
+            notes_flags=(--notes-file "$notes_file")
+          fi
           gh release create "$BUILD_VERSION" \
             "$jar" "$jar.sha256" \
             --target "$GITHUB_SHA" \
             --title "Meldrite $BUILD_VERSION" \
-            --generate-notes \
+            "${notes_flags[@]}" \
             "${release_flags[@]}"

@@ -311,7 +311,7 @@ java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
 | 差异格式检查 | `git diff --check` |
 
 - `verifyContracts` 和 `verifyRelease` 按 Target 派生 Profile；显式传入的 `-Pprofile` 或发行审计的 `-Pdistribution` 必须匹配。静态审计、打包与真实服务端行为各有验证范围，行为证据按实际执行的 Target 记录
-- 发行版本号由日期、Git 提交数、Target 与通道组成，形如 `2026.11.14.47-1.20.1-fabric-release`
+- 发行版本号由日期、Git 提交数、Target 与通道组成，形如 `2026.12.01.58-1.20.1-fabric-release`
 - 日期按 Asia/Shanghai 生成，通道取 `dev`、`release`、`pre-release`，通过 `-Pmeldrite.channel` 选择
 - 无 Git 历史时可用 `-Pmeldrite.buildDate` 与 `-Pmeldrite.commitCount` 指定
 - 每次发行构建只选择一个 Target；Target 所属项目的 `assemble`、`remapJar`、`runServer` 在选择不匹配时失败
