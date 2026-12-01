@@ -14,7 +14,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-/** Normalizes locally generated AT outputs and mappings before dependency verification. */
+/** Normalizes locally generated archives and mappings before dependency verification. */
 internal fun normalizeMeldriteForgeArtifacts(
     repository: File,
     minecraftVersion: String,
@@ -29,12 +29,15 @@ internal fun normalizeMeldriteForgeArtifacts(
     val artifacts = listOf(
         client,
         forge,
+        forge.resolveSibling("${forge.nameWithoutExtension}-sources.jar"),
+        forge.resolveSibling("${forge.nameWithoutExtension}-metadata.zip"),
+        mappings.resolve("mappings_official-$mcpVersion.zip"),
         mappings.resolve("mappings_official-$mcpVersion-map2obf.tsrg.gz"),
         mappings.resolve("mappings_official-$mcpVersion-map2srg.tsrg.gz")
     )
     for (artifact in artifacts) {
         check(artifact.isFile) { "Mavenizer did not publish expected generated artifact $artifact" }
-        if (artifact.extension == "gz") normalizeForgeMappings(artifact) else normalizeForgeJar(artifact)
+        if (artifact.extension == "gz") normalizeForgeMappings(artifact) else normalizeForgeArchive(artifact)
         val hashes = forgeArtifactHashes(artifact)
         writeForgeArtifactHashes(artifact, hashes)
 
@@ -42,7 +45,9 @@ internal fun normalizeMeldriteForgeArtifacts(
         // Its *.cache files describe raw inputs and must keep those original input hashes.
         val variants = File("$artifact.variants")
         if (variants.isFile) normalizeForgeMetadata(variants, artifact, hashes)
-        val module = artifact.resolveSibling("${artifact.nameWithoutExtension}.module")
+        // Classifiers share the module metadata named after the artifact id and version.
+        val versionDirectory = artifact.parentFile
+        val module = versionDirectory.resolve("${versionDirectory.parentFile.name}-${versionDirectory.name}.module")
         if (module.isFile) normalizeForgeMetadata(module, artifact, hashes)
     }
 }
@@ -80,7 +85,7 @@ private fun normalizeForgeMappings(mappings: File) {
     }
 }
 
-private fun normalizeForgeJar(jar: File) {
+private fun normalizeForgeArchive(jar: File) {
     replaceForgeArtifact(jar) { staged ->
         ZipFile(jar).use { input ->
             val entries = input.entries().asSequence().toList().sortedWith(
