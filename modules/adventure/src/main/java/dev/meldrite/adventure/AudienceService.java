@@ -7,6 +7,8 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.*;
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.chat.ChatType;
+import net.kyori.adventure.chat.SignedMessage;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 
@@ -44,8 +46,35 @@ public final class AudienceService implements AutoCloseable {
         network.send(new AudienceMessage(target,channel,components.stream().map(component->codec.json(component).getBytes(StandardCharsets.UTF_8)).toList(),times,bar));
     }
     public void send(AudienceHandle handle,Component component,Channel channel){
-        Objects.requireNonNull(component);if(channel!=Channel.SYSTEM_MESSAGE&&channel!=Channel.UNSIGNED_DECORATION&&channel!=Channel.PLAYER_CHAT&&channel!=Channel.ACTION_BAR)throw new IllegalArgumentException("Not a message channel: "+channel);
+        Objects.requireNonNull(component);
+        if(channel==Channel.PLAYER_CHAT)throw new UnsupportedOperationException("SIGNED_CHAT_CONTEXT_REQUIRED");
+        if(channel!=Channel.SYSTEM_MESSAGE&&channel!=Channel.UNSIGNED_DECORATION&&channel!=Channel.ACTION_BAR)throw new IllegalArgumentException("Not a message channel: "+channel);
         policy.check(handle.target(),channel);execute(handle,channel,()->{requireLive(handle);policy.check(handle.target(),channel);transport(handle.target(),channel,List.of(component),Optional.empty(),Optional.empty());});
+    }
+    public void chat(AudienceHandle handle, Component component, ChatType.Bound type) {
+        chat(handle, List.of(Objects.requireNonNull(component, "component")), type, Optional.empty());
+    }
+    public void chat(AudienceHandle handle, SignedMessage message, ChatType.Bound type) {
+        Objects.requireNonNull(message, "message");
+        if (message instanceof SignedMessageContext projected) {
+            chat(handle, List.of(), type, Optional.of(projected.nativeContext()));
+        } else if (message.isSystem()) {
+            chat(handle, Objects.requireNonNullElseGet(message.unsignedContent(), () -> Component.text(message.message())), type);
+        } else {
+            throw new UnsupportedOperationException("UNSUPPORTED_CAPABILITY: audience.signed-message-native-context");
+        }
+    }
+    private void chat(AudienceHandle handle, List<Component> components, ChatType.Bound type,
+            Optional<SignedChatContext> signedMessage) {
+        Objects.requireNonNull(type, "type");
+        var context = new ChatContext(type.type().key().asString(), bytes(type.name()),
+                Optional.ofNullable(type.target()).map(this::bytes), signedMessage);
+        var message = new AudienceMessage(handle.target(), Channel.PLAYER_CHAT,
+                components.stream().map(this::bytes).toList(), Optional.empty(), Optional.empty(), Optional.of(context));
+        execute(handle, Channel.PLAYER_CHAT, () -> network.send(message));
+    }
+    private byte[] bytes(Component component) {
+        return codec.json(component).getBytes(StandardCharsets.UTF_8);
     }
     public void title(AudienceHandle handle,Title title){
         Objects.requireNonNull(title);policy.check(handle.target(),Channel.TITLE);
@@ -56,7 +85,7 @@ public final class AudienceService implements AutoCloseable {
     public void clearTitle(AudienceHandle handle,boolean reset){Channel channel=reset?Channel.TITLE_RESET:Channel.TITLE_CLEAR;policy.check(handle.target(),channel);execute(handle,channel,()->transport(handle.target(),channel,List.of(),Optional.empty(),Optional.empty()));}
     public void tab(AudienceHandle handle,Component header,Component footer){policy.check(handle.target(),Channel.TAB_HEADER_FOOTER);List<Component> components=List.of(header,footer);execute(handle,Channel.TAB_HEADER_FOOTER,()->transport(handle.target(),Channel.TAB_HEADER_FOOTER,components,Optional.empty(),Optional.empty()));}
     private BossBarState state(BossBar bar,BarBinding binding){return new BossBarState(binding.id,bar.progress(),bar.color().name(),bar.overlay().name(),bar.flags().stream().map(Enum::name).collect(java.util.stream.Collectors.toSet()));}
-    private void sendBar(AudienceHandle handle,BossBar bar,BarBinding binding,Channel channel){policy.check(handle.target(),channel);execute(handle,channel,()->transport(handle.target(),channel,List.of(bar.name()),Optional.empty(),Optional.of(state(bar,binding))));}
+    private void sendBar(AudienceHandle handle,BossBar bar,BarBinding binding,Channel channel){policy.check(handle.target(),channel);execute(handle,channel,()->{synchronized(bars){if(bars.get(bar)!=binding||!binding.members.contains(handle.target()))return;transport(handle.target(),channel,List.of(bar.name()),Optional.empty(),Optional.of(state(bar,binding)));}});}
     public void showBossBar(AudienceHandle handle,BossBar bar){
         Objects.requireNonNull(bar);policy.check(handle.target(),Channel.BOSSBAR_ADD);
         execute(handle,Channel.BOSSBAR_ADD,()->{synchronized(bars){
@@ -74,7 +103,7 @@ public final class AudienceService implements AutoCloseable {
     private void retire(Target target){
         handles.remove(target);
         Runnable cleanup=()->{synchronized(bars){RuntimeException aggregate=null;for(var entry:List.copyOf(bars.entrySet()))if(entry.getValue().members.contains(target)){
-            try{transport(target,Channel.BOSSBAR_REMOVE,List.of(),Optional.empty(),Optional.of(state(entry.getKey(),entry.getValue())));}catch(RuntimeException|Error failure){if(aggregate==null)aggregate=new IllegalStateException("AUDIENCE_CLEANUP_FAILED");aggregate.addSuppressed(failure);}finally{removeMembership(target,entry.getKey(),entry.getValue());}
+            try{if(live.test(target))transport(target,Channel.BOSSBAR_REMOVE,List.of(),Optional.empty(),Optional.of(state(entry.getKey(),entry.getValue())));}catch(RuntimeException|Error failure){if(aggregate==null)aggregate=new IllegalStateException("AUDIENCE_CLEANUP_FAILED");aggregate.addSuppressed(failure);}finally{removeMembership(target,entry.getKey(),entry.getValue());}
         }if(aggregate!=null)throw aggregate;}};
         if(execution.isPrimaryThread())cleanup.run();else execution.executePrimary(()->{try{cleanup.run();}catch(RuntimeException|Error failure){failures.accept(target,failure);}});
     }

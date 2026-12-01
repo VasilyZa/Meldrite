@@ -55,7 +55,7 @@ if (ownedTarget != null) {
             }
         }
     }
-    tasks.matching { it.name in setOf("remapJar", "runServer", "assemble") }.configureEach {
+    tasks.matching { it.name in setOf("remapJar", "renameJar", "runServer", "assemble", "executableServerJar") }.configureEach {
         dependsOn(requireTarget)
     }
 }

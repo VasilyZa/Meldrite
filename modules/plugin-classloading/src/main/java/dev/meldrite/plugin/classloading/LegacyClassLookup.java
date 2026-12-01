@@ -1,6 +1,5 @@
 package dev.meldrite.plugin.classloading;
 
-import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
@@ -21,61 +20,51 @@ public final class LegacyClassLookup {
     @FunctionalInterface public interface MemberNames {
         List<String> resolve(Class<?> owner, String name, boolean method, Class<?>[] parameters, boolean declared);
     }
-    private static volatile UnaryOperator<String> classNames = name -> name;
-    private static volatile MemberNames memberNames = (owner, name, method, parameters, declared) -> List.of();
-    private static final Map<String, String> NAMES = Map.ofEntries(
-            Map.entry("net.minecraft.network.protocol.game.PacketPlayOutEntityTeleport", "net.minecraft.class_2777"),
-            Map.entry("net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket", "net.minecraft.class_2777"),
-            Map.entry("net.minecraft.network.protocol.game.PacketPlayOutSpawnEntity", "net.minecraft.class_2604"),
-            Map.entry("net.minecraft.network.protocol.game.ClientboundAddEntityPacket", "net.minecraft.class_2604"),
-            Map.entry("net.minecraft.world.entity.EntityLiving", "net.minecraft.class_1309"),
-            Map.entry("net.minecraft.world.entity.LivingEntity", "net.minecraft.class_1309"),
-            Map.entry("net.minecraft.world.entity.player.EntityHuman", "net.minecraft.class_1657"),
-            Map.entry("net.minecraft.world.entity.player.Player", "net.minecraft.class_1657"),
-            Map.entry("net.minecraft.world.entity.AreaEffectCloud", "net.minecraft.class_1295"),
-            Map.entry("net.minecraft.world.entity.EntityAreaEffectCloud", "net.minecraft.class_1295"),
-            Map.entry("net.minecraft.world.entity.Entity", "net.minecraft.class_1297"),
-            Map.entry("net.minecraft.world.item.ItemStack", "net.minecraft.class_1799"),
-            Map.entry("net.minecraft.nbt.CompoundTag", "net.minecraft.class_2487"),
-            Map.entry("net.minecraft.nbt.NBTTagCompound", "net.minecraft.class_2487"),
-            Map.entry("net.minecraft.nbt.NBTBase", "net.minecraft.class_2520"),
-            Map.entry("net.minecraft.nbt.NBTTagList", "net.minecraft.class_2499"),
-            Map.entry("net.minecraft.world.level.Level", "net.minecraft.class_1937"),
-            Map.entry("net.minecraft.world.level.World", "net.minecraft.class_1937"),
-            Map.entry("net.minecraft.server.level.ServerLevel", "net.minecraft.class_3218"),
-            Map.entry("net.minecraft.server.level.WorldServer", "net.minecraft.class_3218"),
-            Map.entry("net.minecraft.server.network.ServerGamePacketListenerImpl", "net.minecraft.class_3244"),
-            Map.entry("net.minecraft.server.network.PlayerConnection", "net.minecraft.class_3244"),
-            Map.entry("net.minecraft.network.protocol.Packet", "net.minecraft.class_2596"),
-            Map.entry("net.minecraft.network.Packet", "net.minecraft.class_2596"),
-            Map.entry("net.minecraft.server.level.ServerPlayer", "net.minecraft.class_3222"),
-            Map.entry("net.minecraft.server.level.EntityPlayer", "net.minecraft.class_3222"),
-            Map.entry("net.minecraft.server.MinecraftServer", "net.minecraft.server.MinecraftServer"),
-            Map.entry("org.bukkit.craftbukkit.CraftServer", "org.bukkit.craftbukkit.v1_20_R1.CraftServer"),
-            Map.entry("org.bukkit.craftbukkit.CraftWorld", "org.bukkit.craftbukkit.v1_20_R1.CraftWorld"),
-            Map.entry("org.bukkit.craftbukkit.entity.CraftPlayer", "org.bukkit.craftbukkit.v1_20_R1.entity.CraftPlayer"),
-            Map.entry("org.bukkit.craftbukkit.entity.CraftEntity", "org.bukkit.craftbukkit.v1_20_R1.entity.CraftEntity"),
-            Map.entry("org.bukkit.craftbukkit.inventory.CraftItemStack", "org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack"));
+    private record Mappings(UnaryOperator<String> classes, MemberNames members) {}
+    private static volatile Mappings defaultMappings = new Mappings(name -> name,
+            (owner, name, method, parameters, declared) -> List.of());
+    private static final java.util.concurrent.ConcurrentMap<String, Mappings> mappingNamespaces =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
 
     private LegacyClassLookup() {}
 
     public static void bindMappings(UnaryOperator<String> names, MemberNames members) {
-        classNames = Objects.requireNonNull(names);
-        memberNames = Objects.requireNonNull(members);
+        defaultMappings = new Mappings(Objects.requireNonNull(names), Objects.requireNonNull(members));
+    }
+
+    /** Binds an explicit source namespace for transformed reflection calls. */
+    public static void bindMappings(String namespace, UnaryOperator<String> names, MemberNames members) {
+        mappingNamespaces.put(Objects.requireNonNull(namespace),
+                new Mappings(Objects.requireNonNull(names), Objects.requireNonNull(members)));
+    }
+
+    private static Mappings mappings(String namespace) {
+        Mappings mappings = mappingNamespaces.get(namespace);
+        if (mappings == null) throw new IllegalStateException("REFLECTION_MAPPING_NAMESPACE_UNBOUND: " + namespace);
+        return mappings;
     }
 
     public static Field getField(Class<?> owner, String name) throws NoSuchFieldException {
-        return field(owner, name, false);
+        return field(owner, name, false, defaultMappings);
     }
 
     public static Field getDeclaredField(Class<?> owner, String name) throws NoSuchFieldException {
-        return field(owner, name, true);
+        return field(owner, name, true, defaultMappings);
     }
 
-    private static Field field(Class<?> owner, String name, boolean declared) throws NoSuchFieldException {
+    public static Field getField(Class<?> owner, String name, String namespace) throws NoSuchFieldException {
+        return field(owner, name, false, mappings(namespace));
+    }
+
+    public static Field getDeclaredField(Class<?> owner, String name, String namespace) throws NoSuchFieldException {
+        return field(owner, name, true, mappings(namespace));
+    }
+
+    private static Field field(Class<?> owner, String name, boolean declared, Mappings mappings) throws NoSuchFieldException {
         try { return declared ? owner.getDeclaredField(name) : owner.getField(name); }
         catch (NoSuchFieldException original) {
-            for (String mapped : memberNames.resolve(owner, name, false, null, declared)) {
+            for (String mapped : mappings.members.resolve(owner, name, false, null, declared)) {
                 try { return declared ? owner.getDeclaredField(mapped) : owner.getField(mapped); }
                 catch (NoSuchFieldException ignored) { }
             }
@@ -84,17 +73,28 @@ public final class LegacyClassLookup {
     }
 
     public static Method getMethod(Class<?> owner, String name, Class<?>... parameters) throws NoSuchMethodException {
-        return method(owner, name, parameters, false);
+        return method(owner, name, parameters, false, defaultMappings);
     }
 
     public static Method getDeclaredMethod(Class<?> owner, String name, Class<?>... parameters) throws NoSuchMethodException {
-        return method(owner, name, parameters, true);
+        return method(owner, name, parameters, true, defaultMappings);
     }
 
-    private static Method method(Class<?> owner, String name, Class<?>[] parameters, boolean declared) throws NoSuchMethodException {
+    public static Method getMethod(Class<?> owner, String name, Class<?>[] parameters, String namespace)
+            throws NoSuchMethodException {
+        return method(owner, name, parameters, false, mappings(namespace));
+    }
+
+    public static Method getDeclaredMethod(Class<?> owner, String name, Class<?>[] parameters, String namespace)
+            throws NoSuchMethodException {
+        return method(owner, name, parameters, true, mappings(namespace));
+    }
+
+    private static Method method(Class<?> owner, String name, Class<?>[] parameters, boolean declared, Mappings mappings)
+            throws NoSuchMethodException {
         try { return declared ? owner.getDeclaredMethod(name, parameters) : owner.getMethod(name, parameters); }
         catch (NoSuchMethodException original) {
-            for (String mapped : memberNames.resolve(owner, name, true, parameters, declared)) {
+            for (String mapped : mappings.members.resolve(owner, name, true, parameters, declared)) {
                 try { return declared ? owner.getDeclaredMethod(mapped, parameters) : owner.getMethod(mapped, parameters); }
                 catch (NoSuchMethodException ignored) { }
             }
@@ -103,22 +103,43 @@ public final class LegacyClassLookup {
     }
 
     public static Class<?> forName(String name) throws ClassNotFoundException {
-        return forName(name, true, callerLoader());
+        return forName(name, true, callerLoader(), defaultMappings);
+    }
+
+    public static Class<?> forName(String name, String namespace) throws ClassNotFoundException {
+        return forName(name, true, callerLoader(), mappings(namespace));
     }
 
     /** ClassLoader lookup resolves aliases without triggering class initialization. */
     public static Class<?> loadClass(ClassLoader loader, String name) throws ClassNotFoundException {
+        return loadClass(loader, name, defaultMappings);
+    }
+
+    public static Class<?> loadClass(ClassLoader loader, String name, String namespace) throws ClassNotFoundException {
+        return loadClass(loader, name, mappings(namespace));
+    }
+
+    private static Class<?> loadClass(ClassLoader loader, String name, Mappings mappings) throws ClassNotFoundException {
         Objects.requireNonNull(loader, "loader");
         Objects.requireNonNull(name, "name");
         // Unlike Class.forName, ClassLoader.loadClass accepts binary names only.
         if (name.startsWith("[") || name.indexOf('/') >= 0) return loader.loadClass(name);
-        return forName(name, false, loader);
+        return forName(name, false, loader, mappings);
     }
 
     public static Class<?> forName(String name, boolean initialize, ClassLoader requestedLoader)
             throws ClassNotFoundException {
-        String mapped = classNames.apply(name);
-        if (mapped.equals(name)) mapped = classNames.apply(NAMES.getOrDefault(name, name));
+        return forName(name, initialize, requestedLoader, defaultMappings);
+    }
+
+    public static Class<?> forName(String name, boolean initialize, ClassLoader requestedLoader, String namespace)
+            throws ClassNotFoundException {
+        return forName(name, initialize, requestedLoader, mappings(namespace));
+    }
+
+    private static Class<?> forName(String name, boolean initialize, ClassLoader requestedLoader, Mappings mappings)
+            throws ClassNotFoundException {
+        String mapped = mappings.classes.apply(name);
         // The three-argument Class.forName contract treats a null loader as the
         // bootstrap loader.  Only the one-argument compatibility shim should
         // infer the caller's plugin loader.

@@ -51,6 +51,10 @@ public class CraftMetaItem extends ItemMetaState {
             for (String[] pair : List.of(new String[]{"custom-model-data", "CustomModelData"}, new String[]{"damage", "Damage"}, new String[]{"repair-cost", "RepairCost"})) if (map.get(pair[0]) instanceof Number value) tag.put(pair[1], value.intValue());
             if (map.get("unbreakable") instanceof Boolean value) { if (value) tag.put("Unbreakable", (byte) 1); else tag.remove("Unbreakable"); }
             state.nativeMetadata(tag);
+            if (map.get("native-extensions") instanceof String extensions) {
+                try { state.nativeExtensions(ItemNbtData.decode(Base64.getDecoder().decode(extensions))); }
+                catch (java.io.IOException failure) { throw new IllegalArgumentException("Invalid compressed native item extensions", failure); }
+            }
             if (map.get("ItemFlags") instanceof Iterable<?> flags) {
                 result.removeItemFlags(org.bukkit.inventory.ItemFlag.values());
                 for (Object flag : flags) result.addItemFlags(org.bukkit.inventory.ItemFlag.valueOf(flag.toString()));

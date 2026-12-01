@@ -8,10 +8,43 @@ public final class AsyncScheduler implements AutoCloseable {
     public record Worker(TaskHandle task,Thread thread){}
     public record Shutdown(boolean terminated,int queued,List<Worker> running){public Shutdown{running=List.copyOf(running);}}
     public record Statistics(int threads,int poolSize,int active,int queued,int queueCapacity,long completed,long rejected){}
-    private final int capacity;private final LongAdder rejected=new LongAdder();
-    private final ThreadPoolExecutor executor;private final ConcurrentMap<Long,Worker> workers=new ConcurrentHashMap<>();private final AtomicLong sequence=new AtomicLong();private final Duration shutdownTimeout;
+    private final int parallelism;
+    private final int maximumThreads;
+    private final int capacity;
+    private final LongAdder rejected = new LongAdder();
+    private final LongAdder completed = new LongAdder();
+    private final ForkJoinPool executor;
+    private final ConcurrentMap<Long,Worker> workers=new ConcurrentHashMap<>();private final AtomicLong sequence=new AtomicLong();private final Duration shutdownTimeout;
     private final ConcurrentMap<TaskHandle, SubmissionGroup> submissions = new ConcurrentHashMap<>();
-    public AsyncScheduler(int threads,int capacity,Duration shutdownTimeout){if(threads<1||capacity<1||shutdownTimeout.isNegative())throw new IllegalArgumentException("Invalid async limits");this.capacity=capacity;this.shutdownTimeout=shutdownTimeout;var ids=new AtomicLong();executor=new ThreadPoolExecutor(threads,threads,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(capacity),runnable->{Thread thread=new Thread(runnable,"Meldrite async worker #"+ids.incrementAndGet());thread.setDaemon(true);thread.setContextClassLoader(AsyncScheduler.class.getClassLoader());return thread;},new ThreadPoolExecutor.AbortPolicy());executor.allowCoreThreadTimeOut(true);}
+    private final Object dispatchLock = new Object();
+    // Keep cancellable plugin callbacks here. Only bounded drain callbacks are
+    // submitted to the pool, so repeated cancellation cannot grow its queues.
+    private final ArrayDeque<Submission> queue = new ArrayDeque<>();
+    // All dispatch and shutdown state is guarded by dispatchLock.
+    private int dispatchers;
+    private boolean closed;
+    private boolean stopping;
+
+    public AsyncScheduler(int threads, int capacity, Duration shutdownTimeout) {
+        if (threads < 1 || capacity < 1 || shutdownTimeout.isNegative()) {
+            throw new IllegalArgumentException("Invalid async limits");
+        }
+        this.parallelism = threads;
+        this.maximumThreads = Math.addExact(threads, Math.min(threads, 64));
+        this.capacity = capacity;
+        this.shutdownTimeout = shutdownTimeout;
+        var ids = new AtomicLong();
+        // CompletableFuture.join uses managed blocking on these workers. Keep
+        // replacement workers bounded and let the pool report exhausted
+        // compensation instead of allowing every worker to wait indefinitely.
+        executor = new ForkJoinPool(threads, pool -> {
+            var worker = ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(pool);
+            worker.setName("Meldrite async worker #" + ids.incrementAndGet());
+            worker.setDaemon(true);
+            worker.setContextClassLoader(AsyncScheduler.class.getClassLoader());
+            return worker;
+        }, null, true, threads, maximumThreads, threads, null, 30, TimeUnit.SECONDS);
+    }
     public static AsyncScheduler configured(Duration timeout){var settings=WorkerSettings.system();return new AsyncScheduler(settings.asyncThreads(),settings.asyncQueueCapacity(),timeout);}
     private final class SubmissionGroup {
         private final TaskHandle handle;
@@ -22,7 +55,9 @@ public final class AsyncScheduler implements AutoCloseable {
         SubmissionGroup(TaskHandle handle) { this.handle = handle; }
 
         private void cancel() {
-            executor.getQueue().removeIf(command -> ((Submission) command).group == this);
+            synchronized (dispatchLock) {
+                queue.removeIf(command -> command.group == this);
+            }
             submissions.remove(handle, this);
         }
 
@@ -48,10 +83,19 @@ public final class AsyncScheduler implements AutoCloseable {
                 if(handle.cancelled()||!handle.owner().active()){handle.cancel();return;}
                 workers.put(id,new Worker(handle,Thread.currentThread()));
                 operation.run();
-            } finally { workers.remove(id); group.release(); }
+            } finally { workers.remove(id); completed.increment(); group.release(); }
         }
     }
     void execute(TaskHandle handle, Runnable operation) {
+        if (!tryExecute(handle, operation)) {
+            rejected.increment();
+            throw new RejectedExecutionException("ASYNC_QUEUE_FULL");
+        }
+    }
+
+    // A full queue is temporary backpressure for already registered tick tasks.
+    // The caller retains its existing schedule entry until dispatch can succeed.
+    boolean tryExecute(TaskHandle handle, Runnable operation) {
         Objects.requireNonNull(handle);
         Objects.requireNonNull(operation);
         SubmissionGroup group = submissions.compute(handle, (task, current) -> {
@@ -61,7 +105,10 @@ public final class AsyncScheduler implements AutoCloseable {
         });
         try {
             handle.onCancel(group.removal);
-            executor.execute(new Submission(group, operation));
+            if (!enqueue(new Submission(group, operation))) {
+                group.release();
+                return false;
+            }
         } catch (RejectedExecutionException failure) {
             group.release();
             rejected.increment();
@@ -71,10 +118,76 @@ public final class AsyncScheduler implements AutoCloseable {
             throw failure;
         }
         if (handle.cancelled()) group.cancel();
+        return true;
     }
-    public Statistics statistics(){return new Statistics(executor.getMaximumPoolSize(),executor.getPoolSize(),executor.getActiveCount(),executor.getQueue().size(),capacity,executor.getCompletedTaskCount(),rejected.sum());}
+    private boolean enqueue(Submission submission) {
+        synchronized (dispatchLock) {
+            if (closed) throw new RejectedExecutionException("ASYNC_SCHEDULER_CLOSED");
+            if (dispatchers < parallelism) {
+                dispatch(submission);
+                return true;
+            }
+            if (queue.size() == capacity) return false;
+            queue.addLast(submission);
+            if (dispatchers < maximumThreads) {
+                try {
+                    dispatch(null);
+                } catch (RuntimeException | Error failure) {
+                    queue.removeLastOccurrence(submission);
+                    throw failure;
+                }
+            }
+            return true;
+        }
+    }
+
+    private void dispatch(Submission initial) {
+        dispatchers++;
+        try {
+            executor.execute(() -> drain(initial));
+        } catch (RuntimeException | Error failure) {
+            dispatchers--;
+            throw failure;
+        }
+    }
+
+    private void drain(Submission initial) {
+        try {
+            Submission submission = initial;
+            if (submission == null) {
+                synchronized (dispatchLock) {
+                    submission = queue.pollFirst();
+                }
+            }
+            if (submission != null) submission.run();
+        } finally {
+            synchronized (dispatchLock) {
+                dispatchers--;
+                if (!stopping && !queue.isEmpty()) dispatch(null);
+                if (closed && dispatchers == 0) executor.shutdown();
+            }
+        }
+    }
+
+    public Statistics statistics() {
+        synchronized (dispatchLock) {
+            return new Statistics(maximumThreads, executor.getPoolSize(), workers.size(), queue.size(),
+                    capacity, completed.sum(), rejected.sum());
+        }
+    }
     public List<Worker> workers(){return List.copyOf(workers.values());}
-    public Shutdown shutdown(Duration timeout)throws InterruptedException{executor.shutdown();boolean terminated=executor.awaitTermination(timeout.toNanos(),TimeUnit.NANOSECONDS);return new Shutdown(terminated,executor.getQueue().size(),workers());}
+    public Shutdown shutdown(Duration timeout) throws InterruptedException {
+        synchronized (dispatchLock) {
+            closed = true;
+            // Accepted callbacks keep dispatching from the bounded queue during
+            // graceful shutdown, including after a managed wait is released.
+            if (dispatchers == 0) executor.shutdown();
+        }
+        boolean terminated = executor.awaitTermination(timeout.toNanos(), TimeUnit.NANOSECONDS);
+        synchronized (dispatchLock) {
+            return new Shutdown(terminated, queue.size(), workers());
+        }
+    }
     @Override public void close(){
         try{
             Shutdown result=shutdown(shutdownTimeout);
@@ -85,8 +198,18 @@ public final class AsyncScheduler implements AutoCloseable {
             // the normal cooperative grace period has elapsed.
             cancelDiscarded();
             boolean terminated=executor.awaitTermination(Math.min(2,Math.max(1,shutdownTimeout.toSeconds())),TimeUnit.SECONDS);
-            if(!terminated)throw new IllegalStateException("ASYNC_SHUTDOWN_TIMEOUT: "+workers.size()+" running, "+executor.getQueue().size()+" queued");
+            if(!terminated)throw new IllegalStateException("ASYNC_SHUTDOWN_TIMEOUT: "+workers.size()+" running, "+statistics().queued()+" queued");
         }catch(InterruptedException failure){try{cancelDiscarded();}finally{Thread.currentThread().interrupt();}throw new IllegalStateException("Async shutdown interrupted",failure);}
     }
-    private void cancelDiscarded(){for(Runnable discarded:executor.shutdownNow())((Submission)discarded).group.handle.cancel();}
+    private void cancelDiscarded() {
+        List<TaskHandle> discarded;
+        synchronized (dispatchLock) {
+            closed = true;
+            stopping = true;
+            discarded = List.copyOf(submissions.keySet());
+            queue.clear();
+            executor.shutdownNow();
+        }
+        for (TaskHandle handle : discarded) handle.cancel();
+    }
 }

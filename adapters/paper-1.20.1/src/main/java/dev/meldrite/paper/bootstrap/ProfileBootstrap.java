@@ -11,6 +11,7 @@ import dev.meldrite.paper.scheduler.PaperSchedulerAdapter;
 import dev.meldrite.paper.compat.LegacyPluginRemapping;
 import dev.meldrite.paper.compat.PluginRemapping;
 import dev.meldrite.paper.compat.WorldSpawnAbiTransform;
+import dev.meldrite.paper.compat.WorldEditRegistryTransform;
 import dev.meldrite.plugin.classloading.*;
 import dev.meldrite.plugin.runtime.*;
 import dev.meldrite.plugin.spi.*;
@@ -92,26 +93,33 @@ public final class ProfileBootstrap implements AutoCloseable {
     private ProfileBootstrap(BridgeBundle bridges, Path directory, List<NativeRoute> nativeRoutes,
             java.util.function.BiFunction<FacadeContext, ProfileBootstrap, org.bukkit.Server> serverCreator,
             dev.meldrite.plugin.spi.GlobalLibraryAccess globalLibraries, PluginRemapping remapping) throws Exception {
-        this.remapping = java.util.Objects.requireNonNull(remapping);
         execution = bridges.execution().orElseThrow(() -> new IllegalStateException("MISSING_REQUIRED_CAPABILITY: execution"));
         primary();
-        pluginsDirectory = Files.createDirectories(directory.resolve("plugins"));
-        var authority = new ApiAuthority(getClass().getClassLoader(), ApiProviderLocator.paths());
-        ClassTransform transformer = new ClassTransform() {
+        if (globalLibraries != null) own(globalLibraries);
+        try {
+            this.remapping = java.util.Objects.requireNonNull(remapping);
+            pluginsDirectory = Files.createDirectories(directory.resolve("plugins"));
+            ClassLoader apiLoader = globalLibraries == null ? getClass().getClassLoader() : globalLibraries.sourceLoader();
+            var authority = new ApiAuthority(apiLoader, ApiProviderLocator.paths(apiLoader));
+            ClassTransform transformer = new ClassTransform() {
                     @Override public void prepareLibrary(Path source, TransformContext context) throws Exception {
                         remapping.prepareLibrary(source, context);
                     }
                     @Override public byte[] prepare(byte[] bytes, TransformContext context) throws Exception {
-                        return remapping.prepare(new WorldSpawnAbiTransform().apply(bytes, context), context);
+                        byte[] compatible = new WorldSpawnAbiTransform().apply(bytes, context);
+                        compatible = new WorldEditRegistryTransform().apply(compatible, context);
+                        return remapping.prepare(compatible, context);
                     }
                     @Override public byte[] apply(byte[] bytes, TransformContext context) throws Exception {
                         remaps.incrementAndGet();
                         return remapping.apply(bytes, context);
                     }
                 };
-        engine = own(globalLibraries == null ? new PluginLoaderEngine(authority, transformer, nativeRoutes)
-                : new PluginLoaderEngine(authority, transformer, nativeRoutes, globalLibraries, directory.resolve("cache/meldrite/global-libraries")));
-        try {
+            engine = globalLibraries == null ? new PluginLoaderEngine(authority, transformer, nativeRoutes)
+                    : new PluginLoaderEngine(authority, transformer, nativeRoutes, globalLibraries, directory.resolve("cache/meldrite/global-libraries"));
+            // The engine takes ownership only after its constructor succeeds.
+            if (globalLibraries != null) owned.pop();
+            own(engine);
             // Absent game effects reject explicitly. V1 installs only the proven lifecycle/execution bridges.
             worldPort = bridges.world().orElse(world -> { throw new UnsupportedOperationException("UNSUPPORTED_CAPABILITY: world.lifecycle"); });
             entityPort = bridges.entity().orElse(entity -> { throw new UnsupportedOperationException("UNSUPPORTED_CAPABILITY: entity.lifecycle"); });
@@ -120,6 +128,7 @@ public final class ProfileBootstrap implements AutoCloseable {
             facade = own(new FacadeContext(entities, worlds, execution,
                 new FacadeContext.ServerInfo("Paper", "git-Paper-196 (MC: 1.20.1)", "1.20.1-R0.1-SNAPSHOT", "1.20.1", pluginsDirectory,
                             Logger.getLogger("Meldrite")), context -> serverCreator.apply(context, this)));
+            bridges.networkAudience().ifPresent(network -> facade.installAudiences(network, components));
             // Version servers can own a concrete Craft command map for their reflective ABI.
             // Registration, lookup and dispatch must all use that authoritative instance.
             var serverCommands = facade.server().getCommandMap();
@@ -158,9 +167,9 @@ public final class ProfileBootstrap implements AutoCloseable {
             if (components.fromJson(components.json(net.kyori.adventure.text.Component.text("Meldrite"))) == null) {
                 throw new IllegalStateException("ADVENTURE_CODEC_UNAVAILABLE");
             }
-            own(this::shutdownPlugins);
+            own(() -> shutdownPlugins(true));
         } catch (Throwable failure) {
-            try { close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+            try { close(); } catch (Throwable cleanup) { if (cleanup != failure) failure.addSuppressed(cleanup); }
             throw failure;
         }
     }
@@ -180,16 +189,24 @@ public final class ProfileBootstrap implements AutoCloseable {
         if (closed) throw new IllegalStateException("PROFILE_CLOSED");
         if (controller != null) throw new IllegalStateException("PLUGINS_ALREADY_DISCOVERED");
         var descriptor = new DescriptorAdapter();
-        var discovered = new PluginDiscovery(descriptor).discover(pluginsDirectory);
-        plan = new DependencyPlanner().plan(discovered.stream().map(PluginDiscovery.DiscoveredPlugin::descriptor).toList(), descriptor.dependencyRules());
+        var logger = Logger.getLogger("Meldrite.Plugins");
+        var discovered = new PluginDiscovery(descriptor).discover(pluginsDirectory,
+                (jar, failure) -> logger.log(Level.SEVERE, "Plugin rejected: " + jar.getFileName() + ": " + failure.getMessage(), failure));
+        plan = new DependencyPlanner().planAvailable(discovered.stream().map(PluginDiscovery.DiscoveredPlugin::descriptor).toList(), descriptor.dependencyRules());
+        for (var diagnostic : plan.diagnostics()) {
+            logger.warning(diagnostic.code() + ": " + diagnostic.stage() + " " + diagnostic.message());
+        }
+        Set<String> available = new HashSet<>(plan.serverOrder());
+        discovered = discovered.stream().filter(found -> available.contains(found.descriptor().identity().id())).toList();
         provider = new PaperProviderAdapter(engine, facade.server(), pluginsDirectory,
                 new LibraryResolver(pluginsDirectory.resolve(".libraries"), List.of(), List.of(), true, true), remapping);
         hosts = provider.prepare(discovered, plan);
         controller = new PluginController(plan, new ArrayList<PluginHost>(hosts), Set.of(PluginController.Step.ENABLE));
     }
-    private void shutdownPlugins() {
+    private void shutdownPlugins(boolean unload) {
         if (controller == null) return;
-        controller.disableAll();
+        if (unload) controller.close();
+        else controller.disableAll();
         var failures = controller.diagnostics().stream().filter(diagnostic -> diagnostic.code().equals("PLUGIN_DISABLE_FAILED")
                 || diagnostic.code().equals("PLUGIN_CLEANUP_FAILED")).toList();
         if (!failures.isEmpty()) {
@@ -204,7 +221,7 @@ public final class ProfileBootstrap implements AutoCloseable {
     private void clearPluginHosts() {
         primary();
         if (controller != null) controller.checkIdle();
-        try { shutdownPlugins(); }
+        try { shutdownPlugins(true); }
         finally {
             hosts = List.of();
             plan = null;
@@ -238,7 +255,8 @@ public final class ProfileBootstrap implements AutoCloseable {
                 clearPluginState.run();
             });
             reloadStage("server resources", reloadResources::run);
-            if (manager instanceof io.papermc.paper.plugin.manager.PaperPluginManagerImpl) {
+            if (manager instanceof io.papermc.paper.plugin.manager.PaperPluginManagerImpl
+                    || manager instanceof org.bukkit.plugin.SimplePluginManager) {
                 org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
             }
             reloadStage("discover and prepare plugins", this::discover);
@@ -326,6 +344,27 @@ public final class ProfileBootstrap implements AutoCloseable {
             catch (IllegalStateException absent) { worlds.bind(info.key(), info.uid(), info.name()); }
         }
     }
+    /** Registers a native level already published by the version lifecycle. */
+    public org.bukkit.World bindWorld(dev.meldrite.foundation.WorldKey key, java.util.UUID uid, String name) {
+        primary();
+        var reference = worlds.bind(key, uid, name);
+        try { return facade.world(reference); }
+        catch (RuntimeException | Error failure) {
+            try { facade.unload(reference); }
+            catch (RuntimeException | Error cleanup) { if (cleanup != failure) failure.addSuppressed(cleanup); }
+            try { worlds.unbind(reference); }
+            catch (RuntimeException | Error cleanup) { if (cleanup != failure) failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+    }
+
+    /** Invalidates wrappers before a dimension key can be reused by another native level. */
+    public void unbindWorld(dev.meldrite.foundation.WorldKey key) {
+        primary();
+        var reference = worlds.reference(key);
+        facade.unload(reference);
+        worlds.unbind(reference);
+    }
     private void enable(PluginDescriptor.EnablePhase phase) {
         primary();
         for (String id : plan.serverOrder()) {
@@ -335,6 +374,9 @@ public final class ProfileBootstrap implements AutoCloseable {
         reportFailures();
     }
     private void enable(PluginHostAdapter host) {
+        primary();
+        controller.checkIdle();
+        if (controller.state(host.identity().id()) == PluginState.ENABLED) return;
         Plugin plugin = host.loader().getPlugin();
         if (commandsRegistered.add(plugin)) {
             // Paper plugins register their commands in code; legacy YAML must not reserve those labels.
@@ -409,7 +451,7 @@ public final class ProfileBootstrap implements AutoCloseable {
                                 return null;
                             }
                             if (method.getName().equals("disablePlugins")) {
-                                shutdownPlugins();
+                                shutdownPlugins(false);
                                 return null;
                             }
                             if (method.getName().equals("clearPlugins")) {
@@ -479,8 +521,11 @@ public final class ProfileBootstrap implements AutoCloseable {
     private org.bukkit.inventory.ItemFactory itemFactory() { return itemFactory; }
     @Override public void close() throws Exception {
         primary(); if (closed) return; closed = true;
-        ((ServerAdapter) facade.server()).markStopping();
         var failure = new Exception("PROFILE_CLEANUP_FAILED");
+        if (facade != null) {
+            try { ((ServerAdapter) facade.server()).markStopping(); }
+            catch (Throwable cause) { failure.addSuppressed(cause); }
+        }
         while (!owned.isEmpty()) try { owned.pop().close(); } catch (Throwable cause) { failure.addSuppressed(cause); }
         if (failure.getSuppressed().length != 0) throw failure;
     }

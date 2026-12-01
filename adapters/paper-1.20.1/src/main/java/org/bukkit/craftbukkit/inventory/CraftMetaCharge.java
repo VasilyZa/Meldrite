@@ -15,6 +15,7 @@ public final class CraftMetaCharge extends CraftMetaItem implements FireworkEffe
     @Override public void setEffect(FireworkEffect effect) {
         if (effect == null) { value("Explosion", null); return; }
         Map<String, Object> explosion = ItemNbtData.copy(ItemNbtData.compound(mutableTag().get("Explosion")));
+        explosion.remove("forge:shape_type");
         explosion.putAll(FireworkItemMeta.effectTag(effect)); value("Explosion", explosion);
     }
     @Override public CraftMetaCharge clone() { return new CraftMetaCharge(this); }

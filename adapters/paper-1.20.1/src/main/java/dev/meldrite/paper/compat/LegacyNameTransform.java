@@ -14,20 +14,39 @@ import org.objectweb.asm.Opcodes;
 public final class LegacyNameTransform implements ClassTransform {
     static {
         dev.meldrite.plugin.classloading.LegacyClassLookup.bindMappings(
-                LegacyNameTransform::reflectionClassName, (owner, name, method, parameters, declared) -> {
-                    String descriptor = null;
-                    if (method) {
-                        StringBuilder signature = new StringBuilder("(");
-                        if (parameters != null) {
-                            for (Class<?> parameter : parameters) signature.append(LegacyMappings.canonicalDescriptor(org.objectweb.asm.Type.getDescriptor(parameter)));
-                        }
-                        descriptor = signature.append(')').toString();
-                    }
-                    return LegacyMappings.reflectionMemberNames(owner, name, method, descriptor, declared);
-                });
+                LegacyNameTransform::reflectionClassName, reflectionMembers(LegacyMappings.SourceNamespace.LEGACY));
+        dev.meldrite.plugin.classloading.LegacyClassLookup.bindMappings("mojang",
+                name -> reflectionClassName(name, LegacyMappings.SourceNamespace.MOJANG),
+                reflectionMembers(LegacyMappings.SourceNamespace.MOJANG));
+    }
+
+    private static dev.meldrite.plugin.classloading.LegacyClassLookup.MemberNames reflectionMembers(
+            LegacyMappings.SourceNamespace source) {
+        return (owner, name, method, parameters, declared) -> {
+            String descriptor = null;
+            if (method) {
+                StringBuilder signature = new StringBuilder("(");
+                if (parameters != null) {
+                    for (Class<?> parameter : parameters) signature.append(
+                            LegacyMappings.runtimeDescriptor(org.objectweb.asm.Type.getDescriptor(parameter)));
+                }
+                descriptor = signature.append(')').toString();
+            }
+            return LegacyMappings.reflectionMemberNames(owner, name, method, descriptor, declared, source);
+        };
     }
 
     private static final Map<String, String> NAMES = withCraftAliases(Map.ofEntries(
+            Map.entry("net.minecraft.network.protocol.game.PacketPlayOutEntityTeleport", "net.minecraft.class_2777"),
+            Map.entry("net/minecraft/network/protocol/game/PacketPlayOutEntityTeleport", "net/minecraft/class_2777"),
+            Map.entry("net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket", "net.minecraft.class_2777"),
+            Map.entry("net/minecraft/network/protocol/game/ClientboundTeleportEntityPacket", "net/minecraft/class_2777"),
+            Map.entry("net.minecraft.world.entity.player.EntityHuman", "net.minecraft.class_1657"),
+            Map.entry("net/minecraft/world/entity/player/EntityHuman", "net/minecraft/class_1657"),
+            Map.entry("net.minecraft.world.entity.player.Player", "net.minecraft.class_1657"),
+            Map.entry("net/minecraft/world/entity/player/Player", "net/minecraft/class_1657"),
+            Map.entry("net.minecraft.server.MinecraftServer", "net.minecraft.server.MinecraftServer"),
+            Map.entry("net/minecraft/server/MinecraftServer", "net/minecraft/server/MinecraftServer"),
             Map.entry("io/papermc/paper/plugin/entrypoint/classloader/PaperPluginClassLoader", "dev/meldrite/paper/MeldriteConfiguredClassLoader"),
             Map.entry("io.papermc.paper.plugin.entrypoint.classloader.PaperPluginClassLoader", "dev.meldrite.paper.MeldriteConfiguredClassLoader"),
             Map.entry("net/minecraft/network/chat/ChatComponentText", "net/minecraft/class_5250"),
@@ -188,8 +207,8 @@ public final class LegacyNameTransform implements ClassTransform {
             Map.entry("net.minecraft.nbt.MojangsonParser", "net.minecraft.class_2522"),
             Map.entry("net/minecraft/nbt/NbtIo", "net/minecraft/class_2507"),
             Map.entry("net.minecraft.nbt.NbtIo", "net.minecraft.class_2507"),
-            Map.entry("net/minecraft/server/dedicated/DedicatedServer", "net/minecraft/server/MinecraftServer"),
-            Map.entry("net.minecraft.server.dedicated.DedicatedServer", "net.minecraft.server.MinecraftServer"),
+            Map.entry("net/minecraft/server/dedicated/DedicatedServer", "net/minecraft/class_3176"),
+            Map.entry("net.minecraft.server.dedicated.DedicatedServer", "net.minecraft.class_3176"),
             Map.entry("net/minecraft/core/HolderLookup$a", "net/minecraft/class_7871$class_7872"),
             Map.entry("net.minecraft.core.HolderLookup$a", "net.minecraft.class_7871$class_7872"),
             Map.entry("net/minecraft/world/item/ItemStack", "net/minecraft/class_1799"),
@@ -264,19 +283,23 @@ public final class LegacyNameTransform implements ClassTransform {
     }
 
     public static String reflectionClassName(String name) {
+        return reflectionClassName(name, LegacyMappings.SourceNamespace.LEGACY);
+    }
+
+    private static String reflectionClassName(String name, LegacyMappings.SourceNamespace source) {
         if (name.startsWith("[") && name.matches("\\[+(?:L[^;]+;|[ZBCSIJFD])")) {
             return new Remapper() {
                 @Override public String map(String internal) {
-                    String verified = LegacyMappings.className(internal);
+                    String verified = LegacyMappings.className(internal, source);
                     if (!verified.equals(internal)) return verified;
-                    verified = LegacyMappings.className(NAMES.getOrDefault(internal, internal));
+                    verified = LegacyMappings.className(NAMES.getOrDefault(internal, internal), source);
                     return verified.equals(internal) ? craftAliasIfPresent(internal) : verified;
                 }
             }.mapDesc(name.replace('.', '/')).replace('/', '.');
         }
-        String verified = LegacyMappings.reflectionClassName(name);
+        String verified = LegacyMappings.reflectionClassName(name, source);
         if (!verified.equals(name)) return verified;
-        verified = LegacyMappings.reflectionClassName(NAMES.getOrDefault(name, name));
+        verified = LegacyMappings.reflectionClassName(NAMES.getOrDefault(name, name), source);
         return verified.equals(name) ? reflectionCraftAlias(name) : verified;
     }
 
@@ -287,23 +310,24 @@ public final class LegacyNameTransform implements ClassTransform {
         Map<String, String> names = NAMES;
         ClassReader reader = new ClassReader(source);
         index(reader, pluginId);
+        LegacyMappings.SourceNamespace namespace = LegacyMappings.sourceNamespace(pluginId, reader.getClassName());
         ClassWriter writer = new ClassWriter(0);
         ClassRemapper remapper = new ReflectionMetadataRemapper(writer, new Remapper() {
             @Override public String map(String internalName) {
-                String mapped = LegacyMappings.className(internalName);
+                String mapped = LegacyMappings.className(internalName, namespace);
                 if (!mapped.equals(internalName)) return mapped;
-                mapped = LegacyMappings.className(names.getOrDefault(internalName, internalName));
+                mapped = LegacyMappings.className(names.getOrDefault(internalName, internalName), namespace);
                 return mapped.equals(internalName) ? craftAliasIfPresent(internalName) : mapped;
             }
             @Override public String mapFieldName(String owner, String name, String descriptor) {
-                String mapped = LegacyMappings.fieldName(pluginId, owner, name, descriptor);
+                String mapped = LegacyMappings.fieldName(pluginId, owner, name, descriptor, namespace);
                 if (!mapped.equals(name) || !names.containsKey(owner)) return mapped;
-                return LegacyMappings.fieldName(pluginId, names.get(owner), name, aliasDescriptor(descriptor));
+                return LegacyMappings.fieldName(pluginId, names.get(owner), name, aliasDescriptor(descriptor), namespace);
             }
             @Override public String mapMethodName(String owner, String name, String descriptor) {
-                String mapped = LegacyMappings.methodName(pluginId, owner, name, descriptor);
+                String mapped = LegacyMappings.methodName(pluginId, owner, name, descriptor, namespace);
                 if (!mapped.equals(name) || !names.containsKey(owner)) return mapped;
-                return LegacyMappings.methodName(pluginId, names.get(owner), name, aliasDescriptor(descriptor));
+                return LegacyMappings.methodName(pluginId, names.get(owner), name, aliasDescriptor(descriptor), namespace);
             }
             @Override public Object mapValue(Object value) {
                 if (value instanceof String text) {
@@ -318,11 +342,15 @@ public final class LegacyNameTransform implements ClassTransform {
                     // names whose Mojang and Spigot meanings differ; direct Java
                     // reflection still goes through the existing lookup bridge.
                     if (LegacyMappings.isAmbiguousReflectionClass(text)) return text;
-                    String mapped = LegacyMappings.reflectionClassName(text);
+                    String mapped = LegacyMappings.reflectionClassName(text, namespace);
+                    // A readable runtime result can itself be a different Spigot
+                    // alias. Keep its source spelling for the lookup boundary.
+                    if (LegacyMappings.isAmbiguousReflectionClass(mapped)) return text;
                     if (!mapped.equals(text)) return text.contains("/") ? mapped.replace('.', '/') : mapped;
                     if (names.containsKey(text)) {
                         String alias = names.get(text);
-                        String result = LegacyMappings.reflectionClassName(alias);
+                        String result = LegacyMappings.reflectionClassName(alias, namespace);
+                        if (LegacyMappings.isAmbiguousReflectionClass(result)) return text;
                         return text.contains("/") ? result.replace('.', '/') : result;
                     }
                 }
@@ -333,13 +361,24 @@ public final class LegacyNameTransform implements ClassTransform {
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                 MethodVisitor visitor = super.visitMethod(access, name, descriptor, signature, exceptions);
                 return new org.objectweb.asm.MethodVisitor(Opcodes.ASM9, visitor) {
+                    private boolean namespaceArgument;
+
+                    private void lookup(String method, String descriptor) {
+                        if (namespace == LegacyMappings.SourceNamespace.MOJANG) {
+                            namespaceArgument = true;
+                            super.visitLdcInsn("mojang");
+                            int end = descriptor.indexOf(')');
+                            descriptor = descriptor.substring(0, end) + "Ljava/lang/String;" + descriptor.substring(end);
+                        }
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC,
+                                "dev/meldrite/plugin/classloading/LegacyClassLookup", method, descriptor, false);
+                    }
+
                     @Override public void visitMethodInsn(int opcode, String owner, String method, String desc, boolean isInterface) {
                         if (opcode == Opcodes.INVOKEVIRTUAL
                                 && (owner.equals("java/lang/ClassLoader") || owner.equals("java/net/URLClassLoader"))
                                 && method.equals("loadClass") && desc.equals("(Ljava/lang/String;)Ljava/lang/Class;")) {
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC,
-                                    "dev/meldrite/plugin/classloading/LegacyClassLookup", "loadClass",
-                                    "(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;", false);
+                            lookup("loadClass", "(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;");
                             return;
                         }
                         if (opcode == Opcodes.INVOKEVIRTUAL && owner.equals("java/lang/Class")
@@ -347,24 +386,24 @@ public final class LegacyNameTransform implements ClassTransform {
                                         && desc.equals("(Ljava/lang/String;)Ljava/lang/reflect/Field;")
                                     || (method.equals("getMethod") || method.equals("getDeclaredMethod"))
                                         && desc.equals("(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;"))) {
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC,
-                                    "dev/meldrite/plugin/classloading/LegacyClassLookup", method,
-                                    "(Ljava/lang/Class;" + desc.substring(1), false);
+                            lookup(method, "(Ljava/lang/Class;" + desc.substring(1));
                             return;
                         }
                         if (opcode == Opcodes.INVOKESTATIC && owner.equals("java/lang/Class") && method.equals("forName")
                                 && desc.equals("(Ljava/lang/String;)Ljava/lang/Class;")) {
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC,
-                                    "dev/meldrite/plugin/classloading/LegacyClassLookup", "forName", desc, false);
+                            lookup("forName", desc);
                             return;
                         }
                         if (opcode == Opcodes.INVOKESTATIC && owner.equals("java/lang/Class") && method.equals("forName")
                                 && desc.equals("(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;")) {
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC,
-                                    "dev/meldrite/plugin/classloading/LegacyClassLookup", "forName", desc, false);
+                            lookup("forName", desc);
                             return;
                         }
                         super.visitMethodInsn(opcode, owner, method, desc, isInterface);
+                    }
+
+                    @Override public void visitMaxs(int maxStack, int maxLocals) {
+                        super.visitMaxs(maxStack + (namespaceArgument ? 1 : 0), maxLocals);
                     }
                 };
             }
@@ -373,15 +412,21 @@ public final class LegacyNameTransform implements ClassTransform {
     }
 
     static void index(ClassReader reader, String pluginId) {
+        if (!LegacyMappings.hasSourceNamespace(pluginId, reader.getClassName())) {
+            LegacyMappings.SourceNamespace detected = InternalAccessDetector.sourceNamespace(reader);
+            LegacyMappings.registerSourceNamespace(pluginId, reader.getClassName(), detected == null
+                    ? LegacyMappings.sourceNamespace(pluginId, reader.getClassName()) : detected);
+        }
+        LegacyMappings.SourceNamespace namespace = LegacyMappings.sourceNamespace(pluginId, reader.getClassName());
         LegacyMappings.registerHierarchy(pluginId, reader.getClassName(), reader.getSuperName(), reader.getInterfaces(), reader.getAccess());
         LegacyMappings.replaceDeclarations(pluginId, reader.getClassName());
         reader.accept(new org.objectweb.asm.ClassVisitor(Opcodes.ASM9) {
             @Override public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
-                LegacyMappings.registerDeclaration(pluginId, false, reader.getClassName(), name, LegacyMappings.canonicalDescriptor(descriptor), access);
+                LegacyMappings.registerDeclaration(pluginId, false, reader.getClassName(), name, LegacyMappings.canonicalDescriptor(descriptor, namespace), access);
                 return null;
             }
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                LegacyMappings.registerDeclaration(pluginId, true, reader.getClassName(), name, LegacyMappings.canonicalDescriptor(descriptor), access);
+                LegacyMappings.registerDeclaration(pluginId, true, reader.getClassName(), name, LegacyMappings.canonicalDescriptor(descriptor, namespace), access);
                 return null;
             }
         }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);

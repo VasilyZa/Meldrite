@@ -1,5 +1,6 @@
 package dev.meldrite.distribution.mc1201;
 
+import dev.meldrite.bootstrap.DependencyInstaller;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;

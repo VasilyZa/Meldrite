@@ -1,4 +1,9 @@
 import groovy.json.JsonSlurper
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import java.util.HexFormat
+import java.util.UUID
+import javax.xml.parsers.DocumentBuilderFactory
 plugins { id("meldrite.java") }
 val fixtureTarget = project.meldriteTargets.getValue("1.20.1-fabric")
 val fixtureManifest = rootProject.file("distributions/${fixtureTarget.distributionId}/build/distribution.json")
@@ -91,5 +96,107 @@ listOf("STARTUP", "POSTWORLD").forEach { phase ->
             descriptor.get().asFile.apply { parentFile.mkdirs(); writeText("name: Bootstrap$phase\nversion: '1.0.0'\nmain: fixture.bootstrap.BootstrapPlugin\napi-version: '1.20'\nload: $phase\n") }
         }
         from(descriptor) { rename { "plugin.yml" } }
+    }
+}
+
+// This source set consumes stopped Forge runs and has its own JUnit-only classpath.
+val forgeEvidenceTarget = project.meldriteTargets.getValue("1.20.1-forge")
+val forgeEvidenceSources = sourceSets.create("forgeProductionEvidence")
+dependencies {
+    add(forgeEvidenceSources.implementationConfigurationName, platform("org.junit:junit-bom:5.11.4"))
+    add(forgeEvidenceSources.implementationConfigurationName, "org.junit.jupiter:junit-jupiter")
+    add(forgeEvidenceSources.runtimeOnlyConfigurationName, "org.junit.platform:junit-platform-launcher:1.11.4")
+}
+val forgeEvidenceRun = providers.gradleProperty("meldrite.forgeProductionRun")
+val forgeEvidenceVerifier = file("src/forgeProductionEvidence/python/verify_forge_production.py")
+val forgeEvidenceClass = "dev.meldrite.integration.forge.ForgeProductionEvidenceTest"
+val forgeEvidenceXml = rootProject.layout.projectDirectory.dir(
+    "contracts/targets/${forgeEvidenceTarget.id}/evidence-reports/forge-production")
+val forgeEvidenceOutput = layout.buildDirectory.dir("forge-production-evidence")
+val forgeEvidenceReceipt = forgeEvidenceOutput.map { it.file("execution.json") }
+val forgeEvidenceExecution = UUID.randomUUID().toString()
+val prepareForgeProductionEvidence = tasks.register("prepareForgeProductionEvidence") {
+    doLast {
+        check(project.selectedMeldriteTarget == forgeEvidenceTarget) {
+            "Forge production evidence requires -Ptarget=${forgeEvidenceTarget.id}"
+        }
+        val requestedProfile = providers.gradleProperty("profile").orNull
+        check(requestedProfile == null || requestedProfile == forgeEvidenceTarget.profile) { "Wrong Forge API profile" }
+        // Invalidate previous identities even when local test sources or runtime inputs are missing.
+        delete(forgeEvidenceXml, forgeEvidenceOutput)
+        check(forgeEvidenceVerifier.isFile && forgeEvidenceSources.allJava.files.any {
+            it.name == "ForgeProductionEvidenceTest.java"
+        }) { "Missing ignored Forge production evidence suite or verifier" }
+        check(forgeEvidenceRun.isPresent && forgeEvidenceRun.get().isNotBlank()) {
+            "Supply -Pmeldrite.forgeProductionRun=<frozen validation directory>"
+        }
+        check(rootProject.file(forgeEvidenceRun.get()).isDirectory) { "Missing Forge production run directory" }
+        forgeEvidenceOutput.get().asFile.mkdirs()
+    }
+}
+tasks.named(forgeEvidenceSources.compileJavaTaskName) { dependsOn(prepareForgeProductionEvidence) }
+tasks.register<Test>("forgeProductionEvidenceTest") {
+    group = "verification"
+    description = "Check frozen Forge production assertions without starting a server."
+    dependsOn(prepareForgeProductionEvidence, ":contractBehaviorFingerprint")
+    testClassesDirs = forgeEvidenceSources.output.classesDirs
+    classpath = forgeEvidenceSources.runtimeClasspath
+    include("dev/meldrite/integration/forge/ForgeProductionEvidenceTest.class")
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(forgeEvidenceTarget.javaFeature))
+    })
+    maxParallelForks = 1
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    reports.junitXml.outputLocation.set(forgeEvidenceXml)
+    reports.html.outputLocation.set(forgeEvidenceOutput.map { it.dir("html") })
+    binaryResultsDirectory.set(forgeEvidenceOutput.map { it.dir("binary") })
+    val fingerprint = rootProject.layout.buildDirectory.file(
+        "reports/meldrite/contractBehaviorFingerprint/${forgeEvidenceTarget.id}/process.log")
+    inputs.file(fingerprint).withPropertyName("contractBehaviorFingerprint")
+    inputs.file(forgeEvidenceVerifier).withPropertyName("forgeEvidenceVerifier")
+    inputs.property("forgeProductionRun", forgeEvidenceRun.orElse(""))
+    systemProperty("meldrite.root", rootProject.rootDir.absolutePath)
+    systemProperty("meldrite.evidence.target", forgeEvidenceTarget.id)
+    systemProperty("meldrite.evidence.python", providers.gradleProperty("meldrite.evidencePython").getOrElse("python3"))
+    systemProperty("meldrite.evidence.verifier", forgeEvidenceVerifier.absolutePath)
+    systemProperty("meldrite.evidence.receipt", forgeEvidenceReceipt.get().asFile.absolutePath)
+    systemProperty("meldrite.evidence.execution", forgeEvidenceExecution)
+    doFirst {
+        systemProperty("meldrite.evidence.run", rootProject.file(forgeEvidenceRun.get()).absolutePath)
+    }
+    doLast {
+        val receipt = JsonSlurper().parse(forgeEvidenceReceipt.get().asFile) as Map<*, *>
+        check(receipt["status"] == "PASS" && receipt["target"] == forgeEvidenceTarget.id
+            && receipt["executionId"] == forgeEvidenceExecution) { "Missing successful Forge evidence execution" }
+        val report = forgeEvidenceXml.file("TEST-$forgeEvidenceClass.xml").asFile
+        val parser = DocumentBuilderFactory.newInstance().apply {
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            setFeature("http://xml.org/sax/features/external-general-entities", false)
+            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+        }
+        val suite = parser.newDocumentBuilder().parse(report).documentElement
+        check(suite.getAttribute("tests") == "1" && suite.getAttribute("failures") == "0"
+            && suite.getAttribute("errors") == "0" && suite.getAttribute("skipped") == "0") {
+            "Forge evidence requires one executed, successful JUnit testcase"
+        }
+        val cases = suite.getElementsByTagName("testcase")
+        check(cases.length == 1) { "Incomplete Forge JUnit report" }
+        val case = cases.item(0) as org.w3c.dom.Element
+        check(case.getAttribute("classname") == forgeEvidenceClass && case.getAttribute("name") == "frozenBusinessBatch()"
+            && listOf("failure", "error", "skipped").all { case.getElementsByTagName(it).length == 0 }) {
+            "Unexpected Forge JUnit testcase"
+        }
+        val workspaceSha256 = fingerprint.get().asFile.readText().trim()
+        check(workspaceSha256.matches(Regex("[0-9a-f]{64}"))) { "Invalid contract behavior fingerprint" }
+        val digest = MessageDigest.getInstance("SHA-256").digest(report.readBytes())
+        report.resolveSibling(report.name + ".target.json").writeText(JsonOutput.toJson(mapOf(
+            "schemaVersion" to 1, "target" to forgeEvidenceTarget.id,
+            "minecraftVersion" to forgeEvidenceTarget.minecraftVersion, "loader" to forgeEvidenceTarget.loader,
+            "profile" to forgeEvidenceTarget.profile, "testTask" to path,
+            "testJavaFeature" to javaLauncher.get().metadata.languageVersion.asInt(),
+            "workspaceSha256" to workspaceSha256, "reportSha256" to HexFormat.of().formatHex(digest),
+            "productionEvidence" to receipt,
+        )) + "\n")
     }
 }

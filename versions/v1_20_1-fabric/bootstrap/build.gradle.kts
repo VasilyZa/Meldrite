@@ -1,22 +1,16 @@
 import net.fabricmc.loom.task.RemapJarTask
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
 
 plugins { id("net.fabricmc.fabric-loom-remap") version "1.17.21"; id("meldrite.java") }
 val target = checkNotNull(project.ownedMeldriteTarget)
+useMeldriteNativeSources()
+val nativeAccess = meldriteAccessWidener(file("src/main/resources/meldrite.accesswidener"))
+sourceSets.main { resources.exclude("meldrite.accesswidener") }
 
 // Keep the optional incubator module out of the ordinary native implementation.
-val vector = sourceSets.create("vector")
-val compileMain = tasks.named<JavaCompile>("compileJava")
-vector.compileClasspath += sourceSets.main.get().compileClasspath + files(compileMain.flatMap { it.destinationDirectory }).builtBy(compileMain)
-tasks.named<JavaCompile>(vector.compileJavaTaskName) {
-    options.release.unset()
-    sourceCompatibility = "17"
-    targetCompatibility = "17"
-    options.compilerArgs.add("--add-modules=jdk.incubator.vector")
-}
-tasks.jar { from(vector.output) }
-sourceSets.test { runtimeClasspath += vector.output }
+val vector = useMeldriteNativeVectorSources()
 for (feature in listOf(17, 21)) {
     tasks.register<Test>("vectorPerformanceTestJava$feature") {
         dependsOn(tasks.named("testClasses"), tasks.named(vector.classesTaskName))
@@ -30,13 +24,15 @@ for (feature in listOf(17, 21)) {
     }
 }
 tasks.processResources {
+    from(nativeAccess)
     inputs.property("meldriteVersion", project.version.toString())
     filesMatching("fabric.mod.json") { expand("version" to project.version.toString()) }
 }
-val sqliteJar = rootProject.fileTree("${System.getProperty("user.home")}/.gradle/caches/modules-2/files-2.1/org.xerial/sqlite-jdbc/3.42.0.0")
+val gradleCache = gradle.gradleUserHomeDir.resolve("caches")
+val sqliteJar = rootProject.fileTree(gradleCache.resolve("modules-2/files-2.1/org.xerial/sqlite-jdbc/3.42.0.0"))
     .matching { include("**/sqlite-jdbc-3.42.0.0.jar") }
     .singleFile
-val resolverRuntimeJars = rootProject.fileTree("${System.getProperty("user.dir")}/.gradle/meldrite/artifacts/org.apache.maven.resolver")
+val resolverRuntimeJars = rootProject.fileTree(".gradle/meldrite/artifacts/org.apache.maven.resolver")
     .matching {
         include("maven-resolver-connector-basic/1.6.3/maven-resolver-connector-basic-1.6.3.jar")
         include("maven-resolver-transport-http/1.6.3/maven-resolver-transport-http-1.6.3.jar")
@@ -44,7 +40,7 @@ val resolverRuntimeJars = rootProject.fileTree("${System.getProperty("user.dir")
     .files
     .toMutableSet()
     .also {
-        fun cached(group: String, module: String, version: String): File = rootProject.fileTree("${System.getProperty("user.home")}/.gradle/caches/modules-2/files-2.1/$group/$module/$version")
+        fun cached(group: String, module: String, version: String): File = rootProject.fileTree(gradleCache.resolve("modules-2/files-2.1/$group/$module/$version"))
             .matching { include("**/$module-$version.jar") }
             .singleFile
         it += cached("org.apache.httpcomponents", "httpclient", "4.5.13")
@@ -54,7 +50,7 @@ val resolverRuntimeJars = rootProject.fileTree("${System.getProperty("user.dir")
         check(it.size == 6) { "Maven Resolver connector runtime is incomplete" }
     }
 
-val commonsLangJar = rootProject.fileTree("${System.getProperty("user.home")}/.gradle/caches/modules-2/files-2.1/commons-lang/commons-lang/2.6-mohist")
+val commonsLangJar = rootProject.fileTree(gradleCache.resolve("modules-2/files-2.1/commons-lang/commons-lang/2.6-mohist"))
     .matching { include("**/commons-lang-2.6-mohist.jar") }
     .singleFile
 
@@ -77,11 +73,42 @@ val consoleLock = JsonSlurper().parse(rootProject.file("contracts/locks/console-
 val consoleJars = (consoleLock["artifacts"] as List<*>).map { entry ->
     val artifact = entry as Map<*, *>
     val module = artifact["module"] as String
-    val jar = rootProject.fileTree("${System.getProperty("user.home")}/.gradle/caches/modules-2/files-2.1/org.jline/$module/3.25.1")
+    val jar = rootProject.fileTree(gradleCache.resolve("modules-2/files-2.1/org.jline/$module/3.25.1"))
         .matching { include("**/$module-3.25.1.jar") }.singleFile
     val actual = MessageDigest.getInstance("SHA-256").digest(jar.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     check(actual == artifact["sha256"]) { "Console dependency checksum mismatch: $jar" }
     jar
+}
+
+val distributionLibraries by tasks.registering {
+    val launchLibraries = files(
+        consoleRuntime,
+        resolverRuntime,
+        paperRuntimeLibraries,
+        configurations.named("loaderLibraries"),
+        configurations.named("minecraftServerRuntimeLibraries")
+    )
+    val modLibraries = configurations.named("modImplementation")
+    val output = layout.buildDirectory.file("distribution/libraries.json")
+    inputs.files(launchLibraries, modLibraries)
+    outputs.file(output)
+    doLast {
+        fun entries(files: Set<File>): List<Map<String, String>> = files.map { file ->
+            val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+            mapOf(
+                "path" to file.absolutePath,
+                "sha256" to digest.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            )
+        }
+        val document = mapOf(
+            "launchLibraries" to entries(launchLibraries.files),
+            "modLibraries" to entries(modLibraries.get().files)
+        )
+        output.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(JsonOutput.prettyPrint(JsonOutput.toJson(document)) + "\n")
+        }
+    }
 }
 // Resolve the optional compile boundary from its official published coordinate.
 repositories {
@@ -97,7 +124,7 @@ if (providers.gradleProperty("meldrite.probeModJars").isPresent) {
 }
 
 loom {
-    accessWidenerPath.set(file("src/main/resources/meldrite.accesswidener"))
+    accessWidenerPath.set(nativeAccess)
     runs {
         named("server") {
             val configuredDirectory = providers.gradleProperty("meldrite.serverDir")
@@ -319,7 +346,7 @@ dependencies {
     testImplementation(files(rootProject.file(".gradle/meldrite/artifacts/io.papermc.paper/paper-api/1.20.1-R0.1-SNAPSHOT/paper-api-1.20.1-R0.1-20230921.165944-178.jar")))
     testImplementation(files(rootProject.file(".gradle/meldrite/artifacts/net.md-5/bungeecord-chat/1.20-R0.1-deprecated+build.14/bungeecord-chat-1.20-R0.1-deprecated+build.14.jar")))
     minecraft("com.mojang:minecraft:1.20.1")
-    mappings("net.fabricmc:yarn:1.20.1+build.10:v2")
+    mappings(loom.officialMojangMappings())
     modImplementation("net.fabricmc:fabric-loader:0.19.5")
     modImplementation("net.fabricmc.fabric-api:fabric-api:0.92.12+1.20.1")
     implementation(project(path = target.bridgeProject, configuration = "namedElements")) { isTransitive = false }

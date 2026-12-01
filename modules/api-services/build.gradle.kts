@@ -17,12 +17,12 @@ dependencies {
     testImplementation(project(":scheduler"))
     testImplementation(project(":events"))
     testImplementation(files(profileJars))
-    // These plugin fixtures exercise the legacy Fabric remapping pipeline, not just the shared services.
-    testRuntimeOnly(files(rootProject.file("${fixtureTarget.versionDirectory}/mappings/resources")))
+    // These plugin fixtures use shared 1.20.1 legacy mappings with a Fabric target identity.
+    testRuntimeOnly(files(rootProject.file("versions/v1_20_1-common/mappings/resources")))
 }
 tasks.test {
     systemProperty("meldrite.apiJars", profileJars.joinToString(File.pathSeparator))
-    // These fixtures run with the Fabric mapping resources, not a live game server.
+    // These mapping fixtures execute with a Fabric target identity.
     // Only issue report identities for the target this suite actually exercises.
     if (project.selectedMeldriteTarget == fixtureTarget) {
         dependsOn(":contractBehaviorFingerprint")

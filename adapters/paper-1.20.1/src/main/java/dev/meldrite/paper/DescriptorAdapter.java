@@ -15,6 +15,12 @@ import org.yaml.snakeyaml.error.MarkedYAMLException;
 /** Syntax and metadata semantics for the pinned profile only; no lifecycle execution occurs here. */
 public final class DescriptorAdapter implements DescriptorReader {
     private static final Gson JSON=new Gson();
+    private static final Set<String> SUPPORTED_API_VERSIONS = Set.of(
+            "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20");
+
+    public static boolean isSupportedApiVersion(String version) {
+        return version != null && SUPPORTED_API_VERSIONS.contains(version);
+    }
     @Override public List<String> descriptorNames(){return List.of("paper-plugin.yml","plugin.yml");}
     @Override public PluginDescriptor read(Path source,Map<String,String> documents,int discoveryIndex){
         String origin=documents.containsKey("paper-plugin.yml")?"paper-plugin.yml":"plugin.yml";
@@ -98,6 +104,9 @@ public final class DescriptorAdapter implements DescriptorReader {
     }
     private PluginDescriptor legacy(Map<String,Object> values,String text,String origin,int index)throws InvalidDescriptionException{
         PluginDescriptionFile upstream=new PluginDescriptionFile(new StringReader(text));List<DependencyEdge> edges=new ArrayList<>();
+        if (upstream.getAPIVersion() != null && !isSupportedApiVersion(upstream.getAPIVersion())) {
+            throw new IllegalArgumentException("Unsupported api-version for this profile: " + upstream.getAPIVersion());
+        }
         for(String target:upstream.getDepend())edges.add(edge(target,true,DependencyEdge.Ordering.BEFORE_CONSUMER,origin));
         for(String target:upstream.getSoftDepend())edges.add(edge(target,false,DependencyEdge.Ordering.BEFORE_CONSUMER,origin));
         for(String target:upstream.getLoadBefore())edges.add(edge(target,false,DependencyEdge.Ordering.AFTER_CONSUMER,origin));

@@ -10,7 +10,7 @@ public final class TickScheduler implements AutoCloseable {
     public record Failure(int taskId,String owner,Throwable cause){}
     private final class Entry {
         final TaskHandle handle;final long order,period;long due;
-        Optional<Consumer<TaskHandle>> action;Optional<GuardedFuture<?>> future;final Optional<AsyncScheduler> async;int inFlight;boolean queued;
+        Optional<Consumer<TaskHandle>> action;Optional<GuardedFuture<?>> future;final Optional<AsyncScheduler> async;int inFlight;boolean queued,awaitingWorker,dispatchFailed;
         Entry(TaskOwner owner,long delay,long period,Consumer<TaskHandle> action,Optional<GuardedFuture<?>> future,Optional<AsyncScheduler> async){
             this.period=period;this.order=++sequence;this.due=Math.addExact(tick,delay);this.action=Optional.of(action);this.future=future;this.async=async;
             this.handle=new TaskHandle(owner,async.isEmpty(),()->remove(this));
@@ -48,18 +48,92 @@ public final class TickScheduler implements AutoCloseable {
     public void tick(long nextTick){
         if(!execution.isPrimaryThread())throw new IllegalStateException("ASYNC_TICK_DRAIN");
         synchronized(this){if(closed)throw new IllegalStateException("SCHEDULER_CLOSED");if(draining)throw new IllegalStateException("REENTRANT_TICK_DRAIN");if(nextTick<=lastDrain||nextTick<tick)throw new IllegalArgumentException("Non-monotonic heartbeat");tick=nextTick;lastDrain=nextTick;draining=true;}
-        try{while(true){Entry entry;Consumer<TaskHandle> action;
-            synchronized(this){entry=queue.peek();if(entry==null||entry.due>nextTick)break;queue.remove();entry.queued=false;
-                if(entry.handle.cancelled()||!entry.handle.owner().active()){entry.handle.cancel();continue;}
-                action=entry.action.orElseThrow();entry.inFlight++;
-                if(entry.period>0){try{entry.due=Math.addExact(nextTick,entry.period);queue.add(entry);entry.queued=true;}catch(ArithmeticException failure){finish(entry,false,failure);failures.accept(new Failure(entry.handle.id(),entry.handle.owner().identity(),failure));continue;}}
+        // Reuse the registered entries on saturation. Reinserting after this
+        // heartbeat avoids spinning and retains their original due order.
+        var deferred = new ArrayList<Entry>();
+        try {
+            while (true) {
+                Entry entry;
+                Consumer<TaskHandle> action;
+                long due;
+                synchronized (this) {
+                    entry = queue.peek();
+                    if (entry == null || entry.due > nextTick) break;
+                    queue.remove();
+                    entry.queued = false;
+                    if (entry.handle.cancelled() || !entry.handle.owner().active()) {
+                        entry.handle.cancel();
+                        continue;
+                    }
+                    due = entry.due;
+                    action = entry.action.orElseThrow();
+                    entry.inFlight++;
+                    if (entry.period > 0) {
+                        try {
+                            entry.due = Math.addExact(nextTick, entry.period);
+                            queue.add(entry);
+                            entry.queued = true;
+                        } catch (ArithmeticException failure) {
+                            entry.dispatchFailed = true;
+                            finish(entry, false, failure);
+                            failures.accept(new Failure(entry.handle.id(), entry.handle.owner().identity(), failure));
+                            continue;
+                        }
+                    }
+                    if (entry.async.isPresent()) {
+                        // Running invocations may overlap when workers are free.
+                        // A waiting invocation already represents missed periods.
+                        if (entry.awaitingWorker) {
+                            entry.inFlight--;
+                            continue;
+                        }
+                        entry.awaitingWorker = true;
+                    }
+                }
+                if (entry.async.isPresent()) {
+                    try {
+                        if (!entry.async.get().tryExecute(entry.handle, () -> run(entry, action))) {
+                            synchronized (this) {
+                                entry.awaitingWorker = false;
+                                entry.inFlight--;
+                                queue.remove(entry);
+                                entry.queued = false;
+                                if (entry.handle.cancelled() || !entry.handle.owner().active()) {
+                                    entry.handle.cancel();
+                                } else {
+                                    entry.due = due;
+                                    entry.queued = true;
+                                    deferred.add(entry);
+                                    updateState(entry.handle, running.containsKey(entry.handle.id())
+                                            ? TaskHandle.State.RUNNING : TaskHandle.State.PENDING);
+                                }
+                            }
+                        }
+                    } catch (RejectedExecutionException failure) {
+                        synchronized (this) {
+                            entry.awaitingWorker = false;
+                            entry.dispatchFailed = true;
+                            queue.remove(entry);
+                            entry.queued = false;
+                            finish(entry, false, failure);
+                        }
+                        failures.accept(new Failure(entry.handle.id(), entry.handle.owner().identity(), failure));
+                    }
+                } else {
+                    run(entry, action);
+                }
             }
-            if(entry.async.isPresent())try{entry.async.get().execute(entry.handle,()->run(entry,action));}catch(RejectedExecutionException failure){finish(entry,false,failure);failures.accept(new Failure(entry.handle.id(),entry.handle.owner().identity(),failure));}
-            else run(entry,action);
-        }}finally{synchronized(this){draining=false;}}
+        } finally {
+            synchronized (this) {
+                for (Entry entry : deferred) {
+                    if (entry.queued && !entry.handle.cancelled()) queue.add(entry);
+                }
+                draining = false;
+            }
+        }
     }
     private void run(Entry entry,Consumer<TaskHandle> action){
-        synchronized(this){if(entry.handle.cancelled()||!entry.handle.owner().active()){finish(entry,false,null);return;}if(updateState(entry.handle,TaskHandle.State.RUNNING)==TaskHandle.State.CANCELLED){finish(entry,false,null);return;}running.merge(entry.handle.id(),1,Integer::sum);}
+        synchronized(this){entry.awaitingWorker=false;if(entry.handle.cancelled()||!entry.handle.owner().active()){finish(entry,false,null);return;}if(updateState(entry.handle,TaskHandle.State.RUNNING)==TaskHandle.State.CANCELLED){finish(entry,false,null);return;}running.merge(entry.handle.id(),1,Integer::sum);}
         Throwable failure=null;
         try{action.accept(entry.handle);}catch(Throwable caught){failure=caught instanceof CompletionException completion&&completion.getCause()!=null?completion.getCause():caught;if(failure instanceof InterruptedException)Thread.currentThread().interrupt();}
         finally{finish(entry,true,failure);}
@@ -69,12 +143,12 @@ public final class TickScheduler implements AutoCloseable {
         if(started){int count=running.getOrDefault(entry.handle.id(),0);if(count<=1)running.remove(entry.handle.id());else running.put(entry.handle.id(),count-1);}
         entry.inFlight--;
         if(entry.handle.cancelled()||!entry.handle.owner().active()){entry.handle.cancel();}
-        else if(!entry.queued&&entry.inFlight==0){updateState(entry.handle,failure==null?TaskHandle.State.COMPLETED:TaskHandle.State.FAILED);remove(entry);entry.handle.owner().detach(entry.handle);}
+        else if(!entry.queued&&entry.inFlight==0){updateState(entry.handle,failure==null&&!entry.dispatchFailed?TaskHandle.State.COMPLETED:TaskHandle.State.FAILED);remove(entry);entry.handle.owner().detach(entry.handle);}
         else updateState(entry.handle,running.containsKey(entry.handle.id())?TaskHandle.State.RUNNING:TaskHandle.State.PENDING);
     }
     private static TaskHandle.State updateState(TaskHandle handle,TaskHandle.State next){return handle.state.updateAndGet(current->current==TaskHandle.State.CANCELLED?current:next);}
     public synchronized int pending(){return queue.size();}
-    public synchronized boolean queued(int id){Entry entry=tasks.get(id);return entry!=null&&queue.contains(entry)&&!entry.handle.cancelled();}
+    public synchronized boolean queued(int id){Entry entry=tasks.get(id);return entry!=null&&(entry.queued||entry.awaitingWorker)&&!entry.handle.cancelled();}
     public synchronized boolean running(int id){return running.containsKey(id);}
     public synchronized List<TaskHandle> tasks(){return tasks.values().stream().map(entry->entry.handle).toList();}
     @Override public void close(){

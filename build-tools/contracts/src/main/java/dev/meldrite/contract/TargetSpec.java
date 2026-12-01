@@ -4,12 +4,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
 /** The Gradle target registry is also the authority for standalone audits. */
-record TargetSpec(String id, String minecraft, String loader, String profile, int javaFeature, String versionDirectory) {
+record TargetSpec(String id, String minecraft, String loader, String profile, int javaFeature,
+                  String versionDirectory, String sharedNativeDirectory) {
     static TargetSpec resolve(Path root, String id) throws IOException {
         JsonNode registry = ApiInventory.JSON.readTree(root.resolve("gradle/targets.json").toFile());
         String selected = id == null ? registry.path("defaultTarget").asText() : id;
@@ -32,12 +34,14 @@ record TargetSpec(String id, String minecraft, String loader, String profile, in
         String profile = entry.path("profile").asText();
         String directory = "versions/v" + minecraft.replace('.', '_') + "-" + loader;
         int java = entry.path("javaFeature").asInt();
+        String shared = entry.path("sharedNativeDirectory").asText("");
         if (!minecraft.matches("[0-9]+\\.[0-9]+(?:\\.[0-9]+)?") || !loader.matches("[a-z][a-z0-9]*")
                 || !id.equals(minecraft + "-" + loader) || !profile.matches("[a-z][a-z0-9]*-[0-9.]+")
-                || !directory.equals(entry.path("versionDirectory").asText()) || java < 17) {
+                || !directory.equals(entry.path("versionDirectory").asText()) || java < 17
+                || (!shared.isEmpty() && !shared.equals("versions/v" + minecraft.replace('.', '_') + "-common"))) {
             throw new IllegalArgumentException("Invalid registered target: " + id);
         }
-        return new TargetSpec(id, minecraft, loader, profile, java, directory);
+        return new TargetSpec(id, minecraft, loader, profile, java, directory, shared);
     }
 
     String distributionId() { return "mc-" + id; }
@@ -48,7 +52,9 @@ record TargetSpec(String id, String minecraft, String loader, String profile, in
     String contractDirectory() { return "contracts/targets/" + id; }
 
     List<String> implementationDirectories() {
-        return List.of("modules", adapterDirectory(), versionDirectory, distributionDirectory());
+        List<String> directories = new ArrayList<>(List.of("modules", adapterDirectory(), versionDirectory, distributionDirectory()));
+        if (!sharedNativeDirectory.isEmpty()) directories.add(sharedNativeDirectory);
+        return List.copyOf(directories);
     }
 
     ObjectNode identify(ObjectNode document) {

@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/VasilyZa/Meldrite/actions/workflows/runtime.yml"><img src="https://github.com/VasilyZa/Meldrite/actions/workflows/runtime.yml/badge.svg?branch=1.20.1" alt="CI"></a>
   <img src="https://img.shields.io/badge/Minecraft-1.20.1-62a65a?logo=minecraft&logoColor=white" alt="Minecraft 1.20.1">
-  <img src="https://img.shields.io/badge/Java-17%2B-f89820?logo=openjdk&logoColor=white" alt="Java 17+">
+  <img src="https://img.shields.io/badge/Java-17--21-f89820?logo=openjdk&logoColor=white" alt="Java 17–21">
   <img src="https://img.shields.io/badge/Loader-Fabric-dbd0b4?logo=fabric&logoColor=black" alt="Fabric Loader">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="GPL-3.0"></a>
 </p>
@@ -26,7 +26,7 @@ Meldrite 的目标是让两者在同一个世界里共存，插件与 Mod 共享
 ### 使用方式
 
 1. 下载发行页的 `meldrite-<版本>.jar`，放进一个空目录
-2. 用 Java 17 或更高版本启动，发行清单的 `javaFeature` 为 17，启动器低于该版本时直接报错；插件 JAR 含 Java 21 字节码时需要改用 Java 21
+2. 用 JDK 17–21 启动，发行清单的 `javaFeature` 为 17，启动器低于该版本时直接报错。插件 JAR 含 Java 21 字节码时需要使用 Java 21
 
    ```bash
    java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
@@ -39,6 +39,16 @@ Meldrite 的目标是让两者在同一个世界里共存，插件与 Mod 共享
 5. `server.properties`、`bukkit.yml`、`spigot.yml`、`paper.yml` 位于服务端根目录，与对应的服务端软件同名同位置
 
 依赖库在首次启动时从包内解出或按锁定清单下载到 `libraries/meldrite/`，之后按 SHA-256 复用，不需要 Gradle 或额外的安装器
+
+### Forge 安装与启动
+
+`1.20.1-forge` 同样使用 JDK 17–21，由 Meldrite 启动器调用官方 Forge 47.4.29 安装器并管理启动。安装时终端显示“正在安装 FML”等阶段提示，详细输出保存在 `logs/forge-install-<随机目录>/installer.log`，失败提示包含日志路径。
+
+安装直接使用启动 Meldrite 的当前 JDK。启动器预先准备并校验官方依赖、Minecraft 服务端和 Mojang 映射，再执行预处理后的官方安装器。下载文件按固定摘要校验，slim、extra、SRG 和 patched 服务端按固定的 ZIP 条目名称、长度及解压内容 SHA-256 校验，兼容宿主 zlib 压缩字节差异。首次依赖下载详情写入 `logs/forge-bootstrap.log`，后续安装详情写入各次 `installer.log`。
+
+官方安装在 `libraries/meldrite/forge/1.20.1-47.4.29/installation/` 内完成，运行库和参数文件通过官方摘要及内容校验后发布到 `libraries/`。默认 `run.sh`、`run.bat`、`user_jvm_args.txt` 随内部暂存目录清理。根目录中与官方模板完全一致的历史默认文件也会清理，用户定制文件按其原内容保留。服务端控制台与终端上色沿用 Meldrite 的公共实现。
+
+Forge 启动链使用锁定的官方 SpongePowered Mixin 0.8.7，以支持共享接口 Mixin。启动器校验下载该运行库，并在 `libraries/meldrite/forge/1.20.1-47.4.29/launch_args.txt` 中绑定运行类路径。发行包嵌入与 Fabric 相同的四份锁定 JLine 3.25.1 原始 JAR，并在 JDK boot module layer 绑定 JLine 与官方 JNA 库。Meldrite 生成的日志配置位于同一缓存目录的 `log4j2.xml`，启动早期日志、JUL 和交互终端统一使用 Meldrite 格式。
 
 ### 插件与 Mod 的支持范围
 
@@ -53,25 +63,27 @@ Meldrite 的目标是让两者在同一个世界里共存，插件与 Mod 共享
 
 源码分为通用模块、Paper API 适配、Minecraft 原生实现与发行打包四层，构建、契约审计与验证命令见下文
 
-仓库同时登记 `1.20.1-fabric` 和 `1.21.1-fabric`，后者仍是骨架。迁移对照、ABI 边界与扩展步骤见 [Target 布局与迁移参考](docs/architecture/target-layout.md)
+仓库登记 `1.20.1-fabric`、`1.20.1-forge` 和 `1.21.1-fabric`。Forge 47.4.29 接入共享 Paper 插件宿主、原生 Bridge、SRG 插件映射和业务 Mixin。1.21.1 使用 official mappings，提供入口与适配骨架。模块职责及 Loader 边界见 [Target 布局](docs/architecture/target-layout.md)。
 
 ## 构建目标
 
-**Target = Minecraft 版本 + Mod Loader**，通过 `-Ptarget=<minecraft>-<loader>` 选择，默认 `1.20.1-fabric`；旧 `-Pmc` 已被拒绝。API Profile 单独标识插件 API 基线，负责 Paper API 锁和适配器。只登记实际存在的组合，目前无 Forge Target 或空占位模块。
+**Target = Minecraft 版本 + Mod Loader**，通过 `-Ptarget=<minecraft>-<loader>` 选择，默认 `1.20.1-fabric`；旧 `-Pmc` 已被拒绝。API Profile 单独标识插件 API 基线，负责 Paper API 锁和适配器。只登记有实际源码和构建入口的组合。
 
 | Target | API Profile | 游戏运行 Java | 实现范围 |
 | --- | --- | --- | --- |
-| `1.20.1-fabric` | `paper-1.20.1` | 17+ | 主要实现，有单 JAR 打包和独立运行集成套件 |
+| `1.20.1-fabric` | `paper-1.20.1` | 17–21 | 主要实现，有单 JAR 打包和独立运行集成套件 |
+| `1.20.1-forge` | `paper-1.20.1` | 17–21 | Forge 47.4.29，共享宿主与原生端口、SRG 插件映射及业务 Mixin |
 | `1.21.1-fabric` | `paper-1.21.1` | 21+ | 入口、适配、remap Mod 与清单骨架 |
 
-以下依赖基线对应 `1.20.1-fabric`：
+以下依赖基线对应 `1.20.1-fabric`。
 
 | 项目 | 值 |
 | --- | --- |
 | Minecraft | 1.20.1 |
 | 模组加载器 | Fabric Loader 0.19.5 |
 | Fabric API | 0.92.12+1.20.1 |
-| Yarn 映射 | 1.20.1+build.10:v2 |
+| 开发映射 | Mojmap（官方 Mojang mappings） |
+| Fabric 映射生成与审计输入 | Yarn 1.20.1+build.10:v2 |
 | Loom | 1.17.21 |
 | Gradle Wrapper | 9.8.0 |
 | 构建 daemon JDK | 21 |
@@ -93,7 +105,7 @@ Meldrite 的目标是让两者在同一个世界里共存，插件与 Mod 共享
 | `build-logic/` | `meldrite.java`、`meldrite.contract` 两个约定插件 |
 | `modules/` | 通用模型、SPI、服务、调度器与插件运行时 |
 | `adapters/` | Bukkit/Paper API 适配、门面与插件宿主 |
-| `versions/` | 按 Target 组织的 Minecraft/Loader 原生实现、Mixin、映射资源和装配 |
+| `versions/` | 同版本 common 共享原生源码与插件映射，各 Loader Target 的入口、Mixin 配置和装配 |
 | `distributions/` | 按 Target 组织的发行清单、依赖安装与可执行服务端启动器 |
 | `contracts/` | Profile 依赖锁与 API 数据、Target 的本地实现契约、发布策略 |
 | `build-tools/contracts/` | 契约、架构与发行审计工具，Gradle 项目 `:testkit-contract` |
@@ -102,22 +114,15 @@ Meldrite 的目标是让两者在同一个世界里共存，插件与 Mod 共享
 | `docs/` | ADR、兼容性说明与运维文档 |
 | `compat-packs/` | 兼容包元数据与入口 |
 
-`settings.gradle.kts` 读取 [gradle/targets.json](gradle/targets.json)，连同共享项目共定义 28 个 Gradle 子项目
+`settings.gradle.kts` 读取 [gradle/targets.json](gradle/targets.json)，注册共享项目和各 Target 的 bridge、bootstrap 与发行项目
 
 Gradle 项目名与目录名不总相同，例如 `:paper-1201` 对应 `adapters/paper-1.20.1`
 
-## 代码规模
+## 原生源码复用范围
 
-`src/main/java` 下的 Java 文件数，不含 `src/test`、`src/vector`、`src/fabricParity`
+1.20.1 common 的 main 与 vector 源集维护 Craft、hook、compat、console、perf、bridge 与 Paper 扩展类型，以及共享宿主装配、插件路由和反射资源生成。源码目录与 Loader 职责见 [Target 布局](docs/architecture/target-layout.md)。
 
-| 区域 | 文件数 |
-| --- | --- |
-| `modules/` | 125 |
-| `adapters/` | 145 |
-| `versions/` | 1195 |
-| `distributions/` | 5 |
-
-`versions/v1_20_1-fabric/bootstrap` 的 1179 个文件中，671 个位于 `org/bukkit/craftbukkit` 包，498 个位于 `dev/meldrite/v1201` 包，其余 10 个位于 `io/papermc/paper` 与 `com/destroystokyo/paper` 包
+共享 Craft、原生兼容、Mixin、控制台、性能内核与 `NativeServerComposition` 位于 common/bootstrap，原生端口及 `VersionBridgeBundle` 位于 common/bridge。两个 Target 各自保留 Loader 入口、映射和加载域绑定，并分别编译、处理资源及生成生产运行映射。
 
 ## 通用模块
 
@@ -145,22 +150,44 @@ Gradle 项目名与目录名不总相同，例如 `:paper-1201` 对应 `adapters
 
 ## 版本实现
 
+### 1.20.1 共享 Mojmap 源码
+
+`versions/v1_20_1-common/bridge` 和 `versions/v1_20_1-common/bootstrap` 经 `sourceSets` 分别纳入 `1.20.1-fabric`、`1.20.1-forge` 的 bridge 和 bootstrap 项目，由两个 Target 各自编译与重映射。共享目录承载同版本原生实现，Loader 入口、生命周期接线和发行配置位于对应 Target。
+
+| 共享目录 | 内容 |
+| --- | --- |
+| `versions/v1_20_1-common/bridge` | `ExecutionBridge`、`LifecycleBridge`、`HookGateway`、原生端口与数据 codec |
+| `versions/v1_20_1-common/bootstrap` | Craft 实现、原生兼容、共享 Mixin、控制台与性能内核 |
+| `versions/v1_20_1-common/mappings` | legacy 插件映射资源、生成工具、来源与哈希 |
+| `versions/v1_20_1-common/access` | Mojmap 访问定义，生成 Fabric AW 与 Forge AT |
+
+开发源码使用 Mojmap。共享插件表以 intermediary 作为中立存储规范，资源路径为 `meldrite/mappings/1.20.1/`。Fabric 的 MappingResolver 与 Forge 的 `ForgeRuntimeMappings` 分别注入 `LegacyMappings.RuntimeNamespace`，将插件类名、成员名和 NMS 反射映射到实际运行命名空间。插件和反射资源缓存按 Target 隔离。
+
+共享 `VersionBridgeBundle` 装配 execution、lifecycle、世界、实体、注册表、物品与数据端口，`NativeServerComposition` 接入 ProfileBootstrap、CraftServer、原生门面和网关。Forge 已接入容器与配方、实体状态、维度传送、权限、伤害和酿造业务，当前批次及性能路径的验证范围按各自产物与执行记录维护。
+
 ### 1.20.1 Fabric
 
 | Gradle 项目 | 目录 | 内容 |
 | --- | --- | --- |
 | `:paper-1201` | `adapters/paper-1.20.1` | Bukkit/Paper 门面、事件、命令、调度器、物品工厂、插件宿主与兼容变换 |
-| `:v1201-bridge-fabric` | `versions/v1_20_1-fabric/bridge` | `VersionBridgeBundle`、`HookGateway`、`NativeWorldPort`、`NativeEntityPort`、`ItemNbtCodec`、`AudienceNetworkBridge` |
-| `:v1201-bootstrap-fabric` | `versions/v1_20_1-fabric/bootstrap` | Fabric 入口、装配根、Craft 实现、Mixin、控制台与性能内核 |
+| `:v1201-bridge-fabric` | `versions/v1_20_1-fabric/bridge` | 编译 common/bridge，装配原生端口、数据 codec 与事件网关 |
+| `:v1201-bootstrap-fabric` | `versions/v1_20_1-fabric/bootstrap` | 编译 common/bootstrap，提供 Fabric 入口、装配根、Loader 专属实现与 Mixin 配置 |
 | `:mc1201-fabric` | `distributions/mc-1.20.1-fabric` | 依赖安装、运行类路径、可执行服务端 JAR |
 
-- `versions/v1_20_1-fabric/bootstrap/src/main/resources/meldrite.mixins.json` 列出 297 个 server Mixin，配置插件为 `dev.meldrite.v1201.hook.MeldriteMixinPlugin`，访问放宽文件为 `meldrite.accesswidener`
+- `versions/v1_20_1-fabric/bootstrap/src/main/resources/meldrite.mixins.json` 登记 554 个 Mixin，其中 common 537 项，配置插件为 `dev.meldrite.v1201.hook.MeldriteMixinPlugin`，访问放宽文件为 `meldrite.accesswidener`
 - `versions/v1_20_1-fabric/craft-bindings/craft-abi.json` 记录 Craft 类名与原生句柄的对应关系
-- `versions/v1_20_1-fabric/mappings` 存放 Spigot、Mojang 名称到 Fabric intermediary 的映射资源 `legacy-names.bin.gz`、反射名称表、被拒绝成员清单与生成工具，`provenance.properties` 记录输入来源与哈希
+- `versions/v1_20_1-common/mappings` 存放 `legacy-names.bin.gz`、`reflection-names.tiny.gz`、被拒绝成员清单与生成工具，`provenance.properties` 记录输入来源与哈希
+- `versions/v1_20_1-fabric/mappings` 保存 Fabric 专属 namespace graph、mapping lock、Craft 别名与 Yarn probe 工具
+
+### 1.20.1 Forge
+
+Forge 47.4.29 使用 ForgeGradle 7.0.41、Renamer 1.1.8、Mavenizer 0.5.21，与 Fabric 共用唯一根 Gradle 9.8.0 工程。`:v1201-bridge-forge` 和 `:v1201-bootstrap-forge` 直接消费 common 源码，生产运行采用 SRG。`:mc1201-forge` 打包独立启动器、官方安装器与运行参数。
+
+实际链路为 Forge 入口 → ServerAboutToStartEvent → Target VersionComposition → common VersionBridgeBundle/NativeServerComposition → ProfileBootstrap/PluginController。ServerStartedEvent 启用 POSTWORLD 插件，tick START 驱动调度，关闭回调和原生兜底释放宿主资源。ModLauncher 模块层、全局库 fallback、SRG resolver、Forge 事件协调和 Capability 由 Forge 专属实现绑定。业务配置登记 534 个 common 和 1 个 Target 专属 Mixin，生命周期配置登记 52 个 Target 专属项，合计 587 项。接线覆盖世界存储、容器配方、实体状态、维度传送、权限、伤害、酿造、转换、插件世界生命周期、modern 世界生成及原生 ABI。
 
 ### 1.21.1 Fabric
 
-1.21.1 目录包含入口与适配骨架，未包含原生 hook 实现、实际的 Mixin、映射资源和可执行启动器
+1.21.1 已改用 `officialMojangMappings()`，当前提供入口、适配与发行骨架，原生业务功能仍待实现
 
 | Gradle 项目 | 路径 | 内容 |
 | --- | --- | --- |
@@ -173,9 +200,9 @@ Gradle 项目名与目录名不总相同，例如 `:paper-1201` 对应 `adapters
 
 `versions/v1_21_1-fabric` 与 `adapters/paper-1.21.1` 的模块以 Java 21 为目标，`contracts/profiles/paper-1.21.1` 包含该 profile 的 API 索引、delta、生命周期与插件生命周期文件
 
-## 1.20.1 启动流程
+## 1.20.1 Fabric 启动流程
 
-1. `ServerLauncher.main` 读取 `META-INF/meldrite/bundle.properties`，检查 Target、Loader、Minecraft 版本、Profile 与 `javaFeature`，调用 `DependencyInstaller.install` 把依赖写入 `libraries/meldrite/<sha256>/<文件名>`
+1. `ServerLauncher.main` 读取 `META-INF/meldrite/bundle.properties`，检查 Target、Loader、Minecraft 版本、Profile 与 `javaFeature`，调用通用 `modules/bootstrap-common` 的 `DependencyInstaller.install` 把依赖写入 `libraries/meldrite/<sha256>/<文件名>`
 2. 设置 `fabric.gameJarPath`、`fabric.addMods`、`java.class.path`，通过 `RuntimeClasspath` 把已验证 JAR 加入系统类加载器搜索路径
 3. 调用 `net.fabricmc.loader.impl.launch.server.FabricServerLauncher`
 4. Fabric 加载 `meldrite` 模组，`MeldriteInitializer.onInitialize` 安装控制台日志与权限桥接，注册命令与生命周期回调
@@ -185,7 +212,7 @@ Gradle 项目名与目录名不总相同，例如 `:paper-1201` 对应 `adapters
 
 `BootstrapCoordinator.Phase` 的取值为 `NEW`、`DISTRIBUTION_VERIFIED`、`TRANSFORMS_REGISTERED`、`SERVICES_BOUND`、`PLUGINS_DISCOVERED`、`PLUGIN_BOOTSTRAP`、`PLUGINS_LOADED`、`STARTUP_ENABLED`、`WORLDS_READY`、`READY`、`STOPPING`、`STOPPED`、`FAILED`
 
-`VersionBridgeBundle.create` 按实际实现装配 `BridgeBundle`：`execution`、`registry`、`eventIngress`、`itemCodec`、`networkAudience`、`world`、`entity`、`dataFix`、`serverLifecycle` 为 `Optional.of`，`commandTree` 与 `inventory` 为 `Optional.empty()`
+两个 Target 共用 `VersionBridgeBundle.create` 装配 `BridgeBundle`，`execution`、`registry`、`eventIngress`、`itemCodec`、`networkAudience`、`world`、`entity`、`dataFix`、`serverLifecycle` 为 `Optional.of`，`commandTree` 与 `inventory` 为 `Optional.empty()`。`networkAudience` 通过共享 `NativeAudienceTransport` 在原生主线程发送系统消息、action bar、标题、tab 列表及 boss bar 数据包。`SignedMessageContext` 与 `NativeSignedChat` 保留完整原生签名消息，bound chat 沿真实 CHAT_TYPE 注册表与 `OutgoingChatMessage` 发送。`dataFix` 已接入原生 DFU，支持命名二进制 NBT 的 raw/GZIP 编码及向前数据版本转换，校验源和目标 schema，并保留根名称及 Mod 扩展字段。Mod 自定义数据迁移边界继续独立验证
 
 能力集合包含 `execution.primary`、`server.lifecycle.start-stop`、`events.block-break`、`hook.block-break.pre-commit`、`registry.snapshot`、`item.nbt-opaque`、`datafix.identity`
 
@@ -207,7 +234,7 @@ java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
 
 ## 控制台
 
-`DedicatedConsole` 替换专用服务端的 stdin 读取，命令仍交给原生 dispatcher 执行
+1.20.1 Fabric 与 Forge 共用 common 中的 `DedicatedConsole`、`ConsoleLogging`、JLine 3.25.1 和启动横幅。`DedicatedConsole` 接管专用服务端的 stdin 读取，命令交给原生 dispatcher 执行。
 
 - `--nojline` 关闭 JLine，`--noconsole` 关闭 stdin 命令输入，两个参数由 `MainConsoleOptionsMixin` 在解析前移除
 - 交互模式提供方向键编辑、历史回溯、Tab 补全与语法着色，历史写入运行目录的 `.console_history`
@@ -218,9 +245,11 @@ java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
 
 | 命令 | 权限 | 作用 |
 | --- | --- | --- |
-| `/meldrite version` | 无 | 输出 Meldrite、Minecraft、Fabric Loader、Java 版本 |
+| `/meldrite version` | 无 | 输出 Meldrite、Minecraft、当前 Loader、Java 版本 |
 | `/meldrite workers` | 等级 2 | 输出异步线程、队列、完成数、拒绝数、计算并行度与向量宽度 |
 | `/meldrite audit` | 等级 2 | 在单个后台线程执行原生 ABI 结构审计，报告写入 `reports/meldrite/native-abi.json` |
+
+两个 1.20.1 Target 通过 common 的 `MeldriteCommands` 提供上述命令，版本和 ABI 报告采用所属 Target 的 Loader 身份与运行映射。
 
 `CraftCommandMap` 把原生命令根同步到 Bukkit 命令表，`BukkitCommandTree` 把 Bukkit 命令投影回 Brigadier，`CraftServer.syncCommands` 在命令变化后重新发布并推送在线玩家的命令树
 
@@ -281,7 +310,7 @@ java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
 | 按 Profile 更新依赖锁（仅限有意更新） | `./gradlew lockContracts -Pprofile=paper-1.20.1 --configure-on-demand` |
 | 差异格式检查 | `git diff --check` |
 
-- `verifyContracts` 和 `verifyRelease` 按 Target 派生 Profile；显式传入的 `-Pprofile` 或发行审计的 `-Pdistribution` 必须匹配。两套 Target 都有静态审计任务，打包和审计均不启动服务端，不等于双版本行为覆盖
+- `verifyContracts` 和 `verifyRelease` 按 Target 派生 Profile；显式传入的 `-Pprofile` 或发行审计的 `-Pdistribution` 必须匹配。静态审计、打包与真实服务端行为各有验证范围，行为证据按实际执行的 Target 记录
 - 发行版本号由日期、Git 提交数、Target 与通道组成，形如 `2026.11.14.47-1.20.1-fabric-release`
 - 日期按 Asia/Shanghai 生成，通道取 `dev`、`release`、`pre-release`，通过 `-Pmeldrite.channel` 选择
 - 无 Git 历史时可用 `-Pmeldrite.buildDate` 与 `-Pmeldrite.commitCount` 指定
@@ -297,7 +326,8 @@ java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
 | `-Dmeldrite.compute.minimum-batch` | 4096 | 计算分片的最小输入量 |
 | `-Dmeldrite.discovery.threads` | 自动 | 插件 JAR 读取与哈希线程数，手动范围 1–16 |
 | `-Dmeldrite.vector.disabled` | false | 关闭 Vector API 内核，回退标量实现 |
-| `-Dmeldrite.performance.disabled` | false | 关闭全部版本层性能路径 |
+| `-Dmeldrite.performance.disabled` | false | 关闭 `fluid`、`tracking`、`path-index`、`snapshot-copy`、`collision-cache` 五项可选优化 |
+| `-Dmeldrite.performance.experimental` | false | 显式启用上述五项可选优化，Forge 默认关闭，Fabric 默认开启，各项 disabled 参数继续优先 |
 | `-Dmeldrite.performance.<name>.disabled` | false | 单独关闭 `fluid`、`tracking`、`path-index`、`snapshot-copy`、`collision-cache` |
 | `-Dmeldrite.abi.requests` | 未设置 | 原生 ABI 审计的外部请求清单路径 |
 | `-Dmeldrite.console.enabled` | true | 由 `--noconsole` 设为 false |
@@ -333,7 +363,7 @@ java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
 | `tools/fabric-baseline.mjs` | 采集 stock Fabric 基线 |
 | `tools/compile-entity-subtypes.mjs` | 编译实体子类型探针 |
 | `tools/GenerateEntityApi.java`、`GenerateCraftPlayer.java`、`GenerateCraftBlockData.java`、`GenerateCraftBlockTemplates.java` | 生成门面与方块数据代码 |
-| `versions/v1_20_1-fabric/mappings/tools/regenerate.sh` | 重新生成 legacy 映射资源 |
+| `versions/v1_20_1-common/mappings/tools/regenerate.sh` | 重新生成同版本共享 legacy 插件映射资源 |
 
 `verify-executable-server.py` 面向 `1.20.1-fabric` 的可执行 JAR，参数见 `--help`，报告默认写入 `build/reports/meldrite/executable-server/`
 
@@ -341,12 +371,12 @@ java -Xms2G -Xmx6G -jar meldrite-1.20.1-fabric.jar nogui
 
 ## CI
 
-`.github/workflows/runtime.yml` 在推送与拉取请求时构建 `1.20.1-fabric` 发行 JAR，校验归档、生成 SHA-256 并上传产物
+`.github/workflows/runtime.yml` 在推送与拉取请求时分别构建 `1.20.1-fabric` 与 `1.20.1-forge` 发行 JAR，按 Loader 校验归档、生成 SHA-256 并上传带 Target 身份的产物
 
-手动触发时可选 `dev`、`release`、`pre-release` 通道，非 `dev` 通道在构建成功并校验产物后创建 GitHub Release
+手动触发时可选 `dev`、`release`、`pre-release` 通道，非 `dev` 通道在构建成功并校验产物后分别创建 Target Release。稳定版的 Latest 保持指向 Fabric，以兼容锁定依赖的发行归档恢复入口
 
 ## 许可证
 
 项目采用 [GNU GPL v3](LICENSE)
 
-CraftBukkit 相关代码的额外声明见 [UPSTREAM-CraftBukkit-LICENSE.txt](versions/v1_20_1-fabric/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt)
+CraftBukkit 相关代码的额外声明见 [UPSTREAM-CraftBukkit-LICENSE.txt](versions/v1_20_1-common/bootstrap/UPSTREAM-CraftBukkit-LICENSE.txt)

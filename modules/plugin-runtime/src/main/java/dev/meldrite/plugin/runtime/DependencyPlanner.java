@@ -7,15 +7,60 @@ import java.util.*;
 /** Availability, ordering and visibility are distinct graphs; all output order is deterministic. */
 public final class DependencyPlanner {
     public LoadPlan plan(List<PluginDescriptor> descriptors,DependencyRules rules){
-        Objects.requireNonNull(rules);List<PluginDescriptor> plugins=List.copyOf(descriptors);Map<String,PluginDescriptor> providers=new LinkedHashMap<>();
-        for(PluginDescriptor plugin:plugins){
-            register(providers,plugin.identity().id(),plugin);
-            for(String alias:plugin.provides())register(providers,alias,plugin);
-        }
+        Objects.requireNonNull(rules);List<PluginDescriptor> plugins=List.copyOf(descriptors);Map<String,PluginDescriptor> providers=providers(plugins);
         List<Diagnostic> diagnostics=new ArrayList<>();Map<String,Set<String>> required=new LinkedHashMap<>();plugins.forEach(p->required.put(p.identity().id(),new LinkedHashSet<>()));
         PhaseResult bootstrap=phase(plugins,providers,rules,DependencyEdge.Phase.BOOTSTRAP,diagnostics,required);
         PhaseResult server=phase(plugins,providers,rules,DependencyEdge.Phase.SERVER,diagnostics,required);
         return new LoadPlan(bootstrap.order,server.order,bootstrap.visibility,server.visibility,required,diagnostics);
+    }
+    /** Removes unavailable required-dependency chains before any plugin loader or bootstrapper executes. */
+    public LoadPlan planAvailable(List<PluginDescriptor> descriptors, DependencyRules rules) {
+        Objects.requireNonNull(rules);
+        var available = new ArrayList<>(descriptors);
+        var providers = providers(available);
+        List<Diagnostic> rejected = new ArrayList<>();
+        boolean changed;
+        do {
+            changed = false;
+            for (var iterator = available.iterator(); iterator.hasNext();) {
+                PluginDescriptor plugin = iterator.next();
+                Diagnostic failure = requiredDependencyFailure(plugin, providers, rules);
+                if (failure == null) continue;
+                iterator.remove();
+                providers.values().removeIf(provider -> provider == plugin);
+                rejected.add(failure);
+                changed = true;
+            }
+        } while (changed);
+        LoadPlan result = plan(available, rules);
+        rejected.addAll(result.diagnostics());
+        return new LoadPlan(result.bootstrapOrder(), result.serverOrder(), result.bootstrapVisibility(),
+                result.visibilityGraph(), result.requiredDependents(), rejected);
+    }
+    private static Diagnostic requiredDependencyFailure(PluginDescriptor plugin,
+            Map<String, PluginDescriptor> providers, DependencyRules rules) {
+        for (DependencyEdge edge : plugin.dependencies()) {
+            if (!edge.required() || edge.phase() == DependencyEdge.Phase.BOOTSTRAP && plugin.bootstrapper().isEmpty()) continue;
+            PluginDescriptor target = providers.get(edge.target());
+            String dependency = plugin.identity().id() + " -> " + edge.target();
+            if (target == null || edge.phase() == DependencyEdge.Phase.BOOTSTRAP && target.bootstrapper().isEmpty()) {
+                return diagnostic("MISSING_REQUIRED_DEPENDENCY", edge.phase(), dependency);
+            }
+            if (edge.versionRequirement().isPresent()
+                    && !rules.versionMatches().test(edge.versionRequirement().get(), target.identity().version())) {
+                return diagnostic("DEPENDENCY_VERSION_MISMATCH", edge.phase(), dependency + " requires "
+                        + edge.versionRequirement().get() + ", actual=" + target.identity().version());
+            }
+        }
+        return null;
+    }
+    private static Map<String, PluginDescriptor> providers(List<PluginDescriptor> plugins) {
+        Map<String, PluginDescriptor> providers = new LinkedHashMap<>();
+        for (PluginDescriptor plugin : plugins) {
+            register(providers, plugin.identity().id(), plugin);
+            for (String alias : plugin.provides()) register(providers, alias, plugin);
+        }
+        return providers;
     }
     private static void register(Map<String,PluginDescriptor> providers,String name,PluginDescriptor plugin){
         PluginDescriptor prior=providers.putIfAbsent(name,plugin);

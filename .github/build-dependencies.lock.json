@@ -47,9 +47,9 @@
     {
       "coordinate": "commons-lang:commons-lang:2.6-mohist",
       "sha256": "19bd6916c27fda4a70854025cedfefebb8caa296aca77630db590552edc176ca",
-      "sourceUrl": "https://api.github.com/repos/VasilyZa/Meldrite/releases/latest",
+      "sourceUrl": "https://github.com/VasilyZa/Meldrite/releases/download/2026.11.22.48-1.20.1-release/meldrite-2026.11.22.48-1.20.1-release.jar",
       "archiveEntry": "META-INF/meldrite/runtime/19bd6916c27fda4a70854025cedfefebb8caa296aca77630db590552edc176ca/commons-lang-2.6-mohist.jar",
-      "archiveRelease": "latest"
+      "archiveSha256": "9b91b918b6ce778080b29eea2bd6aa08a95e724a8b336941f6221fa6dbd843f8"
     }
   ]
 }

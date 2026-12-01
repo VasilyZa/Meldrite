@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "mc-1.20.1-forge",
+  "target": "1.20.1-forge",
+  "minecraftVersion": "1.20.1",
+  "loader": "forge",
+  "loaderVersion": "47.4.29",
+  "profile": "paper-1.20.1",
+  "javaFeature": 17,
+  "mappingNamespace": "srg",
+  "eulaPath": "eula.txt",
+  "implementationStage": "native-bootstrap",
+  "toolchain": {"forgegradle": "7.0.41", "renamer": "1.1.8", "mappings": "mojang-official-1.20.1"}
+}

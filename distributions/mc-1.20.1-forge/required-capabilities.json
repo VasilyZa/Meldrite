@@ -1,0 +1,7 @@
+{
+  "target": "1.20.1-forge",
+  "minecraft": "1.20.1",
+  "loader": "forge",
+  "profile": "paper-1.20.1",
+  "capabilities": ["execution.primary", "server.lifecycle.start-stop"]
+}

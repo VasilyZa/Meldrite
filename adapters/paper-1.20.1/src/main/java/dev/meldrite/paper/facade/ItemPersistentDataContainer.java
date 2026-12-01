@@ -64,8 +64,10 @@ final class ItemPersistentDataContainer implements PersistentDataContainer {
     @Override public boolean has(NamespacedKey key) { return values.get().containsKey(Objects.requireNonNull(key).toString()); }
     @Override public byte[] serializeToBytes() throws IOException { return ItemNbtData.encodeUncompressed(values.get()); }
     @Override public void readFromBytes(byte[] bytes, boolean clear) throws IOException {
-        if (clear) values.get().clear();
-        values.get().putAll(ItemNbtData.decodeUncompressed(bytes));
+        Map<String, Object> decoded = ItemNbtData.decodeUncompressed(bytes);
+        Map<String, Object> current = values.get();
+        if (clear) current.clear();
+        current.putAll(decoded);
     }
     private static Map<String, Object> containerValues(PersistentDataContainer container) {
         if (container instanceof ItemPersistentDataContainer own) return own.values.get();

@@ -16,9 +16,17 @@ import tempfile
 import threading
 import time
 import uuid
+import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# These PLAY packet IDs follow the registration order in the locked
+# net.minecraft.network.NetworkState class for Minecraft 1.20.1 (Yarn build 10).
+PLAY_PLAYER_ACTION_C2S = 0x1D
+PLAY_PLAYER_INTERACT_BLOCK_C2S = 0x31
+PLAY_PLAYER_ACTION_RESPONSE_S2C = 0x06
+PLAY_BLOCK_UPDATE_S2C = 0x0A
 
 
 def meldrite_log_event(line):
@@ -80,6 +88,58 @@ def read_varint(stream):
         if not byte & 128:
             return value
     raise ValueError("Invalid Minecraft VarInt")
+
+
+def pack_block_pos(position):
+    x, y, z = position
+    packed = ((x & 0x3FFFFFF) << 38) | ((z & 0x3FFFFFF) << 12) | (y & 0xFFF)
+    return struct.pack(">Q", packed)
+
+
+def read_block_pos(stream):
+    packed = struct.unpack(">Q", read_exact(stream, 8))[0]
+    x = packed >> 38
+    y = packed & 0xFFF
+    z = (packed >> 12) & 0x3FFFFFF
+    if x & 0x2000000:
+        x -= 0x4000000
+    if y & 0x800:
+        y -= 0x1000
+    if z & 0x2000000:
+        z -= 0x4000000
+    return x, y, z
+
+
+def player_action_packet(action, position, direction, sequence):
+    # PlayerActionC2SPacket writes its Action enum, packed BlockPos, direction
+    # byte, then sequence VarInt, as confirmed by the locked Yarn class.
+    return (varint(PLAY_PLAYER_ACTION_C2S) + varint(action) + pack_block_pos(position)
+            + bytes((direction,)) + varint(sequence))
+
+
+def player_interact_block_packet(hand, position, direction, hit, sequence):
+    # PlayerInteractBlockC2SPacket writes Hand, BlockHitResult, sequence.
+    # BlockHitResult is packed BlockPos, Direction enum VarInt, three relative
+    # float coordinates, and the inside-block boolean.
+    return (varint(PLAY_PLAYER_INTERACT_BLOCK_C2S) + varint(hand) + pack_block_pos(position)
+            + varint(direction) + struct.pack(">fff?", *hit, False) + varint(sequence))
+
+
+def validate_interaction_fixture(plugins):
+    if plugins is None or not plugins.is_dir():
+        raise ValueError("--interaction-probe requires --plugins with the test interaction fixture JAR")
+    for jar in sorted(plugins.glob("*.jar")):
+        try:
+            with zipfile.ZipFile(jar) as archive:
+                descriptor = archive.read("plugin.yml").decode("utf-8")
+        except (KeyError, OSError, UnicodeDecodeError, zipfile.BadZipFile):
+            continue
+        if (re.search(r"(?m)^name:\s*MeldriteInteractionProbe\s*$", descriptor)
+                and re.search(r"(?m)^main:\s*fixture\.interaction\.InteractionProbePlugin\s*$", descriptor)):
+            return jar
+    raise ValueError(
+        "--interaction-probe could not find plugin.yml for MeldriteInteractionProbe "
+        "(main: fixture.interaction.InteractionProbePlugin) in --plugins")
 
 
 def read_frame(stream):
@@ -176,8 +236,11 @@ def read_command_roots(data):
     return sorted(nodes[child]["name"] for child in nodes[root]["children"])
 
 
-def query_offline_login(host, port, timeout=5, commands=False):
-    """Reach Login Success and Game Join in the disposable offline test world."""
+def query_offline_login(host, port, timeout=5, commands=False, interaction_report=None):
+    """Exercise offline login, optional commands, and real 1.20.1 block packets."""
+    interaction_enabled = interaction_report is not None
+    if interaction_enabled:
+        timeout = max(timeout, 30)
     started = time.monotonic()
     address = host.encode("utf-8")
     handshake = b"\x00" + varint(763) + varint(len(address)) + address + struct.pack(">H", port) + b"\x02"
@@ -191,6 +254,22 @@ def query_offline_login(host, port, timeout=5, commands=False):
     command_executed = False
     completions = [("/probealias ", ["alpha", "beta"]),
                    ("/probealias alpha ", ["alpha", "beta"]), ("/probealias a", ["alpha"])]
+    interaction = None
+    packet_count = 0
+    block_updates = {}
+    action_responses = set()
+    if interaction_enabled:
+        try:
+            fixture_status = json.loads(interaction_report.read_text(encoding="utf-8"))
+        except FileNotFoundError as failure:
+            raise AssertionError(f"Interaction fixture report is missing: {interaction_report}") from failure
+        except (OSError, ValueError) as failure:
+            raise AssertionError(f"Cannot read interaction fixture report {interaction_report}: {failure}") from failure
+        if fixture_status.get("plugin") != "MeldriteInteractionProbe" or fixture_status.get("status") != "READY":
+            raise AssertionError(f"Interaction fixture was not ready at server start: {fixture_status}")
+        interaction = {"stage": "wait-command-tree", "report": fixture_status, "blocks": None,
+                       "baseline": {}, "pending": None, "nextSequence": 0}
+
     with socket.create_connection((host, port), timeout=timeout) as connection:
         connection.settimeout(timeout)
         connection.sendall(varint(len(handshake)) + handshake + varint(len(login)) + login)
@@ -203,13 +282,196 @@ def query_offline_login(host, port, timeout=5, commands=False):
             partial = completions[index][0].encode("utf-8")
             send_play(b"\x09" + varint(index + 1) + varint(len(partial)) + partial)
 
+        def send_command(command):
+            encoded = command.encode("utf-8")
+            send_play(b"\x04" + varint(len(encoded)) + encoded
+                      + struct.pack(">qq", int(time.time() * 1000), 0)
+                      + b"\x00\x00\x00\x00\x00")
+
+        def current_fixture_report():
+            try:
+                report = json.loads(interaction_report.read_text(encoding="utf-8"))
+            except FileNotFoundError as failure:
+                raise AssertionError(f"Interaction fixture report disappeared: {interaction_report}") from failure
+            except (OSError, ValueError) as failure:
+                raise AssertionError(f"Cannot read interaction fixture report {interaction_report}: {failure}") from failure
+            if report.get("plugin") != "MeldriteInteractionProbe":
+                raise AssertionError(f"Unexpected interaction fixture report: {report}")
+            return report
+
+        def validate_interaction_result(report):
+            expected = {
+                "left": {"cancelled": True, "ignoreCancelled": 0},
+                "rightMain": {"cancelled": True, "ignoreCancelled": 0},
+                "rightOff": {"cancelled": True, "ignoreCancelled": 0},
+                "control": {"cancelled": False, "ignoreCancelled": 1},
+            }
+            for name, expectation in expected.items():
+                event = report.get("events", {}).get(name)
+                if not isinstance(event, dict):
+                    raise AssertionError(f"Interaction fixture omitted event evidence for {name}: {report}")
+                priorities = event.get("priorities", {})
+                wanted_priorities = {"LOWEST": 1, "HIGHEST": 1, "MONITOR": 1,
+                                     "MONITOR_IGNORE_CANCELLED": expectation["ignoreCancelled"]}
+                if priorities != wanted_priorities:
+                    raise AssertionError(f"Unexpected interaction listener counts for {name}: {priorities}")
+                if event.get("order") != ["LOWEST", "HIGHEST", "MONITOR"]:
+                    raise AssertionError(f"Unexpected interaction listener order for {name}: {event.get('order')}")
+                if event.get("cancelled") is not expectation["cancelled"]:
+                    raise AssertionError(f"Unexpected final cancellation for {name}: {event.get('cancelled')}")
+            expected_world_checks = {
+                "left.target", "left.neighbor", "rightMain.target", "rightMain.neighbor",
+                "rightOff.target", "rightOff.neighbor", "control.target", "control.neighbor", "control.open",
+            }
+            world_checks = report.get("worldChecks")
+            if not isinstance(world_checks, dict) or not expected_world_checks.issubset(world_checks):
+                raise AssertionError(f"Interaction fixture omitted final world checks: {report}")
+            if any(world_checks[name] is not True for name in expected_world_checks):
+                raise AssertionError(f"Interaction fixture final block state checks failed: {world_checks}")
+            if report.get("inventoryUnchanged") is not True or report.get("eventsValid") is not True:
+                raise AssertionError(f"Interaction fixture inventory/event assertions failed: {report}")
+            if report.get("status") != "PASS":
+                raise AssertionError(f"Interaction fixture did not pass: {report}")
+
+        def position(value):
+            if (not isinstance(value, list) or len(value) != 3
+                    or any(not isinstance(axis, int) for axis in value)):
+                raise AssertionError(f"Invalid position in interaction fixture report: {value}")
+            return tuple(value)
+
+        def issue_interaction_packet(kind, payload, block_names, require_change=False):
+            sequence = interaction["nextSequence"]
+            interaction["nextSequence"] += 1
+            expected_positions = []
+            for name in block_names:
+                block = interaction["blocks"][name]
+                expected_positions.append(position(block["target"]))
+                if "neighbor" in block and name != "control":
+                    expected_positions.append(position(block["neighbor"]))
+            interaction["pending"] = {"kind": kind, "sequence": sequence,
+                                       "positions": expected_positions,
+                                       "floor": packet_count, "requireChange": require_change}
+            interaction["stage"] = "await-" + kind
+            send_play(payload(sequence))
+
+        def start_left_action():
+            block = interaction["blocks"]["left"]
+            pos = position(block["target"])
+            issue_interaction_packet(
+                "left-start", lambda seq: player_action_packet(0, pos, 1, seq), ["left"])
+
+        def start_left_stop():
+            block = interaction["blocks"]["left"]
+            pos = position(block["target"])
+            issue_interaction_packet(
+                "left-stop", lambda seq: player_action_packet(2, pos, 1, seq), ["left"])
+
+        def start_left_abort():
+            block = interaction["blocks"]["left"]
+            pos = position(block["target"])
+            issue_interaction_packet(
+                "left-abort", lambda seq: player_action_packet(1, pos, 1, seq), [])
+
+        def start_right_case(name, kind, hand, direction, hit, require_change=False):
+            block = interaction["blocks"][name]
+            pos = position(block["target"])
+            issue_interaction_packet(
+                kind, lambda seq: player_interact_block_packet(hand, pos, direction, hit, seq), [name],
+                require_change=require_change)
+
+        def advance_interaction():
+            if not interaction_enabled or interaction["stage"] in ("wait-command-tree", "done"):
+                return
+            report = current_fixture_report()
+            interaction["report"] = report
+            if report.get("status") == "FAIL":
+                raise AssertionError(f"Interaction fixture reported failure: {report}")
+            if report.get("status") == "PASS":
+                validate_interaction_result(report)
+                interaction["stage"] = "done"
+                return
+            if interaction["stage"] == "wait-prepared":
+                if report.get("status") != "PREPARED":
+                    return
+                blocks = report.get("blocks")
+                required = {"left", "rightMain", "rightOff", "control"}
+                if not isinstance(blocks, dict) or not required.issubset(blocks):
+                    raise AssertionError(f"Prepared interaction fixture omitted block cases: {report}")
+                addresses = set()
+                for name in required:
+                    entry = blocks[name]
+                    if not isinstance(entry, dict):
+                        raise AssertionError(f"Invalid block case {name}: {entry}")
+                    addresses.add(position(entry.get("target")))
+                    if name != "control":
+                        addresses.add(position(entry.get("neighbor")))
+                if not addresses.issubset(block_updates):
+                    return
+                interaction["blocks"] = blocks
+                interaction["baseline"] = {address: block_updates[address]["state"] for address in addresses}
+                start_left_action()
+                return
+            pending = interaction.get("pending")
+            if pending is not None:
+                sequence = pending["sequence"]
+                if sequence not in action_responses:
+                    return
+                for address in pending["positions"]:
+                    update = block_updates.get(address)
+                    if update is None or update["packet"] <= pending["floor"]:
+                        return
+                    if pending["requireChange"]:
+                        if update["state"] == interaction["baseline"][address]:
+                            return
+                    elif update["state"] != interaction["baseline"][address]:
+                        raise AssertionError(
+                            f"Cancelled interaction changed authoritative block {address}: "
+                            f"{update['state']} != {interaction['baseline'][address]}")
+                kind = pending["kind"]
+                interaction["pending"] = None
+                if kind == "left-start":
+                    interaction["stage"] = "delay-left-stop"
+                    interaction["stopDueAt"] = time.monotonic() + 1.2
+                elif kind == "left-stop":
+                    start_left_abort()
+                elif kind == "left-abort":
+                    start_right_case("rightMain", "right-main", 0, 5, (1.0, 0.5, 0.5))
+                elif kind == "right-main":
+                    start_right_case("rightOff", "right-off", 1, 4, (0.0, 0.5, 0.5))
+                elif kind == "right-off":
+                    start_right_case("control", "control", 0, 1, (0.5, 1.0, 0.5), require_change=True)
+                elif kind == "control":
+                    send_command("interactionprobe finish")
+                    interaction["stage"] = "wait-finish"
+                return
+            if interaction["stage"] == "delay-left-stop":
+                delay = interaction["stopDueAt"] - time.monotonic()
+                if delay > 0:
+                    time.sleep(delay)
+                start_left_stop()
+
+        def interaction_complete():
+            return not interaction_enabled or interaction["stage"] == "done"
+
+        def commands_complete():
+            return not commands or (command_tree and completion == len(completions) and command_executed)
+
         with connection.makefile("rb") as stream:
             for _ in range(2000):
                 remaining = timeout - (time.monotonic() - started)
                 if remaining <= 0:
+                    if interaction_enabled and interaction["stage"] != "done":
+                        raise TimeoutError(f"Minecraft interaction wire probe stalled at {interaction['stage']}")
                     raise TimeoutError("Minecraft login did not reach Game Join")
+                advance_interaction()
                 connection.settimeout(remaining)
-                frame = read_frame(stream)
+                try:
+                    frame = read_frame(stream)
+                except socket.timeout as failure:
+                    if interaction_enabled:
+                        raise TimeoutError(
+                            f"Timed out waiting for Minecraft interaction response at {interaction['stage']}") from failure
+                    raise
                 if compressed:
                     wrapped = io.BytesIO(frame)
                     size = read_varint(wrapped)
@@ -219,23 +481,28 @@ def query_offline_login(host, port, timeout=5, commands=False):
                 data = io.BytesIO(frame)
                 packet = read_varint(data)
                 if logged_in:
+                    packet_count += 1
                     if packet == 0x28:  # Native 1.20.1 GameJoinS2CPacket.
                         result.update({"joined": True, "entityId": struct.unpack(">i", read_exact(data, 4))[0],
                                        "totalMs": round((time.monotonic() - started) * 1000, 3)})
-                        if not commands:
+                        if not commands and not interaction_enabled:
                             return result
-                    elif commands and packet == 0x10:  # CommandTreeS2CPacket.
+                    elif (commands or interaction_enabled) and packet == 0x10:  # CommandTreeS2CPacket.
                         roots = read_command_roots(data)
-                        expected = {"declaredprobe", "implicitprobe", "probealias", "commandfixture:probealias", "fabricprobe"}
-                        if not expected.issubset(roots) or "secureprobe" in roots or "commandfixture:secureprobe" in roots:
-                            raise AssertionError(f"Wrong command visibility for non-op client: {roots}")
+                        if commands:
+                            expected = {"declaredprobe", "implicitprobe", "probealias", "commandfixture:probealias", "fabricprobe"}
+                            if not expected.issubset(roots) or "secureprobe" in roots or "commandfixture:secureprobe" in roots:
+                                raise AssertionError(f"Wrong command visibility for non-op client: {roots}")
+                        if interaction_enabled and "interactionprobe" not in roots:
+                            raise AssertionError(f"Interaction fixture command missing from command tree: {roots}")
                         result["commandRoots"] = roots
                         command_tree = True
-                        request_completion(0)
-                        command = b"probealias from-wire"
-                        send_play(b"\x04" + varint(len(command)) + command
-                                  + struct.pack(">qq", int(time.time() * 1000), 0)
-                                  + b"\x00\x00\x00\x00\x00")  # No signatures or last-seen messages.
+                        if commands:
+                            request_completion(0)
+                            send_command("probealias from-wire")
+                        if interaction_enabled and interaction["stage"] == "wait-command-tree":
+                            interaction["stage"] = "wait-prepared"
+                            send_command("interactionprobe prepare")
                     elif commands and packet == 0x0F:  # CommandSuggestionsS2CPacket.
                         transaction, start, length = read_varint(data), read_varint(data), read_varint(data)
                         values = []
@@ -255,15 +522,29 @@ def query_offline_login(host, port, timeout=5, commands=False):
                         if "command-fixture-ok:probealias:from-wire" in message:
                             command_executed = True
                             result["commandExecuted"] = True
-                    elif commands and packet == 0x23:
+                    elif (commands or interaction_enabled) and packet == 0x23:
                         send_play(b"\x12" + read_exact(data, 8))  # Native keep-alive reply.
-                    elif commands and packet == 0x3C:
+                    elif (commands or interaction_enabled) and packet == 0x3C:
                         read_exact(data, 33)  # Position, rotation and relative-coordinate flags.
                         send_play(b"\x00" + varint(read_varint(data)))  # Teleport confirmation.
+                    elif interaction_enabled and packet == PLAY_PLAYER_ACTION_RESPONSE_S2C:
+                        sequence = read_varint(data)
+                        if data.read():
+                            raise AssertionError("Trailing bytes in PlayerActionResponseS2CPacket")
+                        action_responses.add(sequence)
+                    elif interaction_enabled and packet == PLAY_BLOCK_UPDATE_S2C:
+                        block_pos = read_block_pos(data)
+                        state_id = read_varint(data)
+                        if data.read():
+                            raise AssertionError("Trailing bytes in BlockUpdateS2CPacket")
+                        block_updates[block_pos] = {"state": state_id, "packet": packet_count}
                     if packet == 0x1A:
                         raise AssertionError("Disconnected before Game Join: " + data.read().decode("utf-8", "replace"))
-                    if commands and command_tree and completion == len(completions) and command_executed:
+                    advance_interaction()
+                    if result.get("joined") is True and commands_complete() and interaction_complete():
                         result["commandTotalMs"] = round((time.monotonic() - started) * 1000, 3)
+                        if interaction_enabled:
+                            result["interaction"] = interaction["report"]
                         return result
                 elif packet == 3:
                     result["compressionThreshold"] = read_varint(data)
@@ -291,8 +572,11 @@ def query_offline_login(host, port, timeout=5, commands=False):
 
 def boot(args, directory, phase):
     command_report = directory / "command-probe.json"
+    interaction_report = directory / "interaction-probe.json"
     if args.command_probe:
         command_report.unlink(missing_ok=True)
+    if args.interaction_probe:
+        interaction_report.unlink(missing_ok=True)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -337,10 +621,18 @@ def boot(args, directory, phase):
                         commands = json.loads(command_report.read_text())
                         if commands.get("status") != "PASS":
                             raise AssertionError(f"Native command checks failed: {commands}")
+                    if args.interaction_probe:
+                        if not interaction_report.is_file():
+                            raise AssertionError(
+                                f"Interaction fixture report is missing when server reached READY: {interaction_report}")
+                        fixture = json.loads(interaction_report.read_text(encoding="utf-8"))
+                        if fixture.get("plugin") != "MeldriteInteractionProbe" or fixture.get("status") != "READY":
+                            raise AssertionError(f"Interaction fixture did not report READY: {fixture}")
                     network.append(await_first_status("127.0.0.1", port, args.network_timeout))
                     network.append(query_status("127.0.0.1", port, args.network_timeout))
-                    if args.login_probe:
-                        login = query_offline_login("127.0.0.1", port, args.network_timeout, args.command_probe)
+                    if args.login_probe or args.interaction_probe:
+                        login = query_offline_login("127.0.0.1", port, args.network_timeout, args.command_probe,
+                                                    interaction_report if args.interaction_probe else None)
                 except Exception as failure:
                     network_error = f"{type(failure).__name__}: {failure}"
                 process.stdin.write("save-all flush\nstop\n")
@@ -360,15 +652,22 @@ def boot(args, directory, phase):
             process.wait()
         reader.join(timeout=10)
     output = "".join(observations)
+    errors = [line.strip() for line in observations if re.search(r"/ERROR\]", line)]
     result = {"ready": ready.is_set(), "stopSent": stopped, "exitCode": code,
               "stopped": any((event := meldrite_log_event(line)) and event.get("meldrite") == "status"
                              and event.get("value") == "STOPPED" for line in observations),
               "eulaRequested": "You need to agree to the EULA" in output,
-              "runtime": None, "network": network, "login": login, "networkError": network_error}
+              "runtime": None, "network": network, "login": login, "networkError": network_error,
+              "errors": errors}
     if args.command_probe:
         if commands is None and command_report.is_file():
             commands = json.loads(command_report.read_text())
         result["commands"] = commands
+    if args.interaction_probe:
+        if interaction_report.is_file():
+            result["interactionReport"] = json.loads(interaction_report.read_text(encoding="utf-8"))
+        else:
+            result["interactionReport"] = None
     for line in observations:
         event = meldrite_log_event(line)
         if event and event.get("meldrite") == "runtime":
@@ -382,8 +681,14 @@ def boot(args, directory, phase):
             raise AssertionError("Launcher must not accept the EULA")
     elif code != 0 or not result["ready"] or not result["stopped"] or len(network) != 2 or network_error:
         raise AssertionError(f"Executable server failed; see {directory}")
+    elif (args.login_probe or args.interaction_probe) and (login is None or login.get("joined") is not True):
+        raise AssertionError(f"Login wire probe did not reach Game Join; see {directory}")
     elif args.command_probe and (commands is None or commands.get("status") != "PASS"):
         raise AssertionError(f"Native command checks failed; see {directory}")
+    elif args.interaction_probe and (errors or "Mismatch in destroy block pos:" in output):
+        raise AssertionError(f"Interaction server logged errors or stale mining transaction warnings; see {directory}")
+    elif args.interaction_probe and (login is None or login.get("interaction", {}).get("status") != "PASS"):
+        raise AssertionError(f"Interaction wire probe did not report PASS; see {directory}")
     return result
 
 
@@ -400,6 +705,8 @@ def main():
                         help="Verify offline Login Success and Game Join in the copied test world")
     parser.add_argument("--command-probe", action="store_true",
                         help="Wait for the test-only Bukkit/native command fixtures and verify their report")
+    parser.add_argument("--interaction-probe", action="store_true",
+                        help="Send real 1.20.1 left/right block interaction packets and verify Bukkit cancellation")
     parser.add_argument("--report", type=Path, default=ROOT / "build/reports/meldrite/executable-server")
     args = parser.parse_args()
     for name in ("jar", "java", "eula", "mods", "plugins", "report"):
@@ -407,6 +714,10 @@ def main():
         if value is not None:
             setattr(args, name, value.resolve())
     args.report.mkdir(parents=True, exist_ok=True)
+    if args.interaction_probe:
+        if args.eula is None:
+            raise ValueError("--interaction-probe requires an existing accepted --eula file")
+        validate_interaction_fixture(args.plugins)
     directory = Path(tempfile.mkdtemp(prefix="relocated server ", dir=args.report))
     print("Test directory:", directory, flush=True)
     shutil.copy2(args.jar, directory / "server test.jar")
@@ -419,8 +730,11 @@ def main():
             raise ValueError("Provide an existing accepted EULA")
         shutil.copy2(args.eula, directory / "eula.txt")
     (directory / "server.properties").write_text(
-        "online-mode=false\nview-distance=2\nsimulation-distance=2\nlevel-seed=0\n"
-        "level-type=minecraft:flat\ngenerate-structures=false\nmotd=Executable server test\n")
+        "server-ip=127.0.0.1\nonline-mode=false\nview-distance=2\nsimulation-distance=2\nlevel-seed=0\n"
+        "level-type=minecraft:flat\ngenerator-settings={\"layers\":[{\"block\":\"minecraft:bedrock\",\"height\":1},"
+        "{\"block\":\"minecraft:dirt\",\"height\":2},{\"block\":\"minecraft:grass_block\",\"height\":1}],"
+        "\"biome\":\"minecraft:plains\",\"structures\":{}}\n"
+        "generate-structures=false\nmotd=Executable server test\n")
     results = {"initial": boot(args, directory, "initial")}
     if args.eula is not None:
         level = directory / "world/level.dat"

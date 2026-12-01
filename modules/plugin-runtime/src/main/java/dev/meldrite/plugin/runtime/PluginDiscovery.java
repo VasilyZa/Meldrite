@@ -12,21 +12,30 @@ import java.util.*;
 import java.util.jar.JarFile;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 
 /** Bounded parallel JAR reads, ordered caller-thread descriptor parsing; no plugin classes are loaded. */
 public final class PluginDiscovery {
     public record DiscoveredPlugin(Path jar,String sha256,PluginDescriptor descriptor) {}
     private record ScannedJar(Path path, String sha256, Map<String, String> documents) {}
+    private record PendingScan(Path path, Future<ScannedJar> result) {}
     private final DescriptorReader reader;
     public PluginDiscovery(DescriptorReader reader){this.reader=Objects.requireNonNull(reader);}
     public List<DiscoveredPlugin> discover(Path directory)throws IOException{
+        return discover(directory, null);
+    }
+    /** Reports rejected archives in discovery order while retaining valid plugins. Interrupts remain fatal. */
+    public List<DiscoveredPlugin> discover(Path directory, BiConsumer<Path, Exception> rejected)throws IOException{
         if(!Files.isDirectory(directory))throw new IOException("PLUGIN_DIRECTORY_UNAVAILABLE: "+directory);
         List<Path> jars;try(var files=Files.list(directory)){jars=files.filter(Files::isRegularFile).filter(p->p.getFileName().toString().endsWith(".jar")&&!p.getFileName().toString().startsWith(".")).sorted().toList();}
         List<String> names = List.copyOf(reader.descriptorNames());
         int threads = Math.min(jars.size(), scanThreads());
         List<DiscoveredPlugin> result = new ArrayList<>();
         if (threads <= 1) {
-            for (Path path : jars) result.add(describe(scan(path, names), result.size()));
+            for (Path path : jars) {
+                try { result.add(describe(scan(path, names), result.size())); }
+                catch (IOException | RuntimeException failure) { reject(path, failure, rejected); }
+            }
             return List.copyOf(result);
         }
         var ids = new AtomicInteger();
@@ -37,22 +46,23 @@ public final class PluginDiscovery {
                     thread.setContextClassLoader(PluginDiscovery.class.getClassLoader());
                     return thread;
                 }, new ThreadPoolExecutor.AbortPolicy());
-        var pending = new ArrayDeque<Future<ScannedJar>>();
+        var pending = new ArrayDeque<PendingScan>();
         Throwable failure = null;
         try {
             int next = 0;
             while (next < threads) {
                 Path path = jars.get(next++);
-                pending.addLast(executor.submit(() -> scan(path, names)));
+                pending.addLast(new PendingScan(path, executor.submit(() -> scan(path, names))));
             }
             while (!pending.isEmpty()) {
-                ScannedJar scanned = await(pending.getFirst());
-                pending.removeFirst();
+                PendingScan task = pending.getFirst();
                 // Readers may be stateful. Parse on the caller in sorted discovery order.
-                result.add(describe(scanned, result.size()));
+                try { result.add(describe(await(task.result()), result.size())); }
+                catch (IOException | RuntimeException rejectedFailure) { reject(task.path(), rejectedFailure, rejected); }
+                pending.removeFirst();
                 if (next < jars.size()) {
                     Path path = jars.get(next++);
-                    pending.addLast(executor.submit(() -> scan(path, names)));
+                    pending.addLast(new PendingScan(path, executor.submit(() -> scan(path, names))));
                 }
             }
             return List.copyOf(result);
@@ -60,7 +70,7 @@ public final class PluginDiscovery {
             failure = caught;
             throw caught;
         } finally {
-            for (var task : pending) task.cancel(true);
+            for (var task : pending) task.result().cancel(true);
             executor.shutdownNow();
             try { terminate(executor); }
             catch (IOException cleanup) {
@@ -68,6 +78,15 @@ public final class PluginDiscovery {
                 failure.addSuppressed(cleanup);
             }
         }
+    }
+    private static void reject(Path path, Exception failure, BiConsumer<Path, Exception> rejected) throws IOException {
+        checkInterrupted(path);
+        if (rejected != null && !(failure instanceof InterruptedIOException)) {
+            rejected.accept(path, failure);
+            return;
+        }
+        if (failure instanceof IOException io) throw io;
+        throw (RuntimeException) failure;
     }
     private DiscoveredPlugin describe(ScannedJar jar, int index) {
         return new DiscoveredPlugin(jar.path.toAbsolutePath().normalize(), jar.sha256, reader.read(jar.path, jar.documents, index));

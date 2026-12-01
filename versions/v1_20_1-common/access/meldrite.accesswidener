@@ -1,0 +1,170 @@
+accessWidener v2 named
+accessible class net/minecraft/world/level/chunk/PalettedContainer$Data
+accessible field net/minecraft/world/level/chunk/PalettedContainer data Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
+accessible method net/minecraft/world/entity/item/FallingBlockEntity <init> (Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/level/block/state/BlockState;)V
+accessible method net/minecraft/world/entity/Entity setSharedFlag (IZ)V
+accessible field net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity lootTable Lnet/minecraft/resources/ResourceLocation;
+accessible field net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity lootTableSeed J
+accessible field net/minecraft/world/level/block/entity/ChestBlockEntity openersCounter Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter;
+accessible field net/minecraft/world/level/block/entity/BarrelBlockEntity openersCounter Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter;
+accessible field net/minecraft/world/level/block/entity/EnderChestBlockEntity openersCounter Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter;
+accessible field net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity openCount I
+accessible method net/minecraft/world/level/block/DispenserBlock dispenseFrom (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+accessible method net/minecraft/world/level/block/DropperBlock dispenseFrom (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+accessible field net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity lastInteractedSlot I
+accessible field net/minecraft/world/level/block/entity/DecoratedPotBlockEntity decorations Lnet/minecraft/world/level/block/entity/DecoratedPotBlockEntity$Decorations;
+accessible field net/minecraft/world/level/block/entity/BrushableBlockEntity item Lnet/minecraft/world/item/ItemStack;
+accessible field net/minecraft/world/level/block/entity/BrushableBlockEntity lootTable Lnet/minecraft/resources/ResourceLocation;
+accessible field net/minecraft/world/level/block/entity/BrushableBlockEntity lootTableSeed J
+accessible field net/minecraft/world/level/block/entity/SculkShriekerBlockEntity warningLevel I
+accessible method net/minecraft/world/level/block/entity/SculkCatalystBlockEntity$CatalystListener bloom (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)V
+accessible field net/minecraft/world/level/block/entity/BellBlockEntity resonating Z
+accessible field net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity exitPortal Lnet/minecraft/core/BlockPos;
+accessible field net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity exactTeleport Z
+accessible field net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity age J
+accessible field net/minecraft/world/level/block/entity/StructureBlockEntity author Ljava/lang/String;
+accessible method net/minecraft/world/entity/decoration/ArmorStand setSmall (Z)V
+accessible method net/minecraft/world/entity/decoration/ArmorStand setMarker (Z)V
+accessible method net/minecraft/world/entity/monster/Shulker setAttachFace (Lnet/minecraft/core/Direction;)V
+accessible field net/minecraft/server/players/PlayerList maxPlayers I
+mutable field net/minecraft/server/players/PlayerList maxPlayers I
+accessible field net/minecraft/server/players/PlayerList doWhiteList Z
+accessible field net/minecraft/server/dedicated/DedicatedServer settings Lnet/minecraft/server/dedicated/DedicatedServerSettings;
+accessible field net/minecraft/server/dedicated/DedicatedServerSettings source Ljava/nio/file/Path;
+accessible field net/minecraft/server/dedicated/DedicatedServerSettings properties Lnet/minecraft/server/dedicated/DedicatedServerProperties;
+accessible field net/minecraft/server/ServerAdvancementManager advancements Lnet/minecraft/advancements/AdvancementList;
+accessible field net/minecraft/server/ServerAdvancementManager GSON Lcom/google/gson/Gson;
+accessible field net/minecraft/advancements/AdvancementList advancements Ljava/util/Map;
+accessible field net/minecraft/server/players/PlayerList players Ljava/util/List;
+accessible field net/minecraft/server/level/ServerPlayer lastSentExp I
+accessible field net/minecraft/world/entity/player/Player enchantmentSeed I
+accessible method net/minecraft/world/entity/player/Player setShoulderEntityLeft (Lnet/minecraft/nbt/CompoundTag;)V
+accessible method net/minecraft/world/entity/player/Player setShoulderEntityRight (Lnet/minecraft/nbt/CompoundTag;)V
+accessible field net/minecraft/world/item/ItemCooldowns cooldowns Ljava/util/Map;
+accessible field net/minecraft/world/item/ItemCooldowns tickCount I
+accessible class net/minecraft/world/item/ItemCooldowns$CooldownInstance
+accessible field net/minecraft/world/item/ItemCooldowns$CooldownInstance startTime I
+accessible field net/minecraft/world/item/ItemCooldowns$CooldownInstance endTime I
+accessible field net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket entries Ljava/util/List;
+accessible method net/minecraft/network/protocol/game/ClientboundSetPlayerTeamPacket <init> (Ljava/lang/String;ILjava/util/Optional;Ljava/util/Collection;)V
+accessible field net/minecraft/server/level/ServerPlayerGameMode player Lnet/minecraft/server/level/ServerPlayer;
+accessible field net/minecraft/network/Connection channel Lio/netty/channel/Channel;
+accessible field net/minecraft/network/Connection address Ljava/net/SocketAddress;
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl connection Lnet/minecraft/network/Connection;
+accessible field net/minecraft/network/protocol/game/ClientboundTabListPacket header Lnet/minecraft/network/chat/Component;
+mutable field net/minecraft/network/protocol/game/ClientboundTabListPacket header Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/network/protocol/game/ClientboundTabListPacket footer Lnet/minecraft/network/chat/Component;
+mutable field net/minecraft/network/protocol/game/ClientboundTabListPacket footer Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/world/entity/LivingEntity activeEffects Ljava/util/Map;
+accessible method net/minecraft/world/entity/LivingEntity hurtHelmet (Lnet/minecraft/world/damagesource/DamageSource;F)V
+accessible method net/minecraft/world/entity/LivingEntity hurtArmor (Lnet/minecraft/world/damagesource/DamageSource;F)V
+accessible method net/minecraft/world/entity/LivingEntity hurtCurrentlyUsedShield (F)V
+accessible method net/minecraft/world/entity/monster/Shulker setRawPeekAmount (I)V
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity litTime I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingProgress I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingTotalTime I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity recipesUsed Lit/unimi/dsi/fastutil/objects/Object2IntOpenHashMap;
+accessible method net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity getTotalCookTime (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;)I
+accessible field net/minecraft/world/level/block/entity/BrewingStandBlockEntity brewTime I
+accessible field net/minecraft/world/level/block/entity/BrewingStandBlockEntity fuel I
+accessible field net/minecraft/world/level/block/entity/BannerBlockEntity baseColor Lnet/minecraft/world/item/DyeColor;
+accessible field net/minecraft/world/level/block/entity/BannerBlockEntity patterns Ljava/util/List;
+accessible field net/minecraft/world/level/block/entity/LecternBlockEntity bookAccess Lnet/minecraft/world/Container;
+accessible method net/minecraft/world/level/block/entity/LecternBlockEntity setPage (I)V
+accessible field net/minecraft/world/level/block/entity/LecternBlockEntity page I
+accessible field net/minecraft/world/level/block/entity/LecternBlockEntity pageCount I
+accessible field net/minecraft/world/level/block/entity/JukeboxBlockEntity items Lnet/minecraft/core/NonNullList;
+accessible field net/minecraft/world/level/block/entity/JukeboxBlockEntity recordStartedTick J
+accessible field net/minecraft/world/level/block/entity/JukeboxBlockEntity tickCount J
+accessible field net/minecraft/world/level/block/entity/JukeboxBlockEntity isPlaying Z
+accessible method net/minecraft/world/level/block/entity/JukeboxBlockEntity stopPlaying ()V
+accessible field net/minecraft/world/level/block/entity/CampfireBlockEntity cookingProgress [I
+accessible field net/minecraft/world/level/block/entity/CampfireBlockEntity cookingTime [I
+accessible class net/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell
+accessible class net/minecraft/world/entity/Interaction$PlayerAction
+accessible method net/minecraft/world/entity/decoration/HangingEntity setDirection (Lnet/minecraft/core/Direction;)V
+accessible field net/minecraft/world/entity/decoration/HangingEntity direction Lnet/minecraft/core/Direction;
+accessible method net/minecraft/world/entity/decoration/ItemFrame setDirection (Lnet/minecraft/core/Direction;)V
+accessible method net/minecraft/world/entity/Display createTransformation (Lnet/minecraft/network/syncher/SynchedEntityData;)Lcom/mojang/math/Transformation;
+accessible method net/minecraft/world/entity/Display setTransformation (Lcom/mojang/math/Transformation;)V
+accessible method net/minecraft/world/entity/Display getInterpolationDuration ()I
+accessible method net/minecraft/world/entity/Display setInterpolationDuration (I)V
+accessible method net/minecraft/world/entity/Display getInterpolationDelay ()I
+accessible method net/minecraft/world/entity/Display setInterpolationDelay (I)V
+accessible method net/minecraft/world/entity/Display getBillboardConstraints ()Lnet/minecraft/world/entity/Display$BillboardConstraints;
+accessible method net/minecraft/world/entity/Display setBillboardConstraints (Lnet/minecraft/world/entity/Display$BillboardConstraints;)V
+accessible method net/minecraft/world/entity/Display getBrightnessOverride ()Lnet/minecraft/util/Brightness;
+accessible method net/minecraft/world/entity/Display setBrightnessOverride (Lnet/minecraft/util/Brightness;)V
+accessible method net/minecraft/world/entity/Display getViewRange ()F
+accessible method net/minecraft/world/entity/Display setViewRange (F)V
+accessible method net/minecraft/world/entity/Display getShadowRadius ()F
+accessible method net/minecraft/world/entity/Display setShadowRadius (F)V
+accessible method net/minecraft/world/entity/Display getShadowStrength ()F
+accessible method net/minecraft/world/entity/Display setShadowStrength (F)V
+accessible method net/minecraft/world/entity/Display getWidth ()F
+accessible method net/minecraft/world/entity/Display setWidth (F)V
+accessible method net/minecraft/world/entity/Display getHeight ()F
+accessible method net/minecraft/world/entity/Display setHeight (F)V
+accessible method net/minecraft/world/entity/Display getGlowColorOverride ()I
+accessible method net/minecraft/world/entity/Display setGlowColorOverride (I)V
+accessible method net/minecraft/world/entity/Display$BlockDisplay getBlockState ()Lnet/minecraft/world/level/block/state/BlockState;
+accessible method net/minecraft/world/entity/Display$BlockDisplay setBlockState (Lnet/minecraft/world/level/block/state/BlockState;)V
+accessible method net/minecraft/world/entity/Display$ItemDisplay getItemStack ()Lnet/minecraft/world/item/ItemStack;
+accessible method net/minecraft/world/entity/Display$ItemDisplay setItemStack (Lnet/minecraft/world/item/ItemStack;)V
+accessible method net/minecraft/world/entity/Display$ItemDisplay getItemTransform ()Lnet/minecraft/world/item/ItemDisplayContext;
+accessible method net/minecraft/world/entity/Display$ItemDisplay setItemTransform (Lnet/minecraft/world/item/ItemDisplayContext;)V
+accessible method net/minecraft/world/entity/Display$TextDisplay getText ()Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/world/entity/Display$TextDisplay setText (Lnet/minecraft/network/chat/Component;)V
+accessible method net/minecraft/world/entity/Display$TextDisplay getLineWidth ()I
+accessible method net/minecraft/world/entity/Display$TextDisplay setLineWidth (I)V
+accessible method net/minecraft/world/entity/Display$TextDisplay getTextOpacity ()B
+accessible method net/minecraft/world/entity/Display$TextDisplay setTextOpacity (B)V
+accessible method net/minecraft/world/entity/Display$TextDisplay getBackgroundColor ()I
+accessible method net/minecraft/world/entity/Display$TextDisplay setBackgroundColor (I)V
+accessible method net/minecraft/world/entity/Display$TextDisplay getFlags ()B
+accessible method net/minecraft/world/entity/Display$TextDisplay setFlags (B)V
+accessible method net/minecraft/world/entity/Interaction getWidth ()F
+accessible method net/minecraft/world/entity/Interaction setWidth (F)V
+accessible method net/minecraft/world/entity/Interaction getHeight ()F
+accessible method net/minecraft/world/entity/Interaction setHeight (F)V
+accessible method net/minecraft/world/entity/Interaction getResponse ()Z
+accessible method net/minecraft/world/entity/Interaction setResponse (Z)V
+accessible field net/minecraft/world/entity/Interaction attack Lnet/minecraft/world/entity/Interaction$PlayerAction;
+accessible field net/minecraft/world/entity/Interaction interaction Lnet/minecraft/world/entity/Interaction$PlayerAction;
+accessible field net/minecraft/world/entity/decoration/ItemFrame dropChance F
+accessible field net/minecraft/world/entity/decoration/ItemFrame fixed Z
+accessible method net/minecraft/world/entity/AreaEffectCloud updateColor ()V
+accessible field net/minecraft/world/entity/AreaEffectCloud effects Ljava/util/List;
+accessible field net/minecraft/world/entity/AreaEffectCloud potion Lnet/minecraft/world/item/alchemy/Potion;
+accessible field net/minecraft/world/entity/AreaEffectCloud waitTime I
+accessible field net/minecraft/world/entity/AreaEffectCloud reapplicationDelay I
+accessible field net/minecraft/world/entity/AreaEffectCloud durationOnUse I
+accessible field net/minecraft/world/entity/AreaEffectCloud radiusOnUse F
+accessible field net/minecraft/world/entity/AreaEffectCloud radiusPerTick F
+accessible field net/minecraft/world/entity/AreaEffectCloud ownerUUID Ljava/util/UUID;
+accessible field net/minecraft/world/entity/LightningBolt visualOnly Z
+accessible field net/minecraft/world/entity/LightningBolt flashes I
+accessible field net/minecraft/world/entity/LightningBolt life I
+
+# CraftBukkit exposes the live anvil rename field to legacy plugin reflection.
+accessible field net/minecraft/world/inventory/AnvilMenu itemName Ljava/lang/String;
+
+# Paper block-state caches retain the native shape cache as their source of truth.
+accessible class net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache largeCollisionShape Z
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache lightBlock I
+
+# Material projection uses the same native flags and fire tables on both Loaders.
+accessible field net/minecraft/world/level/block/FireBlock igniteOdds Lit/unimi/dsi/fastutil/objects/Object2IntMap;
+accessible field net/minecraft/world/level/block/FireBlock burnOdds Lit/unimi/dsi/fastutil/objects/Object2IntMap;
+accessible field net/minecraft/world/level/block/state/BlockBehaviour hasCollision Z
+
+# The two Mojmap gateway overloads have different production names. Compile the positional call directly.
+accessible method net/minecraft/world/level/dimension/end/EndDragonFight spawnNewGateway (Lnet/minecraft/core/BlockPos;)V
+
+# Fabric reads the native climate record. Forge supplies its modified-climate getter.
+accessible class net/minecraft/world/level/biome/Biome$ClimateSettings
+
+# Dynamic worlds use the native level decoder and initial spawn placement with independent storage.
+accessible method net/minecraft/world/level/storage/LevelStorageSource getLevelData (Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/world/level/WorldDataConfiguration;Lnet/minecraft/core/Registry;Lcom/mojang/serialization/Lifecycle;)Ljava/util/function/BiFunction;
+accessible method net/minecraft/server/MinecraftServer setInitialSpawn (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/storage/ServerLevelData;ZZ)V

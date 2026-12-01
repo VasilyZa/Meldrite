@@ -87,6 +87,12 @@ for ((id, target) in targets) {
     require(profile.matches(Regex("[a-z][a-z0-9]*-[0-9.]+"))) { "Invalid API profile: $profile" }
     val versionDirectory = "versions/v${minecraft.replace('.', '_')}-$loader"
     require(target["versionDirectory"] == versionDirectory) { "Target $id must use $versionDirectory" }
+    target["sharedNativeDirectory"]?.let { directory ->
+        val expected = "versions/v${minecraft.replace('.', '_')}-common"
+        require(directory == expected && file(expected).isDirectory) {
+            "Shared native sources for $id must exist at $expected"
+        }
+    }
     val projects = mapOf(
         (target.getValue("bridgeProject") as String) to "$versionDirectory/bridge",
         (target.getValue("bootstrapProject") as String) to "$versionDirectory/bootstrap",
@@ -114,6 +120,18 @@ for ((path, profile) in adapters) {
     project(path).projectDir = file("adapters/$profile")
 }
 gradle.beforeProject {
+    if (path == ":v1211-bootstrap-fabric") {
+        repositories {
+            exclusiveContent {
+                forRepository {
+                    maven("https://libraries.minecraft.net/")
+                }
+                filter {
+                    includeVersion("org.lwjgl", "lwjgl-freetype", "3.3.3")
+                }
+            }
+        }
+    }
     if (this == rootProject) {
         extensions.extraProperties["meldrite.targets"] = targets
         extensions.extraProperties["meldrite.selected-target"] = selectedTarget

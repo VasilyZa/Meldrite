@@ -66,6 +66,7 @@ public class PluginRealm extends OwnedRealm {
         if(closed)return List.of();
         if(name.equals("META-INF/services/org.slf4j.spi.SLF4JServiceProvider"))return authority.resources(name);
         var resources = new ArrayList<>(exportedResources(name,true));
+        resources.addAll(engine.nativeResources(name));
         resources.addAll(engine.globalResources(name));
         return List.copyOf(resources);
     }

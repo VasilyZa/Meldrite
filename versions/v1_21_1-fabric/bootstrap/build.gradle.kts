@@ -23,7 +23,7 @@ tasks.named<JavaExec>("runServer") {
 }
 dependencies {
     minecraft("com.mojang:minecraft:1.21.1")
-    mappings("net.fabricmc:yarn:1.21.1+build.3:v2")
+    mappings(loom.officialMojangMappings())
     modImplementation("net.fabricmc:fabric-loader:0.19.5")
     modImplementation("net.fabricmc.fabric-api:fabric-lifecycle-events-v1:2.3.12+6c1df3606a")
     implementation(project(target.bridgeProject)) { isTransitive = false }

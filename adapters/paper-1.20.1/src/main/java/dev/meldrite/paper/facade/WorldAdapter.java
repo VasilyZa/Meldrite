@@ -85,12 +85,16 @@ public class WorldAdapter implements org.bukkit.World {
   @Override public java.util.Collection<org.bukkit.Material> getInfiniburn() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getInfiniburn()Ljava/util/Collection;#METHOD"); }
   @Override public boolean getKeepSpawnInMemory() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getKeepSpawnInMemory()Z#METHOD"); }
   @Override public org.bukkit.NamespacedKey getKey() { return context.key(delegate.reference()); }
-  @Override public java.util.Set<java.lang.String> getListeningPluginChannels() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getListeningPluginChannels()Ljava/util/Set;#INHERITED_METHOD"); }
+  @Override public java.util.Set<java.lang.String> getListeningPluginChannels() {
+    var channels = new java.util.LinkedHashSet<String>();
+    for (var player : getPlayers()) channels.addAll(player.getListeningPluginChannels());
+    return java.util.Collections.unmodifiableSet(channels);
+  }
   @Override public java.util.List<org.bukkit.entity.LivingEntity> getLivingEntities() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getLivingEntities()Ljava/util/List;#METHOD"); }
   @Override public org.bukkit.Chunk[] getLoadedChunks() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getLoadedChunks()[Lorg/bukkit/Chunk;#METHOD"); }
   @Override public int getLogicalHeight() { return 384; }
   @Override public int getMaxHeight() { return delegate.maxHeight(); }
-  @Override public java.util.List<org.bukkit.metadata.MetadataValue> getMetadata(java.lang.String p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getMetadata(Ljava/lang/String;)Ljava/util/List;#INHERITED_METHOD"); }
+  @Override public java.util.List<org.bukkit.metadata.MetadataValue> getMetadata(java.lang.String key) { return CraftMetadataStores.WORLDS.getMetadata(this, key); }
   @Override public int getMinHeight() { return delegate.minHeight(); }
   @Override public int getMonsterSpawnLimit() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getMonsterSpawnLimit()I#METHOD"); }
   @Override public io.papermc.paper.world.MoonPhase getMoonPhase() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#getMoonPhase()Lio/papermc/paper/world/MoonPhase;#INHERITED_METHOD"); }
@@ -141,7 +145,7 @@ public class WorldAdapter implements org.bukkit.World {
   @Override public boolean hasBedrockCeiling() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#hasBedrockCeiling()Z#METHOD"); }
   @Override public boolean hasCeiling() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#hasCeiling()Z#METHOD"); }
   @Override public boolean hasCollisionsIn(org.bukkit.util.BoundingBox p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#hasCollisionsIn(Lorg/bukkit/util/BoundingBox;)Z#INHERITED_METHOD"); }
-  @Override public boolean hasMetadata(java.lang.String p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#hasMetadata(Ljava/lang/String;)Z#INHERITED_METHOD"); }
+  @Override public boolean hasMetadata(java.lang.String key) { return CraftMetadataStores.WORLDS.hasMetadata(this, key); }
   @Override public boolean hasRaids() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#hasRaids()Z#METHOD"); }
   @Override public boolean hasSkyLight() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#hasSkyLight()Z#METHOD"); }
   @Override public boolean hasSkylight() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#hasSkylight()Z#METHOD"); }
@@ -196,12 +200,15 @@ public class WorldAdapter implements org.bukkit.World {
   @Override public org.bukkit.util.RayTraceResult rayTraceEntities(org.bukkit.Location p0, org.bukkit.util.Vector p1, double p2, java.util.function.Predicate<org.bukkit.entity.Entity> p3) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#rayTraceEntities(Lorg/bukkit/Location;Lorg/bukkit/util/Vector;DLjava/util/function/Predicate;)Lorg/bukkit/util/RayTraceResult;#METHOD"); }
   @Override public boolean refreshChunk(int p0, int p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#refreshChunk(II)Z#METHOD"); }
   @Override public boolean regenerateChunk(int p0, int p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#regenerateChunk(II)Z#METHOD"); }
-  @Override public void removeMetadata(java.lang.String p0, org.bukkit.plugin.Plugin p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#removeMetadata(Ljava/lang/String;Lorg/bukkit/plugin/Plugin;)V#INHERITED_METHOD"); }
+  @Override public void removeMetadata(java.lang.String key, org.bukkit.plugin.Plugin plugin) { CraftMetadataStores.WORLDS.removeMetadata(this, key, plugin); }
   @Override public boolean removePluginChunkTicket(int p0, int p1, org.bukkit.plugin.Plugin p2) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#removePluginChunkTicket(IILorg/bukkit/plugin/Plugin;)Z#METHOD"); }
   @Override public void removePluginChunkTickets(org.bukkit.plugin.Plugin p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#removePluginChunkTickets(Lorg/bukkit/plugin/Plugin;)V#METHOD"); }
   @Override public void save() { delegate.save(); }
   @Override public void sendGameEvent(org.bukkit.entity.Entity p0, org.bukkit.GameEvent p1, org.bukkit.util.Vector p2) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#sendGameEvent(Lorg/bukkit/entity/Entity;Lorg/bukkit/GameEvent;Lorg/bukkit/util/Vector;)V#METHOD"); }
-  @Override public void sendPluginMessage(org.bukkit.plugin.Plugin p0, java.lang.String p1, byte[] p2) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#sendPluginMessage(Lorg/bukkit/plugin/Plugin;Ljava/lang/String;[B)V#INHERITED_METHOD"); }
+  @Override public void sendPluginMessage(org.bukkit.plugin.Plugin plugin, java.lang.String channel, byte[] message) {
+    org.bukkit.plugin.messaging.StandardMessenger.validatePluginMessage(context.server().getMessenger(), plugin, channel, message);
+    for (var player : getPlayers()) player.sendPluginMessage(plugin, channel, message);
+  }
   @Override public void setAmbientSpawnLimit(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setAmbientSpawnLimit(I)V#METHOD"); }
   @Override public void setAnimalSpawnLimit(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setAnimalSpawnLimit(I)V#METHOD"); }
   @Override public void setAutoSave(boolean p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setAutoSave(Z)V#METHOD"); }
@@ -218,7 +225,7 @@ public class WorldAdapter implements org.bukkit.World {
   @Override public boolean setGameRuleValue(java.lang.String p0, java.lang.String p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setGameRuleValue(Ljava/lang/String;Ljava/lang/String;)Z#METHOD"); }
   @Override public void setHardcore(boolean p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setHardcore(Z)V#METHOD"); }
   @Override public void setKeepSpawnInMemory(boolean p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setKeepSpawnInMemory(Z)V#METHOD"); }
-  @Override public void setMetadata(java.lang.String p0, org.bukkit.metadata.MetadataValue p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setMetadata(Ljava/lang/String;Lorg/bukkit/metadata/MetadataValue;)V#INHERITED_METHOD"); }
+  @Override public void setMetadata(java.lang.String key, org.bukkit.metadata.MetadataValue value) { CraftMetadataStores.WORLDS.setMetadata(this, key, value); }
   @Override public void setMonsterSpawnLimit(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setMonsterSpawnLimit(I)V#METHOD"); }
   @Override public void setNoTickViewDistance(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setNoTickViewDistance(I)V#METHOD"); }
   @Override public void setPVP(boolean p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setPVP(Z)V#METHOD"); }
@@ -240,8 +247,12 @@ public class WorldAdapter implements org.bukkit.World {
   @Override public void setTicksPerWaterSpawns(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setTicksPerWaterSpawns(I)V#METHOD"); }
   @Override public void setTicksPerWaterUndergroundCreatureSpawns(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setTicksPerWaterUndergroundCreatureSpawns(I)V#METHOD"); }
   @Override public void setTime(long p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setTime(J)V#METHOD"); }
-  @Override public void setType(int p0, int p1, int p2, org.bukkit.Material p3) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setType(IIILorg/bukkit/Material;)V#INHERITED_METHOD"); }
-  @Override public void setType(org.bukkit.Location p0, org.bukkit.Material p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setType(Lorg/bukkit/Location;Lorg/bukkit/Material;)V#INHERITED_METHOD"); }
+  @Override public void setType(int x, int y, int z, org.bukkit.Material material) { getBlockAt(x, y, z).setType(material); }
+  @Override public void setType(org.bukkit.Location location, org.bukkit.Material material) {
+    java.util.Objects.requireNonNull(location, "location").checkFinite();
+    if (location.getWorld() != this) throw new IllegalArgumentException("Location belongs to another world");
+    setType(location.getBlockX(), location.getBlockY(), location.getBlockZ(), material);
+  }
   @Override public void setViewDistance(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setViewDistance(I)V#METHOD"); }
   @Override public void setWaterAmbientSpawnLimit(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setWaterAmbientSpawnLimit(I)V#METHOD"); }
   @Override public void setWaterAnimalSpawnLimit(int p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/World#setWaterAnimalSpawnLimit(I)V#METHOD"); }

@@ -43,6 +43,8 @@ public class ItemFactoryAdapter implements ItemFactory {
         default boolean isCrossbowProjectile(ItemStack item) { return Set.of(Material.ARROW, Material.SPECTRAL_ARROW, Material.TIPPED_ARROW, Material.FIREWORK_ROCKET).contains(item.getType()); }
         default org.bukkit.block.BlockState blockState(Material material, Map<String, Object> data) { throw new IllegalStateException("ITEM_BLOCK_STATE_BRIDGE_NOT_BOUND"); }
         default Map<String, Object> blockStateData(Material material, org.bukkit.block.BlockState state) { throw new IllegalStateException("ITEM_BLOCK_STATE_BRIDGE_NOT_BOUND"); }
+        default org.bukkit.FireworkEffect.Type fireworkType(Map<String, Object> data) { return FireworkItemMeta.vanillaType(data); }
+        default Map<String, Object> fireworkTypeData(org.bukkit.FireworkEffect.Type type) { return FireworkItemMeta.vanillaTypeData(type); }
     }
     private static volatile NativeBridge nativeBridge;
     public static void bind(NativeBridge bridge) { nativeBridge = Objects.requireNonNull(bridge); }
@@ -59,6 +61,14 @@ public class ItemFactoryAdapter implements ItemFactory {
     public static boolean isCrossbowProjectile(ItemStack item) { return nativeBridge().isCrossbowProjectile(item); }
     public static org.bukkit.block.BlockState blockState(Material material, Map<String, Object> data) { return nativeBridge().blockState(material, data); }
     public static Map<String, Object> blockStateData(Material material, org.bukkit.block.BlockState state) { return nativeBridge().blockStateData(material, state); }
+    public static org.bukkit.FireworkEffect.Type fireworkType(Map<String, Object> data) {
+        NativeBridge bridge = nativeBridge;
+        return bridge == null ? FireworkItemMeta.vanillaType(data) : bridge.fireworkType(data);
+    }
+    public static Map<String, Object> fireworkTypeData(org.bukkit.FireworkEffect.Type type) {
+        NativeBridge bridge = nativeBridge;
+        return bridge == null ? FireworkItemMeta.vanillaTypeData(type) : bridge.fireworkTypeData(type);
+    }
     /*
      * Paper's concrete meta implementations often implement Damageable in
      * addition to their specialised interface.  A JDK proxy cannot combine
@@ -113,6 +123,19 @@ public class ItemFactoryAdapter implements ItemFactory {
     }
 
     public static ItemMeta readNativeMetadata(Material material, Map<String, Object> metadata) {
+        return readNativeMetadata(material, metadata, Map.of());
+    }
+
+    public static Map<String, Object> writeNativeExtensions(ItemMeta meta) {
+        if (meta == null) return Map.of();
+        if (meta instanceof ItemMetaState concrete) return concrete.nativeExtensions();
+        MetaHandler handler = MetaHandler.handler(meta);
+        if (handler != null) return handler.common.nativeExtensions();
+        throw new UnsupportedOperationException("FOREIGN_ITEM_META_NATIVE_CONVERSION: " + meta.getClass().getName());
+    }
+
+    public static ItemMeta readNativeMetadata(Material material, Map<String, Object> metadata,
+                                              Map<String, Object> extensions) {
         ItemMeta result = new ItemFactoryAdapter().getItemMeta(material);
         // A nonzero Damage on a spawn egg is the pre-flattening entity id.
         // Keep the material-derived type only for modern, damage-free eggs;
@@ -122,16 +145,21 @@ public class ItemFactoryAdapter implements ItemFactory {
             result = new CraftMetaSpawnEgg();
         }
         if (result == null) return null;
-        return readInto(result, metadata);
+        return readInto(result, metadata, extensions);
     }
 
     public static ItemMeta readUnmappedNativeMetadata(Map<String, Object> metadata) {
-        return readInto(new CraftMetaItem(), metadata);
+        return readUnmappedNativeMetadata(metadata, Map.of());
     }
 
-    private static ItemMeta readInto(ItemMeta result, Map<String, Object> metadata) {
-        if (result instanceof ItemMetaState concrete) concrete.nativeMetadata(metadata);
-        else MetaHandler.handler(result).common.nativeMetadata(metadata);
+    public static ItemMeta readUnmappedNativeMetadata(Map<String, Object> metadata, Map<String, Object> extensions) {
+        return readInto(new CraftMetaItem(), metadata, extensions);
+    }
+
+    private static ItemMeta readInto(ItemMeta result, Map<String, Object> metadata, Map<String, Object> extensions) {
+        ItemMetaState state = result instanceof ItemMetaState concrete ? concrete : MetaHandler.handler(result).common;
+        state.nativeMetadata(metadata);
+        state.nativeExtensions(extensions);
         return result;
     }
 
@@ -199,7 +227,7 @@ public class ItemFactoryAdapter implements ItemFactory {
         if (first == null || second == null) {
             ItemMeta value = first == null ? second : first;
             MetaHandler handler = MetaHandler.handler(value);
-            return handler == null ? writeNativeMetadata(value).isEmpty() : handler.isEmpty();
+            return handler == null ? writeNativeMetadata(value).isEmpty() && writeNativeExtensions(value).isEmpty() : handler.isEmpty();
         }
         return Objects.equals(first, second);
     }
@@ -225,7 +253,7 @@ public class ItemFactoryAdapter implements ItemFactory {
             Map<String, Object> copy = ItemNbtData.copy(ItemNbtData.compound(display)); copy.remove("color");
             if (copy.isEmpty()) values.remove("display"); else values.put("display", copy);
         }
-        return readNativeMetadata(material, values);
+        return readNativeMetadata(material, values, writeNativeExtensions(meta));
     }
     private static void removeSpecialTags(ItemMeta meta, Material material, Map<String, Object> values) {
         Class<?> target = metaType(material);
@@ -342,7 +370,7 @@ public class ItemFactoryAdapter implements ItemFactory {
             return copy;
         }
         private boolean isEmpty() {
-            return common.nativeMetadata().isEmpty();
+            return common.nativeMetadata().isEmpty() && common.nativeExtensions().isEmpty();
         }
         @Override public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             String name = method.getName();

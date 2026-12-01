@@ -6,12 +6,29 @@ import dev.meldrite.plugin.runtime.PluginDiscovery.DiscoveredPlugin;
 import dev.meldrite.plugin.spi.*;
 import io.papermc.paper.plugin.loader.*;
 import io.papermc.paper.plugin.loader.library.ClassPathLibrary;
+import io.papermc.paper.plugin.loader.library.impl.MavenLibraryResolver;
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.file.*;
 import java.util.*;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.Server;
+import org.eclipse.aether.DefaultRepositoryCache;
+import org.eclipse.aether.DefaultRepositorySystemSession;
+import org.eclipse.aether.DefaultSessionData;
+import org.eclipse.aether.RepositorySystem;
+import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.collection.CollectRequest;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.repository.RemoteRepository;
+import org.eclipse.aether.repository.WorkspaceReader;
+import org.eclipse.aether.repository.WorkspaceRepository;
+import org.eclipse.aether.resolution.DependencyRequest;
+import org.eclipse.aether.resolution.DependencyResolutionException;
+import org.eclipse.aether.util.repository.SimpleArtifactDescriptorPolicy;
 public final class PaperProviderAdapter {
     private final PluginLoaderEngine engine;private final Server server;private final Path dataRoot;private final LibraryResolver resolver;
     private final PluginRemapping remapping;
@@ -37,15 +54,25 @@ public final class PaperProviderAdapter {
             if(descriptor.loader().isPresent())try(var initial=engine.open(id+"/loader",found.jar(),List.of(),TransformContext.Access.API_ONLY,new PaperVisibilityPolicy(Map.of()))){
                 PluginClasspathBuilder builder=new PluginClasspathBuilder(){
                     public PluginClasspathBuilder addLibrary(ClassPathLibrary library){
+                        List<Path> declared = new ArrayList<>();
                         try {
-                            library.register(path->{try{libraries.addAll(resolver.acceptJar(path));}catch(java.io.IOException failure){throw new IllegalStateException("PLUGIN_LIBRARY_FAILED: "+id+" "+path+": "+failure.getMessage(),failure);}});
+                            library.register(declared::add);
                         } catch (RuntimeException failure) {
-                            List<Path> fallback = localLibraryFallback(library);
+                            List<Path> fallback;
+                            try { fallback = localLibraryFallback(library); }
+                            catch (ReflectiveOperationException | DependencyResolutionException | RuntimeException localFailure) {
+                                failure.addSuppressed(localFailure);
+                                throw failure;
+                            }
                             if (fallback.isEmpty()) throw failure;
+                            declared.clear();
+                            declared.addAll(fallback);
                             Logger.getLogger("Meldrite.Plugin." + id).warning("Paper library resolver failed; using verified local cache for " + id + ": " + failure.getMessage());
-                            for (Path path : fallback) try { libraries.addAll(resolver.acceptJar(path)); }
-                            catch (java.io.IOException localFailure) { throw new IllegalStateException("PLUGIN_LIBRARY_FAILED: " + id + " " + path + ": " + localFailure.getMessage(), localFailure); }
                         }
+                        List<Path> accepted = new ArrayList<>();
+                        for (Path path : declared) try { accepted.addAll(resolver.acceptJar(path)); }
+                        catch (IOException failure) { throw new IllegalStateException("PLUGIN_LIBRARY_FAILED: " + id + " " + path + ": " + failure.getMessage(), failure); }
+                        libraries.addAll(accepted);
                         return this;
                     }
                     public BootstrapContextAdapter getContext(){return context;}
@@ -71,7 +98,7 @@ public final class PaperProviderAdapter {
         }
         return List.copyOf(hosts);
         }catch(Exception|Error failure){
-            List<PluginHostAdapter> reverse=new ArrayList<>(hosts);Collections.reverse(reverse);for(var host:reverse){try{host.scope().close();}catch(Throwable cleanup){if(cleanup!=failure)failure.addSuppressed(cleanup);}policies.remove(host.identity().id());}
+            List<PluginHostAdapter> reverse=new ArrayList<>(hosts);Collections.reverse(reverse);for(var host:reverse){try{host.close();}catch(Throwable cleanup){if(cleanup!=failure)failure.addSuppressed(cleanup);}policies.remove(host.identity().id());}
             policies.remove(current);throw new IllegalStateException("PLUGIN_PROVIDER_FAILED: "+current+": "+failure.getMessage(),failure);
         }
     }
@@ -95,98 +122,48 @@ public final class PaperProviderAdapter {
         for(PluginHostAdapter host:hosts){var policy=policies.get(host.identity().id());policy.use(host.loader().getConfiguration() instanceof org.bukkit.plugin.PluginDescriptionFile?new LegacyVisibilityPolicy(plan.visibilityGraph(),java.util.logging.Logger.getLogger("Meldrite.Plugin."+host.identity().id())::warning):new PaperVisibilityPolicy(plan.visibilityGraph()));}
     }
 
-    /**
-     * Paper's Maven resolver normally downloads loader libraries.  A server
-     * may be intentionally offline (or have a broken TLS path), so recover
-     * only from jars already present in the local Maven/server caches.  The
-     * returned paths still pass through LibraryResolver's byte admission.
-     */
-    private List<Path> localLibraryFallback(ClassPathLibrary library) {
-        if (!library.getClass().getName().equals("io.papermc.paper.plugin.loader.library.impl.MavenLibraryResolver")) return List.of();
-        List<LibraryCoordinate> requested = new ArrayList<>();
-        try {
-            Field field = library.getClass().getDeclaredField("dependencies");
-            if (!field.trySetAccessible()) return List.of();
-            Object dependencies = field.get(library);
-            if (!(dependencies instanceof Iterable<?> values)) return List.of();
-            for (Object dependency : values) {
-                Object artifact = dependency.getClass().getMethod("getArtifact").invoke(dependency);
-                String group = String.valueOf(artifact.getClass().getMethod("getGroupId").invoke(artifact));
-                String name = String.valueOf(artifact.getClass().getMethod("getArtifactId").invoke(artifact));
-                String version = String.valueOf(artifact.getClass().getMethod("getVersion").invoke(artifact));
-                String extension = String.valueOf(artifact.getClass().getMethod("getExtension").invoke(artifact));
-                String classifier = String.valueOf(artifact.getClass().getMethod("getClassifier").invoke(artifact));
-                if (!"jar".equals(extension) || !classifier.isBlank()) continue;
-                requested.add(new LibraryCoordinate(group, name, version));
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return List.of();
+    /** Resolve the complete Maven graph offline before admitting any recovered JAR. */
+    @SuppressWarnings("unchecked")
+    private List<Path> localLibraryFallback(ClassPathLibrary library)
+            throws ReflectiveOperationException, DependencyResolutionException {
+        if (library.getClass() != MavenLibraryResolver.class) return List.of();
+        RepositorySystem repository = (RepositorySystem) mavenField(library, "repository");
+        DefaultRepositorySystemSession original = (DefaultRepositorySystemSession) mavenField(library, "session");
+        List<Dependency> dependencies = (List<Dependency>) mavenField(library, "dependencies");
+        List<RemoteRepository> repositories = (List<RemoteRepository>) mavenField(library, "repositories");
+        var session = new DefaultRepositorySystemSession(original)
+                .setOffline(true)
+                .setCache(new DefaultRepositoryCache())
+                .setData(new DefaultSessionData())
+                .setArtifactDescriptorPolicy(new SimpleArtifactDescriptorPolicy(false, false))
+                .setWorkspaceReader(new LocalMavenCache(original.getWorkspaceReader(), localLibraryRoots()));
+        var request = new CollectRequest((Dependency) null, dependencies,
+                repository.newResolutionRepositories(session, repositories));
+        var result = repository.resolveDependencies(session, new DependencyRequest(request, null));
+        List<Path> paths = new ArrayList<>();
+        for (var resolved : result.getArtifactResults()) {
+            if (!resolved.isResolved()) throw new IllegalStateException("INCOMPLETE_LOCAL_MAVEN_GRAPH: " + resolved);
+            paths.add(resolved.getArtifact().getFile().toPath());
         }
-        if (requested.isEmpty()) return List.of();
-        LinkedHashSet<Path> result = new LinkedHashSet<>();
-        for (LibraryCoordinate coordinate : requested) {
-            Path path = findLocalLibrary(coordinate);
-            if (path != null) result.add(path);
-            if ("com.fasterxml.jackson.core".equals(coordinate.group()) && "jackson-databind".equals(coordinate.name())) {
-                for (String companion : List.of("jackson-core", "jackson-annotations")) {
-                    Path companionPath = findLocalLibrary(new LibraryCoordinate(coordinate.group(), companion, coordinate.version()));
-                    if (companionPath == null) companionPath = findAnyLocalLibrary(coordinate.group(), companion);
-                    if (companionPath != null) result.add(companionPath);
-                }
-            }
-        }
-        return List.copyOf(result);
+        return List.copyOf(paths);
     }
 
-    private Path findLocalLibrary(LibraryCoordinate coordinate) {
-        List<Path> roots = localLibraryRoots();
-        for (Path root : roots) {
-            Path direct = root.resolve(coordinate.group().replace('.', '/')).resolve(coordinate.name()).resolve(coordinate.version())
-                    .resolve(coordinate.name() + "-" + coordinate.version() + ".jar");
-            if (Files.isRegularFile(direct)) return direct;
-            Path gradle = root.resolve(coordinate.group()).resolve(coordinate.name()).resolve(coordinate.version());
-            Path found = firstJar(gradle, coordinate.name() + "-" + coordinate.version() + ".jar");
-            if (found != null) return found;
-        }
-        return null;
+    private static Object mavenField(ClassPathLibrary library, String name) throws ReflectiveOperationException {
+        Field field = MavenLibraryResolver.class.getDeclaredField(name);
+        if (!field.trySetAccessible()) throw new IllegalAccessException("Cannot read Paper Maven resolver " + name);
+        return field.get(library);
     }
 
-    private Path findAnyLocalLibrary(String group, String name) {
-        List<Path> roots = localLibraryRoots();
-        for (Path root : roots) {
-            Path maven = root.resolve(group.replace('.', '/')).resolve(name);
-            if (Files.isDirectory(maven)) {
-                try (var versions = Files.list(maven)) {
-                    List<Path> candidates = versions.sorted(Comparator.reverseOrder()).toList();
-                    for (Path version : candidates) {
-                        Path found = firstJar(version, name + "-" + version.getFileName() + ".jar");
-                        if (found != null) return found;
-                    }
-                } catch (java.io.IOException ignored) { }
-            }
-            Path gradle = root.resolve(group).resolve(name);
-            if (Files.isDirectory(gradle)) {
-                try (var versions = Files.list(gradle)) {
-                    for (Path version : versions.sorted(Comparator.reverseOrder()).toList()) {
-                        Path found = firstJar(version, name + "-" + version.getFileName() + ".jar");
-                        if (found != null) return found;
-                    }
-                } catch (java.io.IOException ignored) { }
-            }
-        }
-        return null;
-    }
-
-    private static Path firstJar(Path directory, String fileName) {
+    private static Path cachedFile(Path directory, String fileName) {
         if (!Files.isDirectory(directory)) return null;
         Path direct = directory.resolve(fileName);
         if (Files.isRegularFile(direct)) return direct;
         try (var hashes = Files.list(directory)) {
-            for (Path hash : hashes.toList()) {
+            for (Path hash : hashes.sorted().toList()) {
                 Path candidate = hash.resolve(fileName);
                 if (Files.isRegularFile(candidate)) return candidate;
             }
-        } catch (java.io.IOException ignored) { }
+        } catch (IOException failure) { throw new UncheckedIOException("Cannot read Maven cache " + directory, failure); }
         return null;
     }
 
@@ -195,15 +172,60 @@ public final class PaperProviderAdapter {
         Path home = Path.of(System.getProperty("user.home", "."));
         roots.add(home.resolve(".m2/repository"));
         roots.add(home.resolve(".gradle/caches/modules-2/files-2.1"));
-        roots.add(dataRoot.getParent() == null ? dataRoot : dataRoot.getParent().getParent().resolve("libraries"));
+        Path parent = dataRoot.getParent();
+        if (parent != null && parent.getParent() != null) roots.add(parent.getParent().resolve("libraries"));
         roots.add(Path.of("libraries").toAbsolutePath().normalize());
-        try (var directories = Files.list(Path.of("/tmp"))) {
-            directories.filter(Files::isDirectory).filter(path -> path.getFileName().toString().startsWith("meldrite-server-"))
-                    .map(path -> path.resolve("libraries")).forEach(roots::add);
-        } catch (java.io.IOException ignored) { }
         return List.copyOf(roots);
     }
 
-    private record LibraryCoordinate(String group, String name, String version) { }
+    private static final class LocalMavenCache implements WorkspaceReader {
+        private final WorkspaceReader delegate;
+        private final List<Path> roots;
+        private final WorkspaceRepository repository;
+
+        private LocalMavenCache(WorkspaceReader delegate, List<Path> roots) {
+            this.delegate = delegate;
+            this.roots = roots;
+            this.repository = new WorkspaceRepository("meldrite-local-cache", roots);
+        }
+
+        @Override public WorkspaceRepository getRepository() { return repository; }
+
+        @Override public File findArtifact(Artifact artifact) {
+            if (delegate != null) {
+                File file = delegate.findArtifact(artifact);
+                if (file != null) return file;
+            }
+            String classifier = artifact.getClassifier().isEmpty() ? "" : "-" + artifact.getClassifier();
+            String name = artifact.getArtifactId() + "-" + artifact.getVersion() + classifier + "." + artifact.getExtension();
+            for (Path root : roots) {
+                Path maven = root.resolve(artifact.getGroupId().replace('.', '/')).resolve(artifact.getArtifactId())
+                        .resolve(artifact.getBaseVersion()).resolve(name);
+                if (Files.isRegularFile(maven)) return maven.toFile();
+                Path gradle = root.resolve(artifact.getGroupId()).resolve(artifact.getArtifactId()).resolve(artifact.getVersion());
+                Path file = cachedFile(gradle, name);
+                if (file != null) return file.toFile();
+            }
+            return null;
+        }
+
+        @Override public List<String> findVersions(Artifact artifact) {
+            Set<String> versions = new LinkedHashSet<>();
+            if (delegate != null) versions.addAll(delegate.findVersions(artifact));
+            for (Path root : roots) {
+                for (Path directory : List.of(root.resolve(artifact.getGroupId().replace('.', '/')).resolve(artifact.getArtifactId()),
+                        root.resolve(artifact.getGroupId()).resolve(artifact.getArtifactId()))) {
+                    if (!Files.isDirectory(directory)) continue;
+                    try (var entries = Files.list(directory)) {
+                        for (Path version : entries.filter(Files::isDirectory).sorted().toList()) {
+                            String value = version.getFileName().toString();
+                            if (findArtifact(artifact.setVersion(value)) != null) versions.add(value);
+                        }
+                    } catch (IOException failure) { throw new UncheckedIOException("Cannot read Maven versions " + directory, failure); }
+                }
+            }
+            return List.copyOf(versions);
+        }
+    }
 
 }

@@ -2,8 +2,12 @@ package dev.meldrite.paper.compat;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.jar.JarFile;
 import org.objectweb.asm.AnnotationVisitor;
@@ -85,19 +89,142 @@ public final class InternalAccessDetector {
 
     public static void prepareMappings(String pluginId, Path plugin, List<Path> libraries) throws IOException {
         LegacyMappings.clearPlugin(pluginId);
-        for (Path library : libraries) index(pluginId, library);
-        index(pluginId, plugin);
-    }
-    public static void indexLibrary(String ownerId, Path library) throws IOException {
-        index(ownerId, library);
+        Map<String, List<String>> hierarchy = new HashMap<>();
+        var artifacts = new ArrayList<MappingArtifact>();
+        for (Path library : libraries) artifacts.add(scan(library, hierarchy));
+        MappingArtifact pluginArtifact = scan(plugin, hierarchy);
+        for (MappingArtifact artifact : artifacts) index(pluginId, artifact, hierarchy, false);
+        index(pluginId, pluginArtifact, hierarchy, true);
     }
 
-    private static void index(String pluginId, Path path) throws IOException {
+    public static void indexLibrary(String ownerId, Path library) throws IOException {
+        Map<String, List<String>> hierarchy = new HashMap<>();
+        index(ownerId, scan(library, hierarchy), hierarchy, false);
+    }
+
+    private record MappingArtifact(Path path, String declaredNamespace, Map<String, NamespaceDetector> detectors) {}
+
+    private static MappingArtifact scan(Path path, Map<String, List<String>> hierarchy) throws IOException {
         try (JarFile jar = new JarFile(path.toFile())) {
-            for (var entry : jar.stream().filter(entry -> !entry.isDirectory() && entry.getName().endsWith(".class")).toList()) {
+            var entries = jar.stream().filter(entry -> !entry.isDirectory() && entry.getName().endsWith(".class")).toList();
+            Map<String, NamespaceDetector> detectors = new HashMap<>();
+            for (var entry : entries) {
                 try (var input = jar.getInputStream(entry)) {
-                    LegacyNameTransform.index(new ClassReader(input), pluginId);
+                    ClassReader reader = new ClassReader(input);
+                    var parents = new ArrayList<>(List.of(reader.getInterfaces()));
+                    if (reader.getSuperName() != null) parents.add(reader.getSuperName());
+                    hierarchy.put(reader.getClassName(), parents);
+                    detectors.put(reader.getClassName(), namespaceDetector(reader));
                 }
+            }
+            var manifest = jar.getManifest();
+            String declared = manifest == null ? null
+                    : manifest.getMainAttributes().getValue("paperweight-mappings-namespace");
+            return new MappingArtifact(path, declared, detectors);
+        }
+    }
+
+    private static void index(String pluginId, MappingArtifact artifact, Map<String, List<String>> hierarchy,
+                              boolean plugin) throws IOException {
+        Map<String, LegacyMappings.SourceNamespace> sources = new HashMap<>();
+        for (var entry : artifact.detectors().entrySet()) {
+            LegacyMappings.SourceNamespace source = entry.getValue().sourceNamespace(entry.getKey(), hierarchy);
+            if (source != null) sources.put(entry.getKey(), source);
+        }
+        try (JarFile jar = new JarFile(artifact.path().toFile())) {
+            String declared = artifact.declaredNamespace();
+            LegacyMappings.SourceNamespace fallback;
+            if (declared == null) {
+                fallback = sources.containsValue(LegacyMappings.SourceNamespace.MOJANG)
+                        ? LegacyMappings.SourceNamespace.MOJANG : LegacyMappings.SourceNamespace.LEGACY;
+            } else if (declared.equalsIgnoreCase("mojang")) {
+                fallback = LegacyMappings.SourceNamespace.MOJANG;
+            } else if (declared.equalsIgnoreCase("spigot")) {
+                fallback = LegacyMappings.SourceNamespace.LEGACY;
+            } else {
+                throw new IOException("PLUGIN_MAPPING_NAMESPACE_UNSUPPORTED: " + declared + " in " + artifact.path());
+            }
+            if (plugin) LegacyMappings.registerDefaultNamespace(pluginId, fallback);
+            var entries = jar.stream().filter(entry -> !entry.isDirectory() && entry.getName().endsWith(".class")).toList();
+            for (var entry : entries) {
+                try (var input = jar.getInputStream(entry)) {
+                    ClassReader reader = new ClassReader(input);
+                    LegacyMappings.registerSourceNamespace(pluginId, reader.getClassName(),
+                            sources.getOrDefault(reader.getClassName(), fallback));
+                    LegacyNameTransform.index(reader, pluginId);
+                }
+            }
+        }
+    }
+
+    static LegacyMappings.SourceNamespace sourceNamespace(ClassReader reader) {
+        var parents = new ArrayList<>(List.of(reader.getInterfaces()));
+        if (reader.getSuperName() != null) parents.add(reader.getSuperName());
+        return namespaceDetector(reader).sourceNamespace(reader.getClassName(), Map.of(reader.getClassName(), parents));
+    }
+
+    private static NamespaceDetector namespaceDetector(ClassReader reader) {
+        var detector = new NamespaceDetector();
+        var references = new ClassRemapper(REFERENCES, detector);
+        reader.accept(new ClassVisitor(Opcodes.ASM9, references) {
+            @Override public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (!name.startsWith("<") && (access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) == 0) {
+                    detector.overrides.add(new NamespaceDetector.Member(true, reader.getClassName(), name, descriptor));
+                }
+                return super.visitMethod(access, name, descriptor, signature, exceptions);
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return detector;
+    }
+
+    private static final class NamespaceDetector extends Remapper {
+        private record Member(boolean method, String owner, String name, String descriptor) {}
+        private final Set<String> classes = new HashSet<>();
+        private final Set<Member> members = new HashSet<>();
+        private final List<Member> overrides = new ArrayList<>();
+        private boolean legacy;
+        private boolean mojang;
+
+        private LegacyMappings.SourceNamespace sourceNamespace(String owner, Map<String, List<String>> hierarchy) {
+            var pending = new ArrayDeque<>(hierarchy.getOrDefault(owner, List.of()));
+            var visited = new HashSet<String>();
+            while (!pending.isEmpty()) {
+                String ancestor = pending.removeFirst();
+                if (!visited.add(ancestor)) continue;
+                for (Member method : overrides) inspect(new Member(true, ancestor, method.name, method.descriptor));
+                pending.addAll(hierarchy.getOrDefault(ancestor, List.of()));
+            }
+            if (mojang && legacy) throw new IllegalArgumentException("PLUGIN_MAPPING_NAMESPACE_CONFLICT: " + owner);
+            if (mojang) return LegacyMappings.SourceNamespace.MOJANG;
+            return legacy ? LegacyMappings.SourceNamespace.LEGACY : null;
+        }
+
+        @Override public String map(String name) {
+            if (classes.add(name) && LegacyMappings.isLegacyOnlyClass(name)) {
+                legacy = true;
+            }
+            return name;
+        }
+
+        @Override public String mapMethodName(String owner, String name, String descriptor) {
+            if (!name.startsWith("<")) inspect(new Member(true, owner, name, descriptor));
+            return name;
+        }
+
+        @Override public String mapFieldName(String owner, String name, String descriptor) {
+            inspect(new Member(false, owner, name, descriptor));
+            return name;
+        }
+
+        private void inspect(Member member) {
+            if (!members.add(member)) return;
+            boolean legacyMember = LegacyMappings.hasNativeMember(member.method, member.owner, member.name,
+                    member.descriptor, LegacyMappings.SourceNamespace.LEGACY);
+            boolean mojangMember = LegacyMappings.hasNativeMember(member.method, member.owner, member.name,
+                    member.descriptor, LegacyMappings.SourceNamespace.MOJANG);
+            if (legacyMember != mojangMember) {
+                legacy |= legacyMember;
+                mojang |= mojangMember;
             }
         }
     }

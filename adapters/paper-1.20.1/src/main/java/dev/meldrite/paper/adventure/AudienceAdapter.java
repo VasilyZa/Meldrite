@@ -22,8 +22,8 @@ public class AudienceAdapter implements Audience,BossBarViewer {
         if(!Identity.nil().equals(sender))throw unsupported("sender-attribution");
         service.send(handle,component,type==MessageType.SYSTEM?Channel.SYSTEM_MESSAGE:Channel.UNSIGNED_DECORATION);
     }
-    @Override public void sendMessage(Component component,ChatType.Bound type){throw unsupported("bound-chat-decoration");}
-    @Override public void sendMessage(SignedMessage message,ChatType.Bound type){throw unsupported("authenticated-player-chat");}
+    @Override public void sendMessage(Component component,ChatType.Bound type){service.chat(handle,component,type);}
+    @Override public void sendMessage(SignedMessage message,ChatType.Bound type){service.chat(handle,message,type);}
     @Override public void deleteMessage(SignedMessage message){throw unsupported("delete-signed-message");}
     @Override public void deleteMessage(SignedMessage.Signature signature){throw unsupported("delete-signed-message");}
     @Override public void sendActionBar(Component component){service.send(handle,component,Channel.ACTION_BAR);}

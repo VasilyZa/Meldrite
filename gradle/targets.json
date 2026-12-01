@@ -7,9 +7,22 @@
       "profile": "paper-1.20.1",
       "javaFeature": 17,
       "versionDirectory": "versions/v1_20_1-fabric",
+      "sharedNativeDirectory": "versions/v1_20_1-common",
       "bridgeProject": ":v1201-bridge-fabric",
       "bootstrapProject": ":v1201-bootstrap-fabric",
       "distributionProject": ":mc1201-fabric",
+      "adapterProject": ":paper-1201"
+    },
+    "1.20.1-forge": {
+      "minecraftVersion": "1.20.1",
+      "loader": "forge",
+      "profile": "paper-1.20.1",
+      "javaFeature": 17,
+      "versionDirectory": "versions/v1_20_1-forge",
+      "sharedNativeDirectory": "versions/v1_20_1-common",
+      "bridgeProject": ":v1201-bridge-forge",
+      "bootstrapProject": ":v1201-bootstrap-forge",
+      "distributionProject": ":mc1201-forge",
       "adapterProject": ":paper-1201"
     },
     "1.21.1-fabric": {
