@@ -155,9 +155,27 @@ def verify_fabric_bundle(archive, version, minecraft, profile, *, legacy=False):
             raise ValueError(f"Meldrite Fabric bundle {key}: expected {value!r}, got {properties.get(key)!r}")
 
 
+def read_embedded_bundle_artifact(archive, properties, index, filename):
+    digest = properties[f"{index}.sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"Invalid embedded artifact SHA-256: {filename}")
+    resource = f"META-INF/meldrite/runtime/{digest}/{filename}"
+    path = f"libraries/meldrite/{digest}/{filename}"
+    if properties.get(f"{index}.resource") != resource or properties.get(f"{index}.path") != path:
+        raise ValueError(f"Invalid embedded artifact resource or installation path: {filename}")
+    if archive.namelist().count(resource) != 1:
+        raise ValueError(f"Missing or duplicate embedded artifact: {filename}")
+    data = archive.read(resource)
+    if sha256(data) != digest or str(len(data)) != properties[f"{index}.size"]:
+        raise ValueError(f"Embedded artifact checksum or size mismatch: {filename}")
+    return data
+
+
 def verify_forge_bundle(archive, version, minecraft, profile, loader_version):
     properties = read_bundle_properties(archive)
     installer = json.loads((ROOT / f"contracts/locks/forge-{minecraft}.lock.json").read_text())
+    console = json.loads((ROOT / "contracts/locks/console-3.25.1.lock.json").read_text())
+    agent_index = 3 + len(console["artifacts"])
     runtime_mixin = installer["runtimeMixin"]
     expected = {
         "meldriteVersion": version,
@@ -166,26 +184,46 @@ def verify_forge_bundle(archive, version, minecraft, profile, loader_version):
         "loader": "forge",
         "loaderVersion": loader_version,
         "profile": profile,
-        "artifactCount": "3",
+        "artifactCount": str(agent_index + 1),
         "installer": "0",
         "mod": "1",
         "mixin": "2",
+        "agent": str(agent_index),
         "mixinReplaces": runtime_mixin["replaces"],
         "0.sha256": installer["sha256"],
         "0.size": str(installer["size"]),
         "2.path": runtime_mixin["path"],
         "2.sha256": runtime_mixin["sha256"],
         "2.size": str(runtime_mixin["size"]),
+        "2.launch": "true",
+        "2.replaces": runtime_mixin["replaces"],
     }
+    for index, artifact in enumerate(console["artifacts"], start=3):
+        module = artifact["module"]
+        expected.update({
+            f"{index}.sha256": artifact["sha256"],
+            f"{index}.launch": "true",
+            f"{index}.bootModule": "true",
+        })
+        if module in {"jline-reader", "jline-terminal"}:
+            expected[f"{index}.replaces"] = f"libraries/org/jline/{module}/3.12.1/{module}-3.12.1.jar"
     for key, value in expected.items():
         if properties.get(key) != value:
             raise ValueError(f"Meldrite Forge bundle {key}: expected {value!r}, got {properties.get(key)!r}")
-    resource = properties["1.resource"]
-    if archive.namelist().count(resource) != 1:
-        raise ValueError("Expected exactly one embedded Meldrite Forge Mod")
-    mod = archive.read(resource)
-    if sha256(mod) != properties["1.sha256"] or len(mod) != int(properties["1.size"]):
-        raise ValueError("Embedded Meldrite Forge Mod checksum or size mismatch")
+    mod = read_embedded_bundle_artifact(archive, properties, 1, "meldrite.jar")
+    for index, artifact in enumerate(console["artifacts"], start=3):
+        filename = f"{artifact['module']}-{console['version']}.jar"
+        read_embedded_bundle_artifact(archive, properties, index, filename)
+    agent = read_embedded_bundle_artifact(archive, properties, agent_index, "runtime-agent.jar")
+    with zipfile.ZipFile(io.BytesIO(agent)) as agent_archive:
+        if agent_archive.testzip() is not None:
+            raise ValueError("Invalid embedded Meldrite runtime agent archive")
+        for resource in ("META-INF/MANIFEST.MF", "dev/meldrite/bootstrap/RuntimeAgent.class"):
+            if agent_archive.namelist().count(resource) != 1:
+                raise ValueError(f"Missing or duplicate runtime agent resource {resource}")
+        manifest = agent_archive.read("META-INF/MANIFEST.MF").decode("utf-8").splitlines()
+        if "Premain-Class: dev.meldrite.bootstrap.RuntimeAgent" not in manifest:
+            raise ValueError("Invalid Meldrite runtime agent entry point")
     for resource in ("forge-runtime.properties", "forge-install.properties", "forge-install-profile.json",
                      "unix_args.txt", "win_args.txt"):
         if archive.namelist().count(f"META-INF/meldrite/{resource}") != 1:
