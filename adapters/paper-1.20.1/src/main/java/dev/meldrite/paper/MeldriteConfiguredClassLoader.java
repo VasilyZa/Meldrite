@@ -18,6 +18,7 @@ public final class MeldriteConfiguredClassLoader extends PluginRealm implements 
     private final Path source,dataDirectory;
     private final Logger logger;
     private JavaPlugin plugin;
+    private volatile PluginScope activationScope;
     private int initCalls;
     private final PluginClassLoaderGroup group;
     private final Map<String,MeldriteConfiguredClassLoader> registered;
@@ -47,13 +48,31 @@ public final class MeldriteConfiguredClassLoader extends PluginRealm implements 
         return providers;
     }
     public synchronized int initializationCount(){return initCalls;}
+    void bindActivationScope(PluginScope scope) {
+        activationScope = Objects.requireNonNull(scope);
+    }
+    public void checkActivationOpen() {
+        activationScope();
+    }
+    public PluginScope activationScope() {
+        PluginScope current = activationScope;
+        if (current == null || current.isClosed()) {
+            throw new IllegalStateException("PLUGIN_SCOPE_CLOSED: " + pluginId());
+        }
+        return current;
+    }
     @Override public void close() throws IOException {
         registered.remove(getConfiguration().getName(), this);
         super.close();
     }
     @Override protected void closeResources() throws IOException {
         try { super.closeResources(); }
-        finally { synchronized (this) { plugin = null; } }
+        finally {
+            synchronized (this) {
+                if (plugin != null) dev.meldrite.paper.facade.CraftMetadataStores.removeAll(plugin);
+                plugin = null;
+            }
+        }
     }
 
 }

@@ -1,0 +1,68 @@
+{
+  "minecraftVersion": "1.20.1",
+  "loader": "forge",
+  "loaderVersion": "47.4.29",
+  "coordinate": "net.minecraftforge:forge:1.20.1-47.4.29:installer",
+  "url": "https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.29/forge-1.20.1-47.4.29-installer.jar",
+  "sha256": "a60f4e219abc6ae5ab5c9c0458741fbb8aba15deaf444810ff61bf3e94e907f4",
+  "size": 8873545,
+  "runtimeMixin": {
+    "coordinate": "org.spongepowered:mixin:0.8.7",
+    "path": "libraries/meldrite/87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0/mixin-0.8.7.jar",
+    "replaces": "libraries/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar",
+    "url": "https://repo.spongepowered.org/repository/maven-public/org/spongepowered/mixin/0.8.7/mixin-0.8.7.jar",
+    "sha256": "87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0",
+    "size": 1134454
+  },
+  "installation": {
+    "contentHashFormat": "zip-entries-sha256-v1",
+    "minecraftVersionManifest": {
+      "url": "https://piston-meta.mojang.com/v1/packages/b5489b3b37d583dd6d6e6c4b8db4e02784b01efb/1.20.1.json",
+      "sha1": "b5489b3b37d583dd6d6e6c4b8db4e02784b01efb"
+    },
+    "downloads": [
+      {
+        "path": "libraries/net/minecraft/server/1.20.1/server-1.20.1.jar",
+        "sha1": "84194a2f286ef7c14ed7ce0090dba59902951553",
+        "size": 47791053,
+        "url": "https://piston-data.mojang.com/v1/objects/84194a2f286ef7c14ed7ce0090dba59902951553/server.jar"
+      },
+      {
+        "path": "libraries/net/minecraft/server/1.20.1-20230612.114412/server-1.20.1-20230612.114412-mappings.txt",
+        "sha1": "0b4dba049482496c507b2387a73a913230ebbd76",
+        "size": 6154195,
+        "url": "https://piston-data.mojang.com/v1/objects/0b4dba049482496c507b2387a73a913230ebbd76/server.txt"
+      }
+    ],
+    "generatedArtifacts": [
+      {
+        "path": "libraries/net/minecraft/server/1.20.1-20230612.114412/server-1.20.1-20230612.114412-slim.jar",
+        "sha1": "9e06bdd77ca6d95b2cced0bf372245f753eeb16a",
+        "entries": 5460,
+        "uncompressedSize": 18888707,
+        "contentSha256": "eb86ab610b4d2267a05395e8dd967f78dbd1e39daf7e37003e6c197ced558367"
+      },
+      {
+        "path": "libraries/net/minecraft/server/1.20.1-20230612.114412/server-1.20.1-20230612.114412-extra.jar",
+        "sha1": "13522e3278befd103064d91a199451df4cd2633f",
+        "entries": 5895,
+        "uncompressedSize": 9922342,
+        "contentSha256": "3dac54c415fd74970a2e3ad78d6b46137921d4683ce2582cb71585edf4316725"
+      },
+      {
+        "path": "libraries/net/minecraft/server/1.20.1-20230612.114412/server-1.20.1-20230612.114412-srg.jar",
+        "sha1": "f144368124d2c3b031b1707b74dc68b4de0a2271",
+        "entries": 5686,
+        "uncompressedSize": 34021576,
+        "contentSha256": "ae196c78985a400994a4e21525a4f7c51bea94b497009b0a5416dca1318a681f"
+      },
+      {
+        "path": "libraries/net/minecraftforge/forge/1.20.1-47.4.29/forge-1.20.1-47.4.29-server.jar",
+        "sha1": "2d5971d80c7c2d6a90d9bbb8eb9cbc3c46a4bba4",
+        "entries": 1442,
+        "uncompressedSize": 11949379,
+        "contentSha256": "d1e5a30c7cab9c0ae8dfa291780fd337e2478ff4fe97489670f257703ae3f5cc"
+      }
+    ]
+  }
+}

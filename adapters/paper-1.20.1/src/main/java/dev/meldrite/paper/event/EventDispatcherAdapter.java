@@ -7,28 +7,67 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.*;
 import java.util.*;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import org.bukkit.event.*;
 import org.bukkit.plugin.*;
 /** HandlerList owns ordered snapshots; common code supplies cancellation and failure handling. */
 public final class EventDispatcherAdapter {
     private final PluginLoaderEngine engine;private final EventPolicy policy;private final Consumer<ListenerRegistry.Failure> failures;
-    private final ListenerRegistry.OrderedListenerAccess<Event,RegisteredListener> listenerAccess=new ListenerRegistry.OrderedListenerAccess<>() {
-        @Override public String owner(RegisteredListener listener){return listener.getPlugin().getName();}
-        @Override public boolean enabled(RegisteredListener listener){return listener.getPlugin().isEnabled();}
-        @Override public boolean ignoreCancelled(RegisteredListener listener){return listener.isIgnoringCancelled();}
-        @Override public boolean cancelled(Event event){return event instanceof Cancellable cancellable&&cancellable.isCancelled();}
-        @Override public void call(RegisteredListener listener,Event event)throws Exception {callOwned(listener,event);}
-    };
     public EventDispatcherAdapter(EventPolicy policy,Consumer<ListenerRegistry.Failure> failures,PluginLoaderEngine engine){this.engine=Objects.requireNonNull(engine);this.policy=Objects.requireNonNull(policy);this.failures=Objects.requireNonNull(failures);}
     public void callEvent(Event event){
         policy.check(event.isAsynchronous());
-        ListenerRegistry.dispatchOrdered(event,event.getHandlers().getRegisteredListeners(),listenerAccess,failures);
+        ListenerRegistry.dispatchOrdered(event,event.getHandlers().getRegisteredListeners(),new EventDispatch(event),failures);
     }
-    private void callOwned(RegisteredListener listener,Event event)throws Exception {
-        ClassLoader loader=listener.getPlugin().getClass().getClassLoader();
-        if(!(loader instanceof PluginRealm realm))throw new UnsupportedOperationException("UNSUPPORTED_PLUGIN_REALM: "+loader);
-        engine.withContext(realm,()->{listener.callEvent(event);return event;});
+
+    /** One callable per dispatch keeps nested and concurrent callbacks independent. */
+    private final class EventDispatch implements ListenerRegistry.OrderedListenerAccess<Event,RegisteredListener>, Callable<Event> {
+        private final Event event;
+        private RegisteredListener currentListener;
+
+        private EventDispatch(Event event) {
+            this.event = event;
+        }
+
+        @Override
+        public String owner(RegisteredListener listener) {
+            return listener.getPlugin().getName();
+        }
+
+        @Override
+        public boolean enabled(RegisteredListener listener) {
+            return listener.getPlugin().isEnabled();
+        }
+
+        @Override
+        public boolean ignoreCancelled(RegisteredListener listener) {
+            return listener.isIgnoringCancelled();
+        }
+
+        @Override
+        public boolean cancelled(Event event) {
+            return event instanceof Cancellable cancellable && cancellable.isCancelled();
+        }
+
+        @Override
+        public void call(RegisteredListener listener, Event event) throws Exception {
+            ClassLoader loader = listener.getPlugin().getClass().getClassLoader();
+            if (!(loader instanceof PluginRealm realm)) {
+                throw new UnsupportedOperationException("UNSUPPORTED_PLUGIN_REALM: " + loader);
+            }
+            currentListener = listener;
+            try {
+                engine.withContext(realm, this);
+            } finally {
+                currentListener = null;
+            }
+        }
+
+        @Override
+        public Event call() throws Exception {
+            currentListener.callEvent(event);
+            return event;
+        }
     }
     public AutoCloseable registerEvents(Listener listener,Plugin plugin,PluginScope scope){
         if(!plugin.isEnabled())throw new IllegalStateException("PLUGIN_NOT_ENABLED: "+plugin.getName());

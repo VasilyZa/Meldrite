@@ -84,9 +84,18 @@ public final class PluginLoaderEngine implements AutoCloseable {
         if (!name.equals("META-INF/services/org.slf4j.spi.SLF4JServiceProvider")) urls.addAll(realm.exportedResources(name,true));
         Map<String,PluginRealm> available=realm.routingRealms();
         for(String id:realm.policy.routes(realm.pluginId(),available.keySet())){PluginRealm provider=available.get(id);if(provider==realm)continue;var exported=provider.exportedResources(name,realm.policy.exportLibraries(realm.pluginId(),id));if(!exported.isEmpty()){realm.policy.accessed(realm.pluginId(),id,name);urls.addAll(exported);}}
-        if (realm.context.access() == TransformContext.Access.INTERNAL) for(NativeRoute route:nativeRoutes)if(route.resources().contains(name))urls.addAll(Collections.list(route.loader().getResources(name)));
+        urls.addAll(nativeResources(name));
         if (globals != null) urls.addAll(globals.resources(name));
         return List.copyOf(urls);
+    }
+    List<URL> nativeResources(String name) throws IOException {
+        var resources = new LinkedHashSet<URL>();
+        for (NativeRoute route : nativeRoutes) {
+            if (route.resources().contains(name)) {
+                resources.addAll(Collections.list(route.loader().getResources(name)));
+            }
+        }
+        return List.copyOf(resources);
     }
     List<URL> globalResources(String name) throws IOException { return globals == null ? List.of() : globals.resources(name); }
     synchronized void removed(PluginRealm realm){realms.remove(realm.pluginId(),realm);}

@@ -27,10 +27,18 @@ public class ItemMetaState implements Damageable, Repairable {
     private static final GsonComponentSerializer COMPONENTS = GsonComponentSerializer.gson();
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
     private Map<String, Object> tag = new LinkedHashMap<>();
+    private Map<String, Object> extensions = new LinkedHashMap<>();
     private int version;
 
     public ItemMetaState() { }
-    protected ItemMetaState(ItemMetaState source) { tag = source.nativeMetadata(); version = source.version; }
+    protected ItemMetaState(ItemMetaState source) {
+        tag = source.nativeMetadata();
+        extensions = source.nativeExtensions();
+        version = source.version;
+    }
+    /** Loader-owned root data is kept separate from the vanilla item tag. */
+    public Map<String, Object> nativeExtensions() { return ItemNbtData.copy(extensions); }
+    public void nativeExtensions(Map<String, Object> values) { extensions = ItemNbtData.copy(values); }
     public Map<String, Object> nativeMetadata() { Map<String, Object> result = ItemNbtData.copy(tag); if (result.get("PublicBukkitValues") instanceof Map<?, ?> values && values.isEmpty()) result.remove("PublicBukkitValues"); return result; }
     public void nativeMetadata(Map<String, Object> metadata) {
         tag = ItemNbtData.copy(metadata);
@@ -188,10 +196,20 @@ public class ItemMetaState implements Damageable, Repairable {
             try { result.put("internal", Base64.getEncoder().encodeToString(ItemNbtData.encode(nativeMetadata()))); }
             catch (java.io.IOException failure) { throw new java.io.UncheckedIOException("Cannot serialize item metadata", failure); }
         }
+        if (!extensions.isEmpty()) {
+            try { result.put("native-extensions", Base64.getEncoder().encodeToString(ItemNbtData.encode(extensions))); }
+            catch (java.io.IOException failure) { throw new java.io.UncheckedIOException("Cannot serialize native item extensions", failure); }
+        }
         return result;
     }
-    @Override public boolean equals(Object value) { return value instanceof ItemMetaState other && getAsString().equals(other.getAsString()); }
-    @Override public int hashCode() { return getAsString().hashCode(); }
+    @Override public boolean equals(Object value) {
+        return value instanceof ItemMetaState other && getAsString().equals(other.getAsString())
+                && ItemNbtData.snbt(extensions).equals(ItemNbtData.snbt(other.extensions));
+    }
+    @Override public int hashCode() {
+        int result = getAsString().hashCode();
+        return extensions.isEmpty() ? result : 31 * result + ItemNbtData.snbt(extensions).hashCode();
+    }
     @Override public String toString() { return getClass().getSimpleName() + getAsString(); }
 
     private static final class CustomTags implements CustomItemTagContainer {

@@ -86,7 +86,7 @@ public final class NativeExtensionAudit {
         var audit = new NativeExtensionAudit();
         var parser = Path.of(ClassReader.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         if (Files.isRegularFile(parser)) audit.input(parser);
-        var aliases = LegacyMappings.class.getResource("/meldrite/mappings/1.20.1-fabric/legacy-names.bin.gz");
+        var aliases = LegacyMappings.class.getResource("/meldrite/mappings/1.20.1/legacy-names.bin.gz");
         if (aliases != null && aliases.getProtocol().equals("file")) audit.input(Path.of(aliases.toURI()));
         audit.bindMappings(Path.of(positional.get(2)));
         audit.indexJar(Path.of(positional.get(1))); audit.indexJar(Path.of(positional.get(6))); audit.indexJar(Path.of(positional.get(7)));

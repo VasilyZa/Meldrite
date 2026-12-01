@@ -7,6 +7,7 @@ data class MeldriteTarget(val id: String, private val entry: Map<String, Any>) {
     val profile: String get() = entry.getValue("profile") as String
     val javaFeature: Int get() = entry.getValue("javaFeature") as Int
     val versionDirectory: String get() = entry.getValue("versionDirectory") as String
+    val sharedNativeDirectory: String? get() = entry["sharedNativeDirectory"] as? String
     val bridgeProject: String get() = entry.getValue("bridgeProject") as String
     val bootstrapProject: String get() = entry.getValue("bootstrapProject") as String
     val distributionProject: String get() = entry.getValue("distributionProject") as String

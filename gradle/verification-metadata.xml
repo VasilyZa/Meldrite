@@ -3,6 +3,123 @@
    <configuration>
       <verify-metadata>true</verify-metadata>
       <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="net\.minecraft" name="minecraft-merged-[0-9a-f]{10}" version="1\.20\.1\-loom\.mappings\.1_20_1\.layered\+hash\.2198\-v2" file="minecraft-merged-[0-9a-f]{10}-1\.20\.1\-loom\.mappings\.1_20_1\.layered\+hash\.2198\-v2[.](jar|pom)" regex="true" reason="Local Loom output from verified Minecraft inputs" />
+         <trust group="net\.minecraft" name="minecraft-server-[0-9a-f]{10}" version="1\.21\.1\-loom\.mappings\.1_21_1\.layered\+hash\.2198\-v2" file="minecraft-server-[0-9a-f]{10}-1\.21\.1\-loom\.mappings\.1_21_1\.layered\+hash\.2198\-v2[.](jar|pom)" regex="true" reason="Local Loom output from verified Minecraft inputs" />
+         <trust group="remapped\.me\.lucko" name="fabric\-permissions\-api-[0-9a-f]{8}" version="0\.3\.1" file="fabric\-permissions\-api-[0-9a-f]{8}-0\.3\.1([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-api-[0-9a-f]{8}" version="0\.92\.12\+1\.20\.1" file="fabric\-api-[0-9a-f]{8}-0\.92\.12\+1\.20\.1([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-api-[0-9a-f]{8}" version="0\.92\.2\+1\.20\.1" file="fabric\-api-[0-9a-f]{8}-0\.92\.2\+1\.20\.1([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-api\-base-[0-9a-f]{8}" version="0\.4\.31\+1802ada577" file="fabric\-api\-base-[0-9a-f]{8}-0\.4\.31\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-api\-base-[0-9a-f]{8}" version="0\.4\.32\+1802ada577" file="fabric\-api\-base-[0-9a-f]{8}-0\.4\.32\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-api\-base-[0-9a-f]{8}" version="0\.4\.42\+6573ed8c6a" file="fabric\-api\-base-[0-9a-f]{8}-0\.4\.42\+6573ed8c6a([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-api\-lookup\-api\-v1-[0-9a-f]{8}" version="1\.6\.36\+1802ada577" file="fabric\-api\-lookup\-api\-v1-[0-9a-f]{8}-1\.6\.36\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-api\-lookup\-api\-v1-[0-9a-f]{8}" version="1\.6\.37\+1802ada577" file="fabric\-api\-lookup\-api\-v1-[0-9a-f]{8}-1\.6\.37\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-biome\-api\-v1-[0-9a-f]{8}" version="13\.0\.13\+1802ada577" file="fabric\-biome\-api\-v1-[0-9a-f]{8}-13\.0\.13\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-biome\-api\-v1-[0-9a-f]{8}" version="13\.0\.15\+93aa238b77" file="fabric\-biome\-api\-v1-[0-9a-f]{8}-13\.0\.15\+93aa238b77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-block\-api\-v1-[0-9a-f]{8}" version="1\.0\.11\+1802ada577" file="fabric\-block\-api\-v1-[0-9a-f]{8}-1\.0\.11\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-block\-api\-v1-[0-9a-f]{8}" version="1\.0\.12\+1802ada577" file="fabric\-block\-api\-v1-[0-9a-f]{8}-1\.0\.12\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-block\-view\-api\-v2-[0-9a-f]{8}" version="1\.0\.1\+1802ada577" file="fabric\-block\-view\-api\-v2-[0-9a-f]{8}-1\.0\.1\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-block\-view\-api\-v2-[0-9a-f]{8}" version="1\.0\.3\+924f046a77" file="fabric\-block\-view\-api\-v2-[0-9a-f]{8}-1\.0\.3\+924f046a77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-blockrenderlayer\-v1-[0-9a-f]{8}" version="1\.1\.41\+1802ada577" file="fabric\-blockrenderlayer\-v1-[0-9a-f]{8}-1\.1\.41\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-blockrenderlayer\-v1-[0-9a-f]{8}" version="1\.1\.42\+1802ada577" file="fabric\-blockrenderlayer\-v1-[0-9a-f]{8}-1\.1\.42\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-client\-tags\-api\-v1-[0-9a-f]{8}" version="1\.1\.2\+1802ada577" file="fabric\-client\-tags\-api\-v1-[0-9a-f]{8}-1\.1\.2\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-client\-tags\-api\-v1-[0-9a-f]{8}" version="1\.2\.0\+238242b777" file="fabric\-client\-tags\-api\-v1-[0-9a-f]{8}-1\.2\.0\+238242b777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-command\-api\-v1-[0-9a-f]{8}" version="1\.2\.34\+f71b366f77" file="fabric\-command\-api\-v1-[0-9a-f]{8}-1\.2\.34\+f71b366f77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-command\-api\-v1-[0-9a-f]{8}" version="1\.2\.35\+f71b366f77" file="fabric\-command\-api\-v1-[0-9a-f]{8}-1\.2\.35\+f71b366f77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-command\-api\-v2-[0-9a-f]{8}" version="2\.2\.13\+1802ada577" file="fabric\-command\-api\-v2-[0-9a-f]{8}-2\.2\.13\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-command\-api\-v2-[0-9a-f]{8}" version="2\.2\.14\+1802ada577" file="fabric\-command\-api\-v2-[0-9a-f]{8}-2\.2\.14\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-commands\-v0-[0-9a-f]{8}" version="0\.2\.51\+df3654b377" file="fabric\-commands\-v0-[0-9a-f]{8}-0\.2\.51\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-commands\-v0-[0-9a-f]{8}" version="0\.2\.52\+df3654b377" file="fabric\-commands\-v0-[0-9a-f]{8}-0\.2\.52\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-containers\-v0-[0-9a-f]{8}" version="0\.1\.64\+df3654b377" file="fabric\-containers\-v0-[0-9a-f]{8}-0\.1\.64\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-containers\-v0-[0-9a-f]{8}" version="0\.1\.68\+df3654b377" file="fabric\-containers\-v0-[0-9a-f]{8}-0\.1\.68\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-content\-registries\-v0-[0-9a-f]{8}" version="4\.0\.11\+1802ada577" file="fabric\-content\-registries\-v0-[0-9a-f]{8}-4\.0\.11\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-content\-registries\-v0-[0-9a-f]{8}" version="4\.0\.13\+1802ada577" file="fabric\-content\-registries\-v0-[0-9a-f]{8}-4\.0\.13\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-convention\-tags\-v1-[0-9a-f]{8}" version="1\.5\.5\+1802ada577" file="fabric\-convention\-tags\-v1-[0-9a-f]{8}-1\.5\.5\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-convention\-tags\-v1-[0-9a-f]{8}" version="1\.5\.6\+1802ada577" file="fabric\-convention\-tags\-v1-[0-9a-f]{8}-1\.5\.6\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-crash\-report\-info\-v1-[0-9a-f]{8}" version="0\.2\.19\+1802ada577" file="fabric\-crash\-report\-info\-v1-[0-9a-f]{8}-0\.2\.19\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-crash\-report\-info\-v1-[0-9a-f]{8}" version="0\.2\.20\+1802ada577" file="fabric\-crash\-report\-info\-v1-[0-9a-f]{8}-0\.2\.20\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-data\-attachment\-api\-v1-[0-9a-f]{8}" version="1\.0\.0\+de0fd6d177" file="fabric\-data\-attachment\-api\-v1-[0-9a-f]{8}-1\.0\.0\+de0fd6d177([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-data\-attachment\-api\-v1-[0-9a-f]{8}" version="1\.0\.2\+de0fd6d177" file="fabric\-data\-attachment\-api\-v1-[0-9a-f]{8}-1\.0\.2\+de0fd6d177([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-data\-generation\-api\-v1-[0-9a-f]{8}" version="12\.3\.4\+1802ada577" file="fabric\-data\-generation\-api\-v1-[0-9a-f]{8}-12\.3\.4\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-data\-generation\-api\-v1-[0-9a-f]{8}" version="12\.4\.0\+238242b777" file="fabric\-data\-generation\-api\-v1-[0-9a-f]{8}-12\.4\.0\+238242b777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-dimensions\-v1-[0-9a-f]{8}" version="2\.1\.54\+1802ada577" file="fabric\-dimensions\-v1-[0-9a-f]{8}-2\.1\.54\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-dimensions\-v1-[0-9a-f]{8}" version="2\.1\.55\+1802ada577" file="fabric\-dimensions\-v1-[0-9a-f]{8}-2\.1\.55\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-entity\-events\-v1-[0-9a-f]{8}" version="1\.6\.0\+1c78457f77" file="fabric\-entity\-events\-v1-[0-9a-f]{8}-1\.6\.0\+1c78457f77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-entity\-events\-v1-[0-9a-f]{8}" version="1\.6\.1\+1c78457f77" file="fabric\-entity\-events\-v1-[0-9a-f]{8}-1\.6\.1\+1c78457f77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-events\-interaction\-v0-[0-9a-f]{8}" version="0\.6\.2\+1802ada577" file="fabric\-events\-interaction\-v0-[0-9a-f]{8}-0\.6\.2\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-events\-interaction\-v0-[0-9a-f]{8}" version="0\.6\.6\+13a40c6677" file="fabric\-events\-interaction\-v0-[0-9a-f]{8}-0\.6\.6\+13a40c6677([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-events\-lifecycle\-v0-[0-9a-f]{8}" version="0\.2\.63\+df3654b377" file="fabric\-events\-lifecycle\-v0-[0-9a-f]{8}-0\.2\.63\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-events\-lifecycle\-v0-[0-9a-f]{8}" version="0\.2\.64\+df3654b377" file="fabric\-events\-lifecycle\-v0-[0-9a-f]{8}-0\.2\.64\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-game\-rule\-api\-v1-[0-9a-f]{8}" version="1\.0\.40\+1802ada577" file="fabric\-game\-rule\-api\-v1-[0-9a-f]{8}-1\.0\.40\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-game\-rule\-api\-v1-[0-9a-f]{8}" version="1\.0\.41\+1802ada577" file="fabric\-game\-rule\-api\-v1-[0-9a-f]{8}-1\.0\.41\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-gametest\-api\-v1-[0-9a-f]{8}" version="1\.2\.13\+1802ada577" file="fabric\-gametest\-api\-v1-[0-9a-f]{8}-1\.2\.13\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-gametest\-api\-v1-[0-9a-f]{8}" version="1\.2\.15\+1802ada577" file="fabric\-gametest\-api\-v1-[0-9a-f]{8}-1\.2\.15\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-item\-api\-v1-[0-9a-f]{8}" version="2\.1\.28\+1802ada577" file="fabric\-item\-api\-v1-[0-9a-f]{8}-2\.1\.28\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-item\-api\-v1-[0-9a-f]{8}" version="2\.1\.29\+1802ada577" file="fabric\-item\-api\-v1-[0-9a-f]{8}-2\.1\.29\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-item\-group\-api\-v1-[0-9a-f]{8}" version="4\.0\.12\+1802ada577" file="fabric\-item\-group\-api\-v1-[0-9a-f]{8}-4\.0\.12\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-item\-group\-api\-v1-[0-9a-f]{8}" version="4\.0\.14\+1802ada577" file="fabric\-item\-group\-api\-v1-[0-9a-f]{8}-4\.0\.14\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-key\-binding\-api\-v1-[0-9a-f]{8}" version="1\.0\.37\+1802ada577" file="fabric\-key\-binding\-api\-v1-[0-9a-f]{8}-1\.0\.37\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-key\-binding\-api\-v1-[0-9a-f]{8}" version="1\.0\.38\+1802ada577" file="fabric\-key\-binding\-api\-v1-[0-9a-f]{8}-1\.0\.38\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-keybindings\-v0-[0-9a-f]{8}" version="0\.2\.35\+df3654b377" file="fabric\-keybindings\-v0-[0-9a-f]{8}-0\.2\.35\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-keybindings\-v0-[0-9a-f]{8}" version="0\.2\.36\+df3654b377" file="fabric\-keybindings\-v0-[0-9a-f]{8}-0\.2\.36\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-lifecycle\-events\-v1-[0-9a-f]{8}" version="2\.2\.22\+1802ada577" file="fabric\-lifecycle\-events\-v1-[0-9a-f]{8}-2\.2\.22\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-lifecycle\-events\-v1-[0-9a-f]{8}" version="2\.2\.23\+1802ada577" file="fabric\-lifecycle\-events\-v1-[0-9a-f]{8}-2\.2\.23\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-lifecycle\-events\-v1-[0-9a-f]{8}" version="2\.3\.12\+6c1df3606a" file="fabric\-lifecycle\-events\-v1-[0-9a-f]{8}-2\.3\.12\+6c1df3606a([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-loot\-api\-v2-[0-9a-f]{8}" version="1\.2\.1\+1802ada577" file="fabric\-loot\-api\-v2-[0-9a-f]{8}-1\.2\.1\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-loot\-api\-v2-[0-9a-f]{8}" version="1\.2\.3\+1802ada577" file="fabric\-loot\-api\-v2-[0-9a-f]{8}-1\.2\.3\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-loot\-tables\-v1-[0-9a-f]{8}" version="1\.1\.45\+9e7660c677" file="fabric\-loot\-tables\-v1-[0-9a-f]{8}-1\.1\.45\+9e7660c677([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-loot\-tables\-v1-[0-9a-f]{8}" version="1\.1\.47\+9e7660c677" file="fabric\-loot\-tables\-v1-[0-9a-f]{8}-1\.1\.47\+9e7660c677([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-message\-api\-v1-[0-9a-f]{8}" version="5\.1\.10\+1802ada577" file="fabric\-message\-api\-v1-[0-9a-f]{8}-5\.1\.10\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-message\-api\-v1-[0-9a-f]{8}" version="5\.1\.9\+1802ada577" file="fabric\-message\-api\-v1-[0-9a-f]{8}-5\.1\.9\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-mining\-level\-api\-v1-[0-9a-f]{8}" version="2\.1\.50\+1802ada577" file="fabric\-mining\-level\-api\-v1-[0-9a-f]{8}-2\.1\.50\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-mining\-level\-api\-v1-[0-9a-f]{8}" version="2\.1\.52\+1802ada577" file="fabric\-mining\-level\-api\-v1-[0-9a-f]{8}-2\.1\.52\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-model\-loading\-api\-v1-[0-9a-f]{8}" version="1\.0\.3\+1802ada577" file="fabric\-model\-loading\-api\-v1-[0-9a-f]{8}-1\.0\.3\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-model\-loading\-api\-v1-[0-9a-f]{8}" version="1\.0\.4\+1802ada577" file="fabric\-model\-loading\-api\-v1-[0-9a-f]{8}-1\.0\.4\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-models\-v0-[0-9a-f]{8}" version="0\.4\.2\+9386d8a777" file="fabric\-models\-v0-[0-9a-f]{8}-0\.4\.2\+9386d8a777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-models\-v0-[0-9a-f]{8}" version="0\.4\.3\+9386d8a777" file="fabric\-models\-v0-[0-9a-f]{8}-0\.4\.3\+9386d8a777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-networking\-api\-v1-[0-9a-f]{8}" version="1\.3\.11\+1802ada577" file="fabric\-networking\-api\-v1-[0-9a-f]{8}-1\.3\.11\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-networking\-api\-v1-[0-9a-f]{8}" version="1\.3\.15\+0caff8d077" file="fabric\-networking\-api\-v1-[0-9a-f]{8}-1\.3\.15\+0caff8d077([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-networking\-v0-[0-9a-f]{8}" version="0\.3\.51\+df3654b377" file="fabric\-networking\-v0-[0-9a-f]{8}-0\.3\.51\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-networking\-v0-[0-9a-f]{8}" version="0\.3\.55\+df3654b377" file="fabric\-networking\-v0-[0-9a-f]{8}-0\.3\.55\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-object\-builder\-api\-v1-[0-9a-f]{8}" version="11\.1\.3\+1802ada577" file="fabric\-object\-builder\-api\-v1-[0-9a-f]{8}-11\.1\.3\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-object\-builder\-api\-v1-[0-9a-f]{8}" version="11\.1\.5\+e35120df77" file="fabric\-object\-builder\-api\-v1-[0-9a-f]{8}-11\.1\.5\+e35120df77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-particles\-v1-[0-9a-f]{8}" version="1\.1\.2\+1802ada577" file="fabric\-particles\-v1-[0-9a-f]{8}-1\.1\.2\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-particles\-v1-[0-9a-f]{8}" version="1\.1\.3\+1802ada577" file="fabric\-particles\-v1-[0-9a-f]{8}-1\.1\.3\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-recipe\-api\-v1-[0-9a-f]{8}" version="1\.0\.21\+1802ada577" file="fabric\-recipe\-api\-v1-[0-9a-f]{8}-1\.0\.21\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-recipe\-api\-v1-[0-9a-f]{8}" version="1\.0\.25\+1802ada577" file="fabric\-recipe\-api\-v1-[0-9a-f]{8}-1\.0\.25\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-registry\-sync\-v0-[0-9a-f]{8}" version="2\.3\.3\+1802ada577" file="fabric\-registry\-sync\-v0-[0-9a-f]{8}-2\.3\.3\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-registry\-sync\-v0-[0-9a-f]{8}" version="2\.4\.1\+4c0a70e677" file="fabric\-registry\-sync\-v0-[0-9a-f]{8}-2\.4\.1\+4c0a70e677([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-renderer\-api\-v1-[0-9a-f]{8}" version="3\.2\.1\+1802ada577" file="fabric\-renderer\-api\-v1-[0-9a-f]{8}-3\.2\.1\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-renderer\-api\-v1-[0-9a-f]{8}" version="3\.2\.2\+1802ada577" file="fabric\-renderer\-api\-v1-[0-9a-f]{8}-3\.2\.2\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-renderer\-indigo-[0-9a-f]{8}" version="1\.5\.2\+85287f9f77" file="fabric\-renderer\-indigo-[0-9a-f]{8}-1\.5\.2\+85287f9f77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-renderer\-indigo-[0-9a-f]{8}" version="1\.5\.3\+85287f9f77" file="fabric\-renderer\-indigo-[0-9a-f]{8}-1\.5\.3\+85287f9f77([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-renderer\-registries\-v1-[0-9a-f]{8}" version="3\.2\.46\+df3654b377" file="fabric\-renderer\-registries\-v1-[0-9a-f]{8}-3\.2\.46\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-renderer\-registries\-v1-[0-9a-f]{8}" version="3\.2\.48\+df3654b377" file="fabric\-renderer\-registries\-v1-[0-9a-f]{8}-3\.2\.48\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-data\-attachment\-v1-[0-9a-f]{8}" version="0\.3\.37\+92a0d36777" file="fabric\-rendering\-data\-attachment\-v1-[0-9a-f]{8}-0\.3\.37\+92a0d36777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-data\-attachment\-v1-[0-9a-f]{8}" version="0\.3\.39\+92a0d36777" file="fabric\-rendering\-data\-attachment\-v1-[0-9a-f]{8}-0\.3\.39\+92a0d36777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-fluids\-v1-[0-9a-f]{8}" version="3\.0\.28\+1802ada577" file="fabric\-rendering\-fluids\-v1-[0-9a-f]{8}-3\.0\.28\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-fluids\-v1-[0-9a-f]{8}" version="3\.0\.29\+1802ada577" file="fabric\-rendering\-fluids\-v1-[0-9a-f]{8}-3\.0\.29\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-v0-[0-9a-f]{8}" version="1\.1\.49\+df3654b377" file="fabric\-rendering\-v0-[0-9a-f]{8}-1\.1\.49\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-v0-[0-9a-f]{8}" version="1\.1\.51\+df3654b377" file="fabric\-rendering\-v0-[0-9a-f]{8}-1\.1\.51\+df3654b377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-v1-[0-9a-f]{8}" version="3\.0\.10\+54550fb677" file="fabric\-rendering\-v1-[0-9a-f]{8}-3\.0\.10\+54550fb677([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-rendering\-v1-[0-9a-f]{8}" version="3\.0\.8\+1802ada577" file="fabric\-rendering\-v1-[0-9a-f]{8}-3\.0\.8\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-resource\-conditions\-api\-v1-[0-9a-f]{8}" version="2\.3\.8\+1802ada577" file="fabric\-resource\-conditions\-api\-v1-[0-9a-f]{8}-2\.3\.8\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-resource\-conditions\-api\-v1-[0-9a-f]{8}" version="2\.3\.9\+1802ada577" file="fabric\-resource\-conditions\-api\-v1-[0-9a-f]{8}-2\.3\.9\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-resource\-loader\-v0-[0-9a-f]{8}" version="0\.11\.10\+1802ada577" file="fabric\-resource\-loader\-v0-[0-9a-f]{8}-0\.11\.10\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-resource\-loader\-v0-[0-9a-f]{8}" version="0\.11\.12\+fb82e9d777" file="fabric\-resource\-loader\-v0-[0-9a-f]{8}-0\.11\.12\+fb82e9d777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-screen\-api\-v1-[0-9a-f]{8}" version="2\.0\.8\+1802ada577" file="fabric\-screen\-api\-v1-[0-9a-f]{8}-2\.0\.8\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-screen\-api\-v1-[0-9a-f]{8}" version="2\.0\.9\+1802ada577" file="fabric\-screen\-api\-v1-[0-9a-f]{8}-2\.0\.9\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-screen\-handler\-api\-v1-[0-9a-f]{8}" version="1\.3\.30\+1802ada577" file="fabric\-screen\-handler\-api\-v1-[0-9a-f]{8}-1\.3\.30\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-screen\-handler\-api\-v1-[0-9a-f]{8}" version="1\.3\.34\+1802ada577" file="fabric\-screen\-handler\-api\-v1-[0-9a-f]{8}-1\.3\.34\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-sound\-api\-v1-[0-9a-f]{8}" version="1\.0\.13\+1802ada577" file="fabric\-sound\-api\-v1-[0-9a-f]{8}-1\.0\.13\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-sound\-api\-v1-[0-9a-f]{8}" version="1\.0\.14\+1802ada577" file="fabric\-sound\-api\-v1-[0-9a-f]{8}-1\.0\.14\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-tag\-api\-v1-[0-9a-f]{8}" version="1\.3\.0\+238242b777" file="fabric\-tag\-api\-v1-[0-9a-f]{8}-1\.3\.0\+238242b777([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-transfer\-api\-v1-[0-9a-f]{8}" version="3\.3\.5\+8dd72ea377" file="fabric\-transfer\-api\-v1-[0-9a-f]{8}-3\.3\.5\+8dd72ea377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-transfer\-api\-v1-[0-9a-f]{8}" version="3\.3\.6\+8dd72ea377" file="fabric\-transfer\-api\-v1-[0-9a-f]{8}-3\.3\.6\+8dd72ea377([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-transitive\-access\-wideners\-v1-[0-9a-f]{8}" version="4\.3\.1\+1802ada577" file="fabric\-transitive\-access\-wideners\-v1-[0-9a-f]{8}-4\.3\.1\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="remapped\.net\.fabricmc\.fabric\-api" name="fabric\-transitive\-access\-wideners\-v1-[0-9a-f]{8}" version="4\.3\.2\+1802ada577" file="fabric\-transitive\-access\-wideners\-v1-[0-9a-f]{8}-4\.3\.2\+1802ada577([.](jar|pom)|-sources[.]jar)" regex="true" reason="Local Loom remapping of separately verified Mod inputs" />
+         <trust group="loom" name="mappings" version="layered+hash.2198" file="mappings-layered+hash.2198.jar" reason="Local Loom official mapping archive from verified Minecraft mapping inputs" />
+      </trusted-artifacts>
    </configuration>
    <components>
       <component group="ca.weblite" name="java-objc-bridge" version="1.1">
@@ -11,6 +128,22 @@
          </artifact>
          <artifact name="java-objc-bridge-1.1.pom">
             <sha256 value="88cdde69b8948da316e137acd843bfdb955c3685c87b5a7eca0da67338af896a" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="com.electronwill.night-config" name="core" version="3.6.4">
+         <artifact name="core-3.6.4.jar">
+            <sha256 value="1bc71c67b54ba9c8e5030b3ddaef7dee16ae43fee6850368f76b0cffef819700" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="core-3.6.4.pom">
+            <sha256 value="f7366f3355a40ec2961483ef786ea07c6dedfd57dccf51eda6b79247a491354b" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="com.electronwill.night-config" name="toml" version="3.6.4">
+         <artifact name="toml-3.6.4.jar">
+            <sha256 value="3cb3d0ef3352e204cda68215fbe41afdc7f56425ef4fd8e84006964a656117d4" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="toml-3.6.4.pom">
+            <sha256 value="44a285d185d6dacce96c5cd67f88cce7a3946e447d6133fec22cc31f0c5fff42" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="com.fasterxml" name="oss-parent" version="56">
@@ -179,6 +312,14 @@
             <sha256 value="0261ca01f2d2e9ac2ae2ece75d42c56323b385fb294b6bc943f62ef4e92ddf08" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="com.google.errorprone" name="error_prone_annotations" version="2.18.0">
+         <artifact name="error_prone_annotations-2.18.0.jar">
+            <sha256 value="9e6814cb71816988a4fd1b07a993a8f21bb7058d522c162b1de849e19bea54ae" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="error_prone_annotations-2.18.0.pom">
+            <sha256 value="920135797dcca5917b5a5c017642a58d340a4cd1bcd12f56f892a5663bd7bddc" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="com.google.errorprone" name="error_prone_annotations" version="2.23.0">
          <artifact name="error_prone_annotations-2.23.0.jar">
             <sha256 value="ec6f39f068b6ff9ac323c68e28b9299f8c0a80ca512dccb1d4a70f40ac3ec054" origin="Generated by Gradle"/>
@@ -206,6 +347,11 @@
       <component group="com.google.errorprone" name="error_prone_parent" version="2.11.0">
          <artifact name="error_prone_parent-2.11.0.pom">
             <sha256 value="8283f0cb44c624a79d330b6fd80b8b8a715a68b3685c9a951c3de837d4540551" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="com.google.errorprone" name="error_prone_parent" version="2.18.0">
+         <artifact name="error_prone_parent-2.18.0.pom">
+            <sha256 value="47f22e99c7bf466391def16f8377985e5d3ba6f5bbcf65853644805513e15fad" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="com.google.errorprone" name="error_prone_parent" version="2.23.0">
@@ -318,6 +464,22 @@
             <sha256 value="6dea8e31017faaa38c1eb51b53bcb4016af418be264193cae1ac54c414bc5166" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="com.ibm.icu" name="icu4j" version="73.2">
+         <artifact name="icu4j-73.2.jar">
+            <sha256 value="29280822f4b0796acef1f79b90b1d0c1edd86c10e876a848e04b8a6298a16bf9" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="icu4j-73.2.pom">
+            <sha256 value="57cda0e48b8765c5e5e69aea8adf0ab08e6d886837199b6d9f4a7ef62a6b99ba" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="com.machinezoo.noexception" name="noexception" version="1.7.1">
+         <artifact name="noexception-1.7.1.jar">
+            <sha256 value="3d70aaea3904918587a21bdf99ab6ade9ab1dd0eaf6119344ba513f60f575816" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="noexception-1.7.1.pom">
+            <sha256 value="54929708377b26d83271a38e91f9c07d4a992e0c83c1b567f1a2d2599795029d" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="com.mojang" name="authlib" version="4.0.43">
          <artifact name="authlib-4.0.43.jar">
             <sha256 value="697043d19e0b84b04f011dbec1bec3d80c04d8c468e7e4c6b221c0183bc1c0ef" origin="Generated by Gradle"/>
@@ -365,6 +527,9 @@
          <artifact name="datafixerupper-6.0.8.jar">
             <sha256 value="6e38e9fc5404be7e45189aa14ca6058bc85df20d6760a212b6d48e666abf0fef" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="datafixerupper-6.0.8.module">
+            <sha256 value="7632ce1c621df15695c9768c41bc1930c8dbb4065d562977712d1fd303aebb09" origin="Generated by Gradle"/>
+         </artifact>
          <artifact name="datafixerupper-6.0.8.pom">
             <sha256 value="a7f666d4124ccd069c1b098c9202bba2ad473ee52e4133cb3d5e1ff636203066" origin="Generated by Gradle"/>
          </artifact>
@@ -380,6 +545,9 @@
       <component group="com.mojang" name="logging" version="1.1.1">
          <artifact name="logging-1.1.1.jar">
             <sha256 value="c1756eaf0685da94142bacc84309bb7ccddf65e004638c3299ab645710b5938c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="logging-1.1.1.module">
+            <sha256 value="d24d0f25ce70e7187c4d63dfe5ae36261e06420449c023137c97a4f2cbb2a440" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="logging-1.1.1.pom">
             <sha256 value="2d327888bb173152fa5fdaf7d0de780fa26aaad22a7d6144d21d0e705e526f16" origin="Generated by Gradle"/>
@@ -404,6 +572,9 @@
       <component group="com.mojang" name="text2speech" version="1.17.9">
          <artifact name="text2speech-1.17.9.jar">
             <sha256 value="c2a95b499e76fada7dd63e9b0ec797b678d411c2b0ee6f37f4dc674662bfb0af" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="text2speech-1.17.9.module">
+            <sha256 value="da8a76db15384b53736e3e86e0f3edfa0615e30e16a7c6816db9709f6f034373" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="text2speech-1.17.9.pom">
             <sha256 value="a12957cb693528b83247898ff3bec9ff293886a47287a8d94b0d9fae3a3a3703" origin="Generated by Gradle"/>
@@ -468,6 +639,14 @@
             <sha256 value="c86ee198a35a3715487860f419cbf642e7e4d9e8714777947dbe6a4e3a20ab58" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="commons-codec" name="commons-codec" version="1.16.0">
+         <artifact name="commons-codec-1.16.0.jar">
+            <sha256 value="56595fb20b0b85bc91d0d503dad50bb7f1b9afc0eed5dffa6cbb25929000484d" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="commons-codec-1.16.0.pom">
+            <sha256 value="6cb5957819df393956fd311a3a0c3f5eec1ebc49ba5b2d09f3f44e6167fa3e74" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="commons-io" name="commons-io" version="2.11.0">
          <artifact name="commons-io-2.11.0.jar">
             <sha256 value="961b2f6d87dbacc5d54abf45ab7a6e2495f89b75598962d8c723cea9bc210908" origin="Generated by Gradle"/>
@@ -492,9 +671,49 @@
             <sha256 value="c91ab5aa570d86f6fd07cc158ec6bc2c50080402972ee9179fe24100739fbb20" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="cpw.mods" name="bootstraplauncher" version="1.1.2">
+         <artifact name="bootstraplauncher-1.1.2.jar">
+            <sha256 value="853b61fd165caf4103b5b969afbc5b2b037abc310ed644518cd967b50d5189a4" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="bootstraplauncher-1.1.2.module">
+            <sha256 value="89319d6e220c51217433318b2c28422abbc7a5c6611fef47d24da412fd034882" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="cpw.mods" name="modlauncher" version="10.0.9">
+         <artifact name="modlauncher-10.0.9.jar">
+            <sha256 value="a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="modlauncher-10.0.9.module">
+            <sha256 value="2591e5ceef7cbb597c2c56ab8c2b7f764646b60234ceb1148762fb110e79fbc6" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="cpw.mods" name="securejarhandler" version="2.1.10">
+         <artifact name="securejarhandler-2.1.10.jar">
+            <sha256 value="7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="securejarhandler-2.1.10.module">
+            <sha256 value="d028cce0ac16be587c9154b2c4340ca62774feee220d962872153efb14bf91e9" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="io.fabric8" name="kubernetes-client-bom" version="5.12.4">
          <artifact name="kubernetes-client-bom-5.12.4.pom">
             <sha256 value="d232392a89c3efdc85ab299c5a94e8b9dd35bc02f340ce8446ff659aa15913a0" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="io.github.llamalad7" name="mixinextras-common" version="0.5.5">
+         <artifact name="mixinextras-common-0.5.5.jar">
+            <sha256 value="6aca5ce982d7924413c0a65fb8709735c09a59cc2354fc0430932549b5ca24ce" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="mixinextras-common-0.5.5.pom">
+            <sha256 value="f068cdbcaf10a3357ee91ae0886c8ad7fbc9345e72e20d02eff5c552e2ad6e37" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="io.github.llamalad7" name="mixinextras-forge" version="0.5.5">
+         <artifact name="mixinextras-forge-0.5.5.jar">
+            <sha256 value="42564e02756fbdf78e1f1fd2115fe2d01fb42497ba3be2a3c261da2058122533" origin="Maven Central io/github/llamalad7/mixinextras-forge/0.5.5"/>
+         </artifact>
+         <artifact name="mixinextras-forge-0.5.5.pom">
+            <sha256 value="9dca05f5a72a2af7aa310a29e76b1e783e0d636cd2d2f20e250b12c9dc582e75" origin="Maven Central io/github/llamalad7/mixinextras-forge/0.5.5"/>
          </artifact>
       </component>
       <component group="io.github.llamalad7" name="mixinextras-fabric" version="0.4.1">
@@ -725,6 +944,20 @@
             <sha256 value="15a55b7d537c9f9970aead28d2af97c059f65ff6102f76bbd29f1247dd8a6dfb" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="loom" name="mappings" version="layered+hash.2198">
+         <artifact name="mappings-layered+hash.2198.jar">
+            <sha256 value="46e2e1771badf03dce79a1e62802bab04052e0d15887b9ec78e13b2453d3c2ca" origin="Generated by Gradle">
+               <also-trust value="b7c4956ae063b8b504567ece6a6e8922fd13834a2f41b2ab744a09cbbd17f2ac"/>
+               <also-trust value="085e33ebd88e3a242c970572240c85c4aceeb8c141f9e2d6e1a42f87805b8eec"/>
+               <also-trust value="378191046307b3fdaa014b6a02be4f8119e3989ee725c1af9bd83d76c64f0ac5"/>
+               <also-trust value="7ff3fdb9e20b657c95679407533b0f066d8db066edce4e7c0bcc74c478ca7652"/>
+               <also-trust value="342ee5f368a80600147e798b61a5db4e623684a037f0e96a2a41c54e4ededcae"/>
+            </sha256>
+         </artifact>
+         <artifact name="mappings-layered+hash.2198.pom">
+            <sha256 value="b23b60cf890246e42926cb6e8e30e647b86aac8bafaa66124538297d73fa854e" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="me.lucko" name="fabric-permissions-api" version="0.3.1">
          <artifact name="fabric-permissions-api-0.3.1-sources.jar">
             <sha256 value="88718241af7182c9ceda267ac34e3fd7756e687f4e60046f1ab8b26df308f399" origin="Generated by Gradle"/>
@@ -806,6 +1039,14 @@
             <sha256 value="8370853dca591385d934a560aac0993f121286877893ada50553d3260b46a05d" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="net.fabricmc" name="fabric-mixin-compile-extensions" version="0.6.0">
+         <artifact name="fabric-mixin-compile-extensions-0.6.0.jar">
+            <sha256 value="23a8ffb25038ba5ddeee30182eb17144e89b9cc5a72c25a9486d0030f9aa4ca6" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="fabric-mixin-compile-extensions-0.6.0.module">
+            <sha256 value="86db2801aa4d6d7715064bae0f2bead2184e6880deeb95bfabe4e58bd8e3bcf5" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="net.fabricmc" name="intermediary" version="1.20.1">
          <artifact name="intermediary-1.20.1-v2.jar">
             <sha256 value="26b60a7dac40e19609cdf095f7124a79ea426d8a84344bc8883c7210f0294799" origin="Verified against Fabric Maven SHA-256"/>
@@ -828,6 +1069,14 @@
          </artifact>
          <artifact name="lorenz-tiny-4.0.2.module">
             <sha256 value="515c5ce9eddd85e8a2b4540238e4acfa98cbeb75111261e5b4c8686923863c09" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.fabricmc" name="mapping-io" version="0.2.1">
+         <artifact name="mapping-io-0.2.1.jar">
+            <sha256 value="0f10bf89b161369052ffacfe08ff4edbce91371a89c7967dccfd83b092a39a97" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="mapping-io-0.2.1.module">
+            <sha256 value="bb2d78541e61584ca989f4adb74dc47abd03d0c562aa3a9a72ec3007d32bb9ca" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="net.fabricmc" name="mapping-io" version="0.6.1">
@@ -2264,6 +2513,11 @@
             <sha256 value="27675ce7e6dc3d71b36eb26aae2be5d56329c904309def192484b6bd338eea46" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="net.java" name="jvnet-parent" version="3">
+         <artifact name="jvnet-parent-3.pom">
+            <sha256 value="30f5789efa39ddbf96095aada3fc1260c4561faf2f714686717cb2dc5049475a" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="net.java.dev.jna" name="jna" version="5.12.1">
          <artifact name="jna-5.12.1.jar">
             <sha256 value="91a814ac4f40d60dee91d842e1a8ad874c62197984403d0e3c30d39e55cf53b3" origin="Generated by Gradle"/>
@@ -2296,6 +2550,36 @@
             <sha256 value="6cba0e04f9eecb16486000793bb27e103b0f4d0485e0554e2b4c0aed13d2ed16" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="net.jodah" name="typetools" version="0.6.3">
+         <artifact name="typetools-0.6.3.jar">
+            <sha256 value="408300867804be05d1083cc0287dd3a21295a9e76090e288013ba5a4182dc96d" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="typetools-0.6.3.pom">
+            <sha256 value="b4106bdd827f868a7f1bfc7635eabafa41e476dca120b6f73248d7c899c11f75" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraft" name="client-extra" version="1.20.1-20230612.114412">
+         <artifact name="client-extra-1.20.1-20230612.114412.jar">
+            <sha256 value="074372bf910c698d660a0e9f8e6671d74a6034144762648c6b89a85ef89de27d" origin="Reproducible Mavenizer 0.5.21 output with shared Mojmap access rules"/>
+         </artifact>
+         <artifact name="client-extra-1.20.1-20230612.114412.pom">
+            <sha256 value="a8cb4360532ea62a4e3ec135003a9857002ce877d88cb9735ad62df19ac85d01" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraft" name="mappings_official" version="1.20.1-20230612.114412">
+         <artifact name="mappings_official-1.20.1-20230612.114412-map2obf.tsrg.gz">
+            <sha256 value="0d87342fc1b46725ee2dc4790c53990213862abceccee66758f47f046f94a5a6" origin="Reproducible Mavenizer 0.5.21 mappings with stored gzip blocks"/>
+         </artifact>
+         <artifact name="mappings_official-1.20.1-20230612.114412-map2srg.tsrg.gz">
+            <sha256 value="cf64d40347747c3589dbf47b8960039803954142044c17f0c59db99aba1cf006" origin="Reproducible Mavenizer 0.5.21 mappings with stored gzip blocks"/>
+         </artifact>
+         <artifact name="mappings_official-1.20.1-20230612.114412.pom">
+            <sha256 value="1e182e9b57702510abdc51926ec19230680d9031891bb50850ed7adfcd541fc1" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="mappings_official-1.20.1-20230612.114412.zip">
+            <sha256 value="bd2dccd4a35a17a6d7c079adce2872f5a967ff323cf15b9df3031a971c0d2723" origin="Reproducible Mavenizer 0.5.21 archive with stored entries"/>
+         </artifact>
+      </component>
       <component group="net.minecraft" name="minecraft-merged-0accc7e0c7" version="1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2">
          <artifact name="minecraft-merged-0accc7e0c7-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.jar">
             <sha256 value="ffe3647c0f004158e12101ffdb37891f558cc4fec85ba58f839f9b476d77f7c8" origin="Generated by Gradle"/>
@@ -2318,6 +2602,14 @@
          </artifact>
          <artifact name="minecraft-merged-426f391420-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.pom">
             <sha256 value="2787e819744035699a0e7f15a590cd823ab0cd842f7bfb24a6ac83078845dbe3" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraft" name="minecraft-merged-4466423fa4" version="1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2">
+         <artifact name="minecraft-merged-4466423fa4-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.jar">
+            <sha256 value="18e2f6ec5c9b235ae1a1ee3025809febff590916d081ca1e6e46b5417340d22e" origin="Local Loom output from project access widener"/>
+         </artifact>
+         <artifact name="minecraft-merged-4466423fa4-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.pom">
+            <sha256 value="7e56fcd2dfda9feda2c8d84a3204ad8cc3c0b82802dd4cb065a1c7b7daf39306" origin="Local Loom output from project access widener"/>
          </artifact>
       </component>
       <component group="net.minecraft" name="minecraft-merged-487d1d375f" version="1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2">
@@ -2368,14 +2660,6 @@
             <sha256 value="436622dafcba2932ee4f70bed4a2b2e08dbb890e831b528ad01e0fbeddbc3ef1" origin="Generated by Gradle"/>
          </artifact>
       </component>
-      <component group="net.minecraft" name="minecraft-merged-4466423fa4" version="1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2">
-         <artifact name="minecraft-merged-4466423fa4-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.jar">
-            <sha256 value="18e2f6ec5c9b235ae1a1ee3025809febff590916d081ca1e6e46b5417340d22e" origin="Local Loom output from project access widener"/>
-         </artifact>
-         <artifact name="minecraft-merged-4466423fa4-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.pom">
-            <sha256 value="7e56fcd2dfda9feda2c8d84a3204ad8cc3c0b82802dd4cb065a1c7b7daf39306" origin="Local Loom output from project access widener"/>
-         </artifact>
-      </component>
       <component group="net.minecraft" name="minecraft-merged-7aee8d0978" version="1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2">
          <artifact name="minecraft-merged-7aee8d0978-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.jar">
             <sha256 value="7c3af4e7360bf2caef7c8fa3b09ad846df36f71904f03edd106870a3042c4820" origin="Local Loom output from project access widener"/>
@@ -2424,6 +2708,14 @@
             <sha256 value="7d9e1bfb449aced08a757e6f8be6252e87c16f8c0f017e455366f226edce76e5" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="net.minecraft" name="minecraft-server-dd54c0cecb" version="1.21.1-loom.mappings.1_21_1.layered+hash.2198-v2">
+         <artifact name="minecraft-server-dd54c0cecb-1.21.1-loom.mappings.1_21_1.layered+hash.2198-v2.jar">
+            <sha256 value="a91c3996187c51d34e96cfe6266adf98481d443e51ea052c18896e7070c27590" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="minecraft-server-dd54c0cecb-1.21.1-loom.mappings.1_21_1.layered+hash.2198-v2.pom">
+            <sha256 value="3ca0a6aa234fe0cbeab8108f0ecdf782a0edf654fd1290d22bef100ba4d2bb93" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="net.minecraft" name="minecraft-server-dd54c0cecb" version="1.21.1-net.fabricmc.yarn.1_21_1.1.21.1+build.3-v2">
          <artifact name="minecraft-server-dd54c0cecb-1.21.1-net.fabricmc.yarn.1_21_1.1.21.1+build.3-v2.jar">
             <sha256 value="53c9fbecf1cc36de2e2e1b3e25d918b916f8b59e9972de189a519b33384464bb" origin="Generated by Gradle">
@@ -2434,12 +2726,260 @@
             <sha256 value="8c24e0eb46f02ae94829a391f34bf32a97924ce5691ec86fa667ef55388413e3" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="net.minecraftforge" name="JarJarFileSystems" version="0.3.19">
+         <artifact name="JarJarFileSystems-0.3.19.jar">
+            <sha256 value="beaa1875dd433f2dd152395c3e3c52ef2bb99f20b74860a07d70f7c4626e56d4" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="JarJarFileSystems-0.3.19.module">
+            <sha256 value="2859d124a695b9e07c6a958fbaa1782b3c86caa46d32d5ccb943edf2363360c8" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="JarJarMetadata" version="0.3.19">
+         <artifact name="JarJarMetadata-0.3.19.jar">
+            <sha256 value="6141c710b5b7b673bd544740a31339f0754d7a794cc46b952b7ef7897b7ce265" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="JarJarMetadata-0.3.19.module">
+            <sha256 value="948d258495b548ea47e80ed6e567c3cb6760590ae269df7260b94c2b548ea748" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="JarJarSelector" version="0.3.19">
+         <artifact name="JarJarSelector-0.3.19.jar">
+            <sha256 value="f7acfbafc9a715ee7d7ce2d539815b3ebccebc5064e0a7252c4a6a1c71d1e740" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="JarJarSelector-0.3.19.module">
+            <sha256 value="8ac33510a5521b1a62922f16b7162b0fa4aa9a10a05967efa8eff560ab43a9c1" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="accesstransformers" version="8.0.4">
+         <artifact name="accesstransformers-8.0.4.jar">
+            <sha256 value="3225e2a513f658df686fe8b2ae5b4808525851a2c238ce65e38847cc4ffc6441" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="accesstransformers-8.0.4.module">
+            <sha256 value="9dbf95f559de40cccd00ffef9e0119394e092a8bccb2c6c39ae4844bd9643f17" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="coremods" version="5.2.4">
+         <artifact name="coremods-5.2.4.jar">
+            <sha256 value="db32dc040af2eea1216a145a3f5fc6bc45d006740fe696da5a9a445006167c9f" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="coremods-5.2.4.module">
+            <sha256 value="7d1697c95e17e615243819c914444a473f2acf7103124bb5d68c3990beba8b55" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="eventbus" version="6.2.33">
+         <artifact name="eventbus-6.2.33.jar">
+            <sha256 value="c9c9aab0979e08a0489fc497ba433276648d5192608e53535bad881dfe14d712" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="eventbus-6.2.33.module">
+            <sha256 value="5aa153d918fc8537234c79b66cd7d5bcd598c1552f28ee282b4c294860a6a7fe" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="fmlcore" version="1.20.1-47.4.29">
+         <artifact name="fmlcore-1.20.1-47.4.29.jar">
+            <sha256 value="1709d110108fc4ba4f734907ddb2f8c88530a1304f11481cea1f1624c8e47a4c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="fmlcore-1.20.1-47.4.29.module">
+            <sha256 value="cdf83d68bb47d02f834a2088562f2e5fa4ec3979ced11573e586bd4ccd2ce1c5" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="fmlearlydisplay" version="1.20.1-47.4.29">
+         <artifact name="fmlearlydisplay-1.20.1-47.4.29.jar">
+            <sha256 value="c68f56eaa8e98ad68fc90b50080153fad4c958550286be28b4960eada3686125" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="fmlearlydisplay-1.20.1-47.4.29.module">
+            <sha256 value="7ce19995582470d541d11a02a6515987b7c6d82cd0f1bc0a3f1cec5a8bc807e5" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="fmlloader" version="1.20.1-47.4.29">
+         <artifact name="fmlloader-1.20.1-47.4.29.jar">
+            <sha256 value="911f45338087e38eaaff8745b935e206ec6c4d772413d427cc85fd6b93b531b0" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="fmlloader-1.20.1-47.4.29.module">
+            <sha256 value="ba0c860970ce33fcbc7d4fac21ade9bf927406a1f0e6ab7b329f4c06c0caa5ca" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="forge" version="1.20.1-47.4.29">
+         <artifact name="forge-1.20.1-47.4.29-installer.jar">
+            <sha256 value="a60f4e219abc6ae5ab5c9c0458741fbb8aba15deaf444810ff61bf3e94e907f4" origin="Locked official Forge 47.4.29 installer"/>
+         </artifact>
+         <artifact name="forge-1.20.1-47.4.29-metadata.zip">
+            <sha256 value="f8bbf45d516e85ad69c35209e1291283b5343f72f79d1b165e304077312a7b8c" origin="Reproducible Mavenizer 0.5.21 archive with stored entries"/>
+         </artifact>
+         <artifact name="forge-1.20.1-47.4.29-sources.jar">
+            <sha256 value="3a5918ff5273a5a62063e2a417b1b6f242a51883b6d2f360e9f837bc3d404094" origin="Reproducible Mavenizer 0.5.21 archive with stored entries"/>
+         </artifact>
+         <artifact name="forge-1.20.1-47.4.29.jar">
+            <sha256 value="d955b4abf3e0865918800f56efa331abb62d0e658e92c6cf42a29b9920e3e304" origin="Reproducible Mavenizer 0.5.21 output with shared Mojmap access rules"/>
+         </artifact>
+         <artifact name="forge-1.20.1-47.4.29.module">
+            <sha256 value="217cc08201628611ca429131a5e286bb1dc6b688bb9f662c2ab2273ac5cdb9c4" origin="Reproducible Mavenizer 0.5.21 output with shared Mojmap access rules"/>
+         </artifact>
+         <artifact name="forge-1.20.1-47.4.29.pom">
+            <sha256 value="b3d38af4debc77ba47adcfe680a0267b62cb3a0e75310a6a7cddc181b5499847" origin="Verified against official Forge Maven repository"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="forgegradle" version="7.0.41">
+         <artifact name="forgegradle-7.0.41.jar">
+            <sha256 value="fbb9fc9a08e4db9952654647198abd0f81ee561d47374bc0cbe3c3accb2c3510" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="forgegradle-7.0.41.module">
+            <sha256 value="815ae8a2646bc08dfe5692c098cbc277fd608fd09d11cd79ebd0b4c85aa5345d" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="forgespi" version="7.0.1">
+         <artifact name="forgespi-7.0.1.jar">
+            <sha256 value="2298eaba25d066afd9b329de7f75e7bf78ef47f3045e6ecb0e40428d875e4b84" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="forgespi-7.0.1.module">
+            <sha256 value="15f4998f052da8369df6ccd0b25f3f34b180380d50cdc1b12ec618f31cfeed12" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="javafmllanguage" version="1.20.1-47.4.29">
+         <artifact name="javafmllanguage-1.20.1-47.4.29.jar">
+            <sha256 value="fbcfdd727c2f6cc4d6080819c83fad3f4fcdbfeae5aa371b85fa4c4ef82f5f9c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="javafmllanguage-1.20.1-47.4.29.module">
+            <sha256 value="26fe1de89574d93ee890f74dfdaeef7eba30c87798695bb1c6b43e0cdf3e2c18" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="lowcodelanguage" version="1.20.1-47.4.29">
+         <artifact name="lowcodelanguage-1.20.1-47.4.29.jar">
+            <sha256 value="e88ee3da2a139d2cc2277137049f3bd646d2efb1b8c9243b15a9b25fe4defd5b" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lowcodelanguage-1.20.1-47.4.29.module">
+            <sha256 value="38031fe5109b2fa3cc0bfac0833761dbc233094425de9bfd901f471737d1e183" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="mclanguage" version="1.20.1-47.4.29">
+         <artifact name="mclanguage-1.20.1-47.4.29.jar">
+            <sha256 value="b1c4cdc2087047d13341824ff329a5bc71fe552e012ef22c2ac7575f12e2dfb5" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="mclanguage-1.20.1-47.4.29.module">
+            <sha256 value="eae2c1aa05933438239d58914a994094aff673bcc7928a0611e4ae95e384d115" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="mergetool" version="1.1.5">
+         <artifact name="mergetool-1.1.5-api.jar">
+            <sha256 value="39d9a3d9277c1402b8e7b97f917ce278241cf1796312aec85b87f19a376dd99a" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="mergetool-1.1.5.module">
+            <sha256 value="19fb2a76b6ddc0cfd4cbc4ec2b34b56361e5cdbd3b42897611fd145ecadffe40" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="minecraft-mavenizer" version="0.5.21">
+         <artifact name="minecraft-mavenizer-0.5.21.jar">
+            <sha256 value="45dd2021cd30b42f7fe6e1f86a18568ff815c7b291731257d9bef3dbe94a3832" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="minecraft-mavenizer-0.5.21.module">
+            <sha256 value="4f5b423a5f568567b63926de5a690a35e941262043c4c638a1e9d69c06e6ed5e" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="renamer" version="2.2.3">
+         <artifact name="renamer-2.2.3-all.jar">
+            <sha256 value="8becc6b2c162a8f6cb0e765c9b09dd879fd305c8576420bb093144894c66c3f8" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="renamer-2.2.3.module">
+            <sha256 value="6e7c7931d02dac238e2162f7766b6cd02b8dd683d3c341dc13202e42eb3ece39" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="renamer-gradle" version="1.1.8">
+         <artifact name="renamer-gradle-1.1.8.jar">
+            <sha256 value="ddce7a85a38739994bf8a3d8dd9cabc8c6099664cdfcde8e773db0a08e8a77a2" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="renamer-gradle-1.1.8.module">
+            <sha256 value="1ae9b61f2ee7472808070e67886b8242271517f613eba8a44e1419b1b118d55a" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="srgutils" version="0.4.11">
+         <artifact name="srgutils-0.4.11.jar">
+            <sha256 value="800a5463e85692f31dafc86aba9878139e4a68a3b6e79ec85ac3b400c3b0e6ee" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="srgutils-0.4.11.pom">
+            <sha256 value="d66a3038481658a96ab9a264bda12d9dd7e8853a6a6ffe8b3155a822e944267e" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge" name="unsafe" version="0.2.0">
+         <artifact name="unsafe-0.2.0.jar">
+            <sha256 value="946937e182ab3b518b5b88264f367e1f35ac12bc83abed220490c60c717be239" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="unsafe-0.2.0.pom">
+            <sha256 value="c4b8ce2d2649dc0bfe03f581a0611b72db98ee7b62edaa08fd8439e1d22ed065" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge.gradle" name="net.minecraftforge.gradle.gradle.plugin" version="7.0.41">
+         <artifact name="net.minecraftforge.gradle.gradle.plugin-7.0.41.pom">
+            <sha256 value="3222d3c76f951dea0889b725d3e341c5fcff14dd097ecfa4d6c61278de846194" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecraftforge.renamer" name="net.minecraftforge.renamer.gradle.plugin" version="1.1.8">
+         <artifact name="net.minecraftforge.renamer.gradle.plugin-1.1.8.pom">
+            <sha256 value="09b9fe6f2a3c2e5810527c8c17d6c7117b33603c02d4e7bca5fbed20d84a07ce" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="net.minecrell" name="terminalconsoleappender" version="1.2.0">
+         <artifact name="terminalconsoleappender-1.2.0.jar">
+            <sha256 value="912e432c9355c4b2025d788ed87fd72bb95542e2fc967ad6875fbbeb6e1c7a1c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="terminalconsoleappender-1.2.0.pom">
+            <sha256 value="4b185cc626af5bd5219a5f7d73b0a68cd174ebc8d382b88afa17cdc19a9a1b9d" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="net.sf.jopt-simple" name="jopt-simple" version="5.0.4">
          <artifact name="jopt-simple-5.0.4.jar">
             <sha256 value="df26cc58f235f477db07f753ba5a3ab243ebe5789d9f89ecf68dd62ea9a66c28" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="jopt-simple-5.0.4.pom">
             <sha256 value="6a67763b76afcd9c80b95e5c5e24782d18cc1b0e3d9b454ad3f8754c76b76815" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.abego.treelayout" name="org.abego.treelayout.core" version="1.0.3">
+         <artifact name="org.abego.treelayout.core-1.0.3.jar">
+            <sha256 value="fa5e31395c39c2e7d46aca0f81f72060931607b2fa41bd36038eb2cb6fb93326" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="org.abego.treelayout.core-1.0.3.pom">
+            <sha256 value="a3b2b223794370355e792433af012fc993667c0331be2bacad84dbc09ace4a0c" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.antlr" name="ST4" version="4.3">
+         <artifact name="ST4-4.3.jar">
+            <sha256 value="28547dba48cfceb77b6efbfe069aebe9ed3324ae60dbd52093d13a1d636ed069" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="ST4-4.3.pom">
+            <sha256 value="2f3f42c3e4d20eca62a1b4e6d8414ef0cb973838084999e5e2703c64e5840acf" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.antlr" name="antlr-master" version="3.5.2">
+         <artifact name="antlr-master-3.5.2.pom">
+            <sha256 value="42d91a531ea5100eb09b541aa002c3b908e8f282bd73b6e2f52f371ef1331bd6" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.antlr" name="antlr-runtime" version="3.5.2">
+         <artifact name="antlr-runtime-3.5.2.jar">
+            <sha256 value="ce3fc8ecb10f39e9a3cddcbb2ce350d272d9cd3d0b1e18e6fe73c3b9389c8734" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="antlr-runtime-3.5.2.pom">
+            <sha256 value="46a9c2200bb8b12bd7124aa7a5097ff49099908329c851a04cb2051420aa7f25" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.antlr" name="antlr4" version="4.9.1">
+         <artifact name="antlr4-4.9.1.jar">
+            <sha256 value="e6bd18f14126ab85a42dcb80ba5f67da2f35ba164ec5a64d40024bd0e7436584" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="antlr4-4.9.1.pom">
+            <sha256 value="b4e23b77191d10ed9847450087a3a63e20d2afd7dfbd90b813d0583bddac7ef7" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.antlr" name="antlr4-master" version="4.9.1">
+         <artifact name="antlr4-master-4.9.1.pom">
+            <sha256 value="030c212761e3b24542d3146c338976963bc95e841656ebcd8307a80fd6aabbf4" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.antlr" name="antlr4-runtime" version="4.9.1">
+         <artifact name="antlr4-runtime-4.9.1.jar">
+            <sha256 value="a80502c3140ae7acfbb1f57847c8eb1c101461a969215ec38c3f1ebdff61ac29" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="antlr4-runtime-4.9.1.pom">
+            <sha256 value="93f0142f7a26a799196220eea37f7e1f1a23e994f7617f2006e2804dfba9b3c4" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.apache" name="apache" version="13">
@@ -2462,6 +3002,16 @@
             <sha256 value="2e93bbabe3413af89a0c3bfb9e6bf71dbc9e8f9fb14ccbb1d78bd0275df1c525" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.apache" name="apache" version="25">
+         <artifact name="apache-25.pom">
+            <sha256 value="e68fc19a48cec582a6732fd0b10dbfe9feca25060963def89e547f8a3759d379" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache" name="apache" version="29">
+         <artifact name="apache-29.pom">
+            <sha256 value="3e49037174820bbd0df63420a977255886398954c2a06291fa61f727ac35b377" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.apache" name="apache" version="30">
          <artifact name="apache-30.pom">
             <sha256 value="63dd4a393a9c0dfcb314efe83871a41d243bc8d200cbc7f2d197f30da78239d8" origin="Generated by Gradle"/>
@@ -2478,6 +3028,14 @@
          </artifact>
          <artifact name="commons-compress-1.21.pom">
             <sha256 value="675bb023c9beedde3232949979b9742a5fea946280a55a1b462d4ca7801088cd" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache.commons" name="commons-compress" version="1.26.0">
+         <artifact name="commons-compress-1.26.0.jar">
+            <sha256 value="051aceb8bbcc62d0f5b2b8ac72c53767f9c59bfbd050151e65bef6f51c8ed9c9" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="commons-compress-1.26.0.pom">
+            <sha256 value="c1c9681f88d9421730c4da6176492bbaa54052a2326df9e40bc34f4c405227af" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.apache.commons" name="commons-lang3" version="3.12.0">
@@ -2506,6 +3064,11 @@
             <sha256 value="75dbe8f34e98e4c3ff42daae4a2f9eb4cbcd3b5f1047d54460ace906dbb4502e" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.apache.commons" name="commons-parent" version="58">
+         <artifact name="commons-parent-58.pom">
+            <sha256 value="2d4b12e18899063abd7c75278b5fa97a3729d80878ceecb6a40d946e9c0d5590" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.apache.commons" name="commons-parent" version="64">
          <artifact name="commons-parent-64.pom">
             <sha256 value="6f19638994e8357b4ed734696f992057efaafa1235673998133299798e2ccddb" origin="Generated by Gradle"/>
@@ -2514,6 +3077,11 @@
       <component group="org.apache.commons" name="commons-parent" version="65">
          <artifact name="commons-parent-65.pom">
             <sha256 value="6cf3495fc2e6ac913a2b7f2e03fb5908fb3f229fb06d3358dc45678d5af3e36e" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache.commons" name="commons-parent" version="66">
+         <artifact name="commons-parent-66.pom">
+            <sha256 value="48fd6dc846e56b1f408660d163e75300f9e384bb63be482a8082a21d72a8db9c" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.apache.httpcomponents" name="httpclient" version="4.5.13">
@@ -2534,6 +3102,11 @@
             <sha256 value="60d43727a6174804c8ae17f93e9cc632e47f3c4110a4c54b9fafc8cd9a8ca509" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.apache.httpcomponents" name="httpcomponents-core" version="4.4.16">
+         <artifact name="httpcomponents-core-4.4.16.pom">
+            <sha256 value="f2d75a2c2d423ad18539bf21656d56f88a4091944a662fcaf159d5ae283db7f7" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.apache.httpcomponents" name="httpcomponents-parent" version="11">
          <artifact name="httpcomponents-parent-11.pom">
             <sha256 value="a901f87b115c55070c7ee43efff63e20e7b02d30af2443ae292bf1f4e532d3aa" origin="Generated by Gradle"/>
@@ -2547,6 +3120,14 @@
             <sha256 value="29acfeaa8a88bb620fc34371a30b3d40328dc5a79cc74902cf446c0943c1be6b" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.apache.httpcomponents" name="httpcore" version="4.4.16">
+         <artifact name="httpcore-4.4.16.jar">
+            <sha256 value="6c9b3dd142a09dc468e23ad39aad6f75a0f2b85125104469f026e52a474e464f" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="httpcore-4.4.16.pom">
+            <sha256 value="3cbad849b35dacfe6cec31adada2c623c026c3261141b0d26eec7e399c6cd7fa" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.apache.logging" name="logging-parent" version="10.5.0">
          <artifact name="logging-parent-10.5.0.pom">
             <sha256 value="9e0939cc02977e9ff528e766063e0f3224d36e893ba4c921f0920db48f3ac6a9" origin="Generated by Gradle"/>
@@ -2557,6 +3138,11 @@
             <sha256 value="dc7630cf82cb31f4d476216054221affd525746ee96541240f452f7323703022" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.apache.logging.log4j" name="log4j" version="2.11.2">
+         <artifact name="log4j-2.11.2.pom">
+            <sha256 value="a3d10c4a07ffb384cad0dc518f53afba732a6eb4786ccbccb6b03b744a543bd1" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.apache.logging.log4j" name="log4j" version="2.19.0">
          <artifact name="log4j-2.19.0.pom">
             <sha256 value="15624ba1a56dbf864606074532533618fa32b4642f72851fcbe92e136beaec94" origin="Generated by Gradle"/>
@@ -2565,6 +3151,11 @@
       <component group="org.apache.logging.log4j" name="log4j" version="2.22.1">
          <artifact name="log4j-2.22.1.pom">
             <sha256 value="ed989b6fb09a256ebd4cfdcc219688ba1c3d6de4b4f3b514542d16563dc29097" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache.logging.log4j" name="log4j-api" version="2.11.2">
+         <artifact name="log4j-api-2.11.2.pom">
+            <sha256 value="a8d00d185bf1b236c18f98331de8c33f12fd477c4f1552f575616576e199024c" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.apache.logging.log4j" name="log4j-api" version="2.19.0">
@@ -2591,6 +3182,11 @@
       <component group="org.apache.logging.log4j" name="log4j-bom" version="2.22.1">
          <artifact name="log4j-bom-2.22.1.pom">
             <sha256 value="9f152371e36b8b2ea6eb2c9bd1882760069f36180a6f28177e6a48c2814c0f23" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache.logging.log4j" name="log4j-core" version="2.11.2">
+         <artifact name="log4j-core-2.11.2.pom">
+            <sha256 value="25ebc94ca06409fb48444e037186e8d1af37d4fb7429d0ed43b1a86d26f69631" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.apache.logging.log4j" name="log4j-core" version="2.19.0">
@@ -2623,6 +3219,24 @@
          </artifact>
          <artifact name="log4j-slf4j2-impl-2.22.1.pom">
             <sha256 value="0ee5520d052dd8af104dea3aae575ec468e69b1376edee6776a18538dfd9c0fe" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven" version="3.8.5">
+         <artifact name="maven-3.8.5.pom">
+            <sha256 value="62cfa52d5364d21e7cfff6b5e0bff1b8ce264ed362b0a64abb162cff1dc19073" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-artifact" version="3.8.5">
+         <artifact name="maven-artifact-3.8.5.jar">
+            <sha256 value="91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="maven-artifact-3.8.5.pom">
+            <sha256 value="176b9c417beb35fe5d815df91f62f1ac6cbe969a4423447caac8fc0bb9233d5e" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-parent" version="35">
+         <artifact name="maven-parent-35.pom">
+            <sha256 value="d2edd4077c0abc9cc8202883c459503180424636cb39a83031ec1112394b2576" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.apiguardian" name="apiguardian-api" version="1.1.2">
@@ -2665,6 +3279,14 @@
             <sha256 value="d047949c1b81091c2c3913771fac2f32a2fa549ba3d5d548cc8c0b6dfa493777" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.checkerframework" name="checker-qual" version="3.33.0">
+         <artifact name="checker-qual-3.33.0.jar">
+            <sha256 value="e316255bbfcd9fe50d165314b85abb2b33cb2a66a93c491db648e498a82c2de1" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="checker-qual-3.33.0.module">
+            <sha256 value="e8521d75625d41272c767d262a153ac163cc505b66644a2ef705fa8949ffb4e5" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.checkerframework" name="checker-qual" version="3.41.0">
          <artifact name="checker-qual-3.41.0.jar">
             <sha256 value="2f9f245bf68e4259d610894f2406dc1f6363dc639302bd566e8272e4f4541172" origin="Generated by Gradle"/>
@@ -2676,6 +3298,19 @@
       <component group="org.codehaus.groovy" name="groovy-bom" version="3.0.19">
          <artifact name="groovy-bom-3.0.19.pom">
             <sha256 value="13e3ce73ed4bf9fc6ee2b540d8555687f6acb707f849239414c8277d431deca1" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus" version="5.1">
+         <artifact name="plexus-5.1.pom">
+            <sha256 value="a343e44ff5796aed0ea60be11454c935ce20ab1c5f164acc8da574482dcbc7e9" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-utils" version="3.3.0">
+         <artifact name="plexus-utils-3.3.0.jar">
+            <sha256 value="76d174792540e2775af94d03d10fb2d3c776e2cd0ac0ebf427d3e570072bb9ce" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="plexus-utils-3.3.0.pom">
+            <sha256 value="79c9792073fdee3cdbebd61a76ba8c2dd11624a9f85d128bae56bda19e20475c" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.eclipse.ee4j" name="project" version="1.0.2">
@@ -2696,6 +3331,19 @@
       <component group="org.eclipse.jetty" name="jetty-bom" version="9.4.53.v20231009">
          <artifact name="jetty-bom-9.4.53.v20231009.pom">
             <sha256 value="faf973a19874266cd0865b0299eba9f167cbb07075dd4fedbe3d6156357e9dd5" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.glassfish" name="javax.json" version="1.0.4">
+         <artifact name="javax.json-1.0.4.jar">
+            <sha256 value="0e1dec40a1ede965941251eda968aeee052cc4f50378bc316cc48e8159bdbeb4" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="javax.json-1.0.4.pom">
+            <sha256 value="6baf8383ffa98b66ea96cd5bfc1ec7f2d79463bb98ac98052964b121c2212d54" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.glassfish" name="json" version="1.0.4">
+         <artifact name="json-1.0.4.pom">
+            <sha256 value="6d7c68423115f921718d944f859924b4c685217ec03a49f70455a8b2caa972e6" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.glassfish.jaxb" name="jaxb-bom" version="2.3.2">
@@ -2753,12 +3401,28 @@
             <sha256 value="4227851cb70e43f73aced8bffe692de3ae4412c4a62dcdff055e513ee3d801a3" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.jcraft" name="jorbis" version="0.0.17">
+         <artifact name="jorbis-0.0.17.jar">
+            <sha256 value="e067f29a3701426b67ed973036949c6e58ca5bb53eef7240b2e71e286d252a9e" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="jorbis-0.0.17.pom">
+            <sha256 value="18de3b0d932af99832db4d832f683507fbdd5a0b0c24dd680e84ce6f57182e24" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.jetbrains" name="annotations" version="13.0">
          <artifact name="annotations-13.0.jar">
             <sha256 value="ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="annotations-13.0.pom">
             <sha256 value="965aeb2bedff369819bdde1bf7a0b3b89b8247dd69c88b86375d76163bb8c397" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains" name="annotations" version="24.0.1">
+         <artifact name="annotations-24.0.1.jar">
+            <sha256 value="61666dbce7e42e6c85b43c04fcfb8293a21dcb55b3c80e869270ce42c01a6b35" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="annotations-24.0.1.pom">
+            <sha256 value="99bede29c0331c1952eee04bf9978de535a90c97e2defffa5e009335171925b0" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.jetbrains" name="annotations" version="26.0.2">
@@ -3428,6 +4092,27 @@
             <sha256 value="ff6a22da40040938751db0ae21177e76517dbf126a76796f5426727bf76c1228" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.jline" name="jline-parent" version="3.12.1">
+         <artifact name="jline-parent-3.12.1.pom">
+            <sha256 value="a1ece09d136b474e0a59511ffc7f4f5321b22d6415022d49a24e9d9ac10ca40c" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.jline" name="jline-reader" version="3.12.1">
+         <artifact name="jline-reader-3.12.1.jar">
+            <sha256 value="4d1037c7110027ed64816c510fad2afa0a5aa9bbc38fb9f0e772870823fcad2a" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="jline-reader-3.12.1.pom">
+            <sha256 value="b82a13ae94c8ccbb78913bfbd45a4a761289c928b37031835788f4e5c969da79" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.jline" name="jline-terminal" version="3.12.1">
+         <artifact name="jline-terminal-3.12.1.jar">
+            <sha256 value="eb6115680f732562f0e8e6777f127dece81e23b25015925f3c4a2a900d48cc9e" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="jline-terminal-3.12.1.pom">
+            <sha256 value="6f8e6d82510f8b993d5d3519313fc251c9c5d6ec8c3fd1fad9ba6213e25743ee" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.joml" name="joml" version="1.10.5">
          <artifact name="joml-1.10.5.jar">
             <sha256 value="cac9f22f83a7aa33eebda73c16ff5261e3cb4911b6bafcf4c79ea486099d0c9a" origin="Generated by Gradle"/>
@@ -3484,6 +4169,11 @@
          </artifact>
          <artifact name="junit-bom-5.9.0.pom">
             <sha256 value="d83e87f1676cde44191eec5cda690492392f26923b1e498148ca739dfed75295" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.junit" name="junit-bom" version="5.9.3">
+         <artifact name="junit-bom-5.9.3.pom">
+            <sha256 value="4d0329cd9e72f2420e5ca15724cbfe6ffa6e5fd2888361516271190fdc342ed7" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.junit.jupiter" name="junit-jupiter" version="5.11.4">
@@ -3580,20 +4270,72 @@
          <artifact name="lwjgl-3.3.2-natives-linux.jar">
             <sha256 value="89f53089a5f8a983db25140a1c94c72fe2a8f56feb6ddb597f55b8329ce5b400" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="lwjgl-3.3.2-natives-windows-arm64.jar">
+            <sha256 value="1575d4e2e789b411b3a193ac04a2c2d53dbc504de80a560578191c1c7d79e5ee" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-3.3.2-natives-windows-x86.jar">
+            <sha256 value="21e6f5c1c68a171398daf7785ffb2797da89242f90d19e24236563f7c0b1f7e0" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-3.3.2-natives-windows.jar">
+            <sha256 value="ebc65354b64a33659cc642446dc15c6d62a4bd0ae15c9a6a4a3adbcd71f1f690" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
          <artifact name="lwjgl-3.3.2.jar">
             <sha256 value="f8016606e74f3cafd63eae07b1331f903f999c9f40726c838399a144c3809217" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="lwjgl-3.3.2.pom">
             <sha256 value="e34a8ce3bc00fd13005061b7caeb07ea3a416315f8cd52a8743b05a3ec8f48af" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-3.3.2-natives-windows.jar">
-            <sha256 value="ebc65354b64a33659cc642446dc15c6d62a4bd0ae15c9a6a4a3adbcd71f1f690" origin="Verified against official Maven Central SHA-256"/>
+      </component>
+      <component group="org.lwjgl" name="lwjgl" version="3.3.3">
+         <artifact name="lwjgl-3.3.3-natives-linux.jar">
+            <sha256 value="e663738c519a06f6d659882fa8e4e09af7f10e921929ee5cc54a7587f62ed4c9" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-3.3.2-natives-windows-x86.jar">
-            <sha256 value="21e6f5c1c68a171398daf7785ffb2797da89242f90d19e24236563f7c0b1f7e0" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="50ac9ca09e59f051dcacf4dc0b2145e9e916e6ab14633b75694231bfe59314a8" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-3.3.2-natives-windows-arm64.jar">
-            <sha256 value="1575d4e2e789b411b3a193ac04a2c2d53dbc504de80a560578191c1c7d79e5ee" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-3.3.3-natives-macos.jar">
+            <sha256 value="0294ee4e2dd7ef6befaffafc0bb99a2a89b76070b5cd8302f3d75624b6786d03" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="d35582ca7edff59d4a5c8f4a0edec779caea4ca8e26c9aff8244710049bb4350" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-3.3.3-natives-windows-x86.jar">
+            <sha256 value="22a22338262554eb5e133c8441deeedac84da082eb3bac84d032da4faf369749" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-3.3.3-natives-windows.jar">
+            <sha256 value="5ee63a19187efe5bb8747fd24f7b13257db348df5ad641113a3695e43f213959" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-3.3.3.jar">
+            <sha256 value="dc9c7b2d48e8396d68895f8902ffa01e46253de44dfe927533ff09457ebfeec4" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-3.3.3.pom">
+            <sha256 value="831d466fc01629452b46137311e15823c096c7d6fae95298c647b9fbf5d681f4" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.lwjgl" name="lwjgl-freetype" version="3.3.3">
+         <artifact name="lwjgl-freetype-3.3.3-natives-linux.jar">
+            <sha256 value="9fc63518a27b8ff1ab78196343710ce28e8000ce88f60be851a2d3db5beab8e9" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-freetype-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="18bd938d2abb9d0ea36a5d491790ec78e38908b459216a750f7bc1f85e3513fd" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-freetype-3.3.3-natives-macos-patch.jar">
+            <sha256 value="87e9c8490ebd7bd1bf8853401a0f2046494c1762cbfec59248173740e71d6878" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-freetype-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="b589983ec143ff09acd8d9a215b4ef3f80750855646c1b96279066ea5e44f40c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-freetype-3.3.3-natives-windows-x86.jar">
+            <sha256 value="75a798a5f492e1376d05dc637a9105198e71d06f38a11e9bce1c5072e0d60b3a" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-freetype-3.3.3-natives-windows.jar">
+            <sha256 value="022e59514b1ecb45249413ae62ad094971d7ac88c0dce9a32c627d06a3c01a1f" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-freetype-3.3.3.jar">
+            <sha256 value="e1a7ab07106349d9a8a68f6860b7b73b353c502b81e662aca77f931c6fdd3de8" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-freetype-3.3.3.pom">
+            <sha256 value="40803c7dddb2d9553bb4f9e737fda1fc83cf131925c11db80a05bed2e7ec82df" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.lwjgl" name="lwjgl-glfw" version="3.3.1">
@@ -3626,20 +4368,46 @@
          <artifact name="lwjgl-glfw-3.3.2-natives-linux.jar">
             <sha256 value="2a65e24cf41e120a66296c05092774d5864fbf8df05d6759085df2ce5c037794" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="lwjgl-glfw-3.3.2-natives-windows-arm64.jar">
+            <sha256 value="efffd0205d2c0501f902aa205e5ed29f273c1efb3948031f052591758d140af9" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-glfw-3.3.2-natives-windows-x86.jar">
+            <sha256 value="46ccae36fe7dac1bc995f9a4ec67f2e963c4c868be81a81794be0e0b6cec58f8" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-glfw-3.3.2-natives-windows.jar">
+            <sha256 value="1e0cbb87e42d729d98cd807e57375f16f4044def4660cf8ed6689a6f5dc71b41" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
          <artifact name="lwjgl-glfw-3.3.2.jar">
             <sha256 value="29f2fff9dfa7247bde7abc20c3e074d2384dbdd64ffbea172c86a392000f8b48" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="lwjgl-glfw-3.3.2.pom">
             <sha256 value="e5e2d49edadb3cccdc74540c6e2a0b17e5c4c4c118be7aa6280292fcca769cc5" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-glfw-3.3.2-natives-windows.jar">
-            <sha256 value="1e0cbb87e42d729d98cd807e57375f16f4044def4660cf8ed6689a6f5dc71b41" origin="Verified against official Maven Central SHA-256"/>
+      </component>
+      <component group="org.lwjgl" name="lwjgl-glfw" version="3.3.3">
+         <artifact name="lwjgl-glfw-3.3.3-natives-linux.jar">
+            <sha256 value="b8306062b17741f34269088751421f1ac21a597bfbbd0c6c61226301cde744b8" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-glfw-3.3.2-natives-windows-x86.jar">
-            <sha256 value="46ccae36fe7dac1bc995f9a4ec67f2e963c4c868be81a81794be0e0b6cec58f8" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-glfw-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="b9451d67bc17c906fb8282a5522f258b022f30569e0b62da001d590a17b45e19" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-glfw-3.3.2-natives-windows-arm64.jar">
-            <sha256 value="efffd0205d2c0501f902aa205e5ed29f273c1efb3948031f052591758d140af9" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-glfw-3.3.3-natives-macos.jar">
+            <sha256 value="a89b55362aec9e5a3bbd1364601bb85b147db6bae68891ca9a232d6cfb2d55ec" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-glfw-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="70ca9db0d2764cb9dbc8fb5fd425318c5af597173b134d03259e2030652e94b5" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-glfw-3.3.3-natives-windows-x86.jar">
+            <sha256 value="9646555d405f0d2a3a9576b506f57c1632af64f69a8ae58cb0448ae04a9c7824" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-glfw-3.3.3-natives-windows.jar">
+            <sha256 value="98155b451dfc6f585089dec77a12f9c05789c4dceb8da472f9d308160101a70d" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-glfw-3.3.3.jar">
+            <sha256 value="bedc757fd2b1b255146db26b74b9cbd1fcf5644b89b47b104fa721c741604259" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-glfw-3.3.3.pom">
+            <sha256 value="7c9b8f586ac4cf7e9eb2f367ae9854ccaee2d8d7f62e2387c49d2c1afaed8ab3" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.lwjgl" name="lwjgl-jemalloc" version="3.3.1">
@@ -3672,20 +4440,46 @@
          <artifact name="lwjgl-jemalloc-3.3.2-natives-linux.jar">
             <sha256 value="3c1d4d643fb595481fb9654dbdd63523f6f42ac993c28571c575ab1de78413c2" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.2-natives-windows-arm64.jar">
+            <sha256 value="2b48ea3801160258348bb7937265c2c403896d076bcbbd2beb66a24cbadaee98" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.2-natives-windows-x86.jar">
+            <sha256 value="3ccdb174653fa6c2d8d7e91cd55931beb68f40a8390f57cdf3a59a0b7743f758" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.2-natives-windows.jar">
+            <sha256 value="54dd598ae5e41a414914d54beb7108709f7ab393f306c0084c971824d48734f5" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
          <artifact name="lwjgl-jemalloc-3.3.2.jar">
             <sha256 value="9e1a6a76b2c08fc72c2e893151930b2018cafd5a23d8242187c72d181cb587b0" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="lwjgl-jemalloc-3.3.2.pom">
             <sha256 value="ee268af487c40068e5b7521af4b3411d7e0a4c88b6d3440e554c3d0e3dd14c39" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-jemalloc-3.3.2-natives-windows.jar">
-            <sha256 value="54dd598ae5e41a414914d54beb7108709f7ab393f306c0084c971824d48734f5" origin="Verified against official Maven Central SHA-256"/>
+      </component>
+      <component group="org.lwjgl" name="lwjgl-jemalloc" version="3.3.3">
+         <artifact name="lwjgl-jemalloc-3.3.3-natives-linux.jar">
+            <sha256 value="4e4a13d7015d42605bbcf7ef9faead46deac6409e4377a8ed4aea815f14634b3" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-jemalloc-3.3.2-natives-windows-x86.jar">
-            <sha256 value="3ccdb174653fa6c2d8d7e91cd55931beb68f40a8390f57cdf3a59a0b7743f758" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-jemalloc-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="63956ea246ff64aaa9ce0e1d6e3ccad686cfbf937d1fcd6cb8d5f44f6382160c" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-jemalloc-3.3.2-natives-windows-arm64.jar">
-            <sha256 value="2b48ea3801160258348bb7937265c2c403896d076bcbbd2beb66a24cbadaee98" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-jemalloc-3.3.3-natives-macos.jar">
+            <sha256 value="2024daa5c6aa4078664148b7390fb8b231f2370ea0e17d407894dba7e9e564ec" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="1f204ace18e3512765003d83b9a853856f65dda70b63b9722638483f2d5d34c2" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.3-natives-windows-x86.jar">
+            <sha256 value="d9b4e06e2a84205583fb05440d2238385a91cb01a060ddb1d376223ae225f14a" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.3-natives-windows.jar">
+            <sha256 value="9949c8e49998bd0c878d842884011f1383e2851005091e0b2bcf7b7671b848eb" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.3.jar">
+            <sha256 value="e99e31269e6678a4bfc62ef24c50a481c01cbdd004861ece9a59ba12768c6516" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-jemalloc-3.3.3.pom">
+            <sha256 value="209b8c7d7f9c1972d5c8d5f9ce19a3516ff9071443d0df8a866da1343bd2e3a9" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.lwjgl" name="lwjgl-openal" version="3.3.1">
@@ -3718,20 +4512,46 @@
          <artifact name="lwjgl-openal-3.3.2-natives-linux.jar">
             <sha256 value="7378eb675963247b2912251502646a206ed01ba64629c91d614a1c3b429f7abd" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="lwjgl-openal-3.3.2-natives-windows-arm64.jar">
+            <sha256 value="f48d63386c52318893ffc17d7076e5df90219e9add5f19f6e914a6268f3052a0" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-openal-3.3.2-natives-windows-x86.jar">
+            <sha256 value="d51a2f9b5cf47898bc63ee3f4ed09d0bf2c7c6315bb6f6c379a3f5861908eb1d" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-openal-3.3.2-natives-windows.jar">
+            <sha256 value="1d68a16c6177cdb6bf48a0e2ccbb2a38990ddcbd2f9d77a56575e38225478800" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
          <artifact name="lwjgl-openal-3.3.2.jar">
             <sha256 value="2a58483b99c882a332d086402fccb8272664327016dc5a261a98d87f19d0f562" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="lwjgl-openal-3.3.2.pom">
             <sha256 value="bb80d958b8d39e4363dd0728f46a355d3054fbe4505422db57202442f59d39d8" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-openal-3.3.2-natives-windows.jar">
-            <sha256 value="1d68a16c6177cdb6bf48a0e2ccbb2a38990ddcbd2f9d77a56575e38225478800" origin="Verified against official Maven Central SHA-256"/>
+      </component>
+      <component group="org.lwjgl" name="lwjgl-openal" version="3.3.3">
+         <artifact name="lwjgl-openal-3.3.3-natives-linux.jar">
+            <sha256 value="9030fed928a71eac2fdf4ce1643cc4ec724d8710e3b437bdce750bdc9e982b2a" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-openal-3.3.2-natives-windows-x86.jar">
-            <sha256 value="d51a2f9b5cf47898bc63ee3f4ed09d0bf2c7c6315bb6f6c379a3f5861908eb1d" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-openal-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="3992463a16a8df19f63117b0883ead0ed928dd4df017f55b5e4e12b7a270489a" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-openal-3.3.2-natives-windows-arm64.jar">
-            <sha256 value="f48d63386c52318893ffc17d7076e5df90219e9add5f19f6e914a6268f3052a0" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-openal-3.3.3-natives-macos.jar">
+            <sha256 value="8264ae32ac9f413c4f4501863c5f6e7576a6fdabdc5d052d3281bbacc3377f1d" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-openal-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="875f81451731df2cac48bbe3c4559834a94d36fc15f461c933e4d4acdd2f1f26" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-openal-3.3.3-natives-windows-x86.jar">
+            <sha256 value="852ca4e36b1fdfdd3efb6ce42f08b7d0f957b04c4bcfbd78057b0c799f399231" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-openal-3.3.3-natives-windows.jar">
+            <sha256 value="e3da7c3db25c81db8d425ef1e3dbfa15000b040d669f008b0813c94333ac96c8" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-openal-3.3.3.jar">
+            <sha256 value="ae0e82767cacf08921f578fba9d84753ddeb00ceada0510a2b4a882be28fbf95" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-openal-3.3.3.pom">
+            <sha256 value="7fa6a211bbe4e45b82987537d6437a7b5294334ed3ac16cb844955ef43d5e70f" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.lwjgl" name="lwjgl-opengl" version="3.3.1">
@@ -3764,20 +4584,46 @@
          <artifact name="lwjgl-opengl-3.3.2-natives-linux.jar">
             <sha256 value="8956bca64d2851dc14ec6bfbfc55ce35fdff89270b5f2a3c9f70aea77f6d1e17" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="lwjgl-opengl-3.3.2-natives-windows-arm64.jar">
+            <sha256 value="f8ab8ceac5a5b3e53f59ef4c717c3d4434cb7fa33969f240489d539f572c33b0" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-opengl-3.3.2-natives-windows-x86.jar">
+            <sha256 value="c3a32053bb4c042489f40936926487cdaf33089185b847fb298b84a62b5703ff" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-opengl-3.3.2-natives-windows.jar">
+            <sha256 value="0275a42f91c6bc5f08bdc1f7c7e263058cc99dbed7c710a025e4ad175e9a0edd" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
          <artifact name="lwjgl-opengl-3.3.2.jar">
             <sha256 value="0ebaaf92d306c946ce9d3db25496b9068b7aab782b15966be2544b6a24838038" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="lwjgl-opengl-3.3.2.pom">
             <sha256 value="3455421de8532ad51c302296c4c726b88387e5dbfcb1b1487e11766f747c81bc" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-opengl-3.3.2-natives-windows.jar">
-            <sha256 value="0275a42f91c6bc5f08bdc1f7c7e263058cc99dbed7c710a025e4ad175e9a0edd" origin="Verified against official Maven Central SHA-256"/>
+      </component>
+      <component group="org.lwjgl" name="lwjgl-opengl" version="3.3.3">
+         <artifact name="lwjgl-opengl-3.3.3-natives-linux.jar">
+            <sha256 value="d823a92c6a2810b5112da304dcc6abcd4cb102706f74f7e934a223cea2051250" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-opengl-3.3.2-natives-windows-x86.jar">
-            <sha256 value="c3a32053bb4c042489f40936926487cdaf33089185b847fb298b84a62b5703ff" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-opengl-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="f1b3f1de83f973abae3a4bc32db5b229ae5d55cc80dbbc5f7c841812fe20b5fe" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-opengl-3.3.2-natives-windows-arm64.jar">
-            <sha256 value="f8ab8ceac5a5b3e53f59ef4c717c3d4434cb7fa33969f240489d539f572c33b0" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-opengl-3.3.3-natives-macos.jar">
+            <sha256 value="4c1073d0e5ae99966d0ef1d6a7795758476d247d930fdc5ec1865e38cb847cce" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-opengl-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="68c8dbc41436e421ff0b3927e62d2aa533552d8f02d73de3fd928d7a51fd797a" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-opengl-3.3.3-natives-windows-x86.jar">
+            <sha256 value="9d99d203de4e31286cae753a1dfb981367c93734f1944644ba71be521b3af2cc" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-opengl-3.3.3-natives-windows.jar">
+            <sha256 value="f45e5f60596b03b2e3d8b98a123c855ebd0b5154c8155dc2a56b890ccc907477" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-opengl-3.3.3.jar">
+            <sha256 value="5062da750e5f7ec89e27e8b67b7d40fa8c4b16890159e35f828116ce6c8eca1e" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-opengl-3.3.3.pom">
+            <sha256 value="443925b5642ad318d49dfae97bae9cdd09e49025b302a94b0107fc8889be6cdd" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.lwjgl" name="lwjgl-stb" version="3.3.1">
@@ -3810,20 +4656,46 @@
          <artifact name="lwjgl-stb-3.3.2-natives-linux.jar">
             <sha256 value="8b45045d90bbd49d202de35d4650f2450c2ed5aa7dc870f2ac5b7d3941719854" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="lwjgl-stb-3.3.2-natives-windows-arm64.jar">
+            <sha256 value="4ad43a726185315afa9f4c2d91f6dda7655bad0e7ff940b5bc07ce4a0ff50b98" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-stb-3.3.2-natives-windows-x86.jar">
+            <sha256 value="6941a0e6855bad697cea33ea66a63f0efb5a32376b51740c9a83cfeb88403529" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-stb-3.3.2-natives-windows.jar">
+            <sha256 value="41536558b0dd470c301078c1977badec51f113578ac520d391f6ae1ed374fe1b" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
          <artifact name="lwjgl-stb-3.3.2.jar">
             <sha256 value="48ad3b167188dc29482ae51a318b3b486e0db7b1c414fc4f09856789220f56b6" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="lwjgl-stb-3.3.2.pom">
             <sha256 value="ee1f21a4cf61925aef4ed0beba10730c101d4b6becd1e377b8f9824babdbd5a2" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-stb-3.3.2-natives-windows.jar">
-            <sha256 value="41536558b0dd470c301078c1977badec51f113578ac520d391f6ae1ed374fe1b" origin="Verified against official Maven Central SHA-256"/>
+      </component>
+      <component group="org.lwjgl" name="lwjgl-stb" version="3.3.3">
+         <artifact name="lwjgl-stb-3.3.3-natives-linux.jar">
+            <sha256 value="c4489068ddc6dc44b103071943f801a2d076634d4b74db470927f84a308219e1" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-stb-3.3.2-natives-windows-x86.jar">
-            <sha256 value="6941a0e6855bad697cea33ea66a63f0efb5a32376b51740c9a83cfeb88403529" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-stb-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="b1f65875fd9ddd28097be6076029e2b8fab5ebc1626e21cef761611dfca715c2" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-stb-3.3.2-natives-windows-arm64.jar">
-            <sha256 value="4ad43a726185315afa9f4c2d91f6dda7655bad0e7ff940b5bc07ce4a0ff50b98" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-stb-3.3.3-natives-macos.jar">
+            <sha256 value="32937a352db4bac3e92aa1bbdae2988a958e4b907ab5b557764cba82db20ba97" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-stb-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="3d1454dfbad9e1b8a7da25e2928c16a4a63a14050b27da1912c3be0c60b02e7c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-stb-3.3.3-natives-windows-x86.jar">
+            <sha256 value="46424e45459733b26c4a7b0dd2695209cb6938dafa3a9012c6a5682c94a2c40e" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-stb-3.3.3-natives-windows.jar">
+            <sha256 value="d12ab866fe1169e924ac5b4d6bb7767ae7842a9fc8652798682c0069bb73fcf2" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-stb-3.3.3.jar">
+            <sha256 value="0cff7aa46ea9d70fcc20857015293ea80fbf21adcac34600c84da9b81a44ca93" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-stb-3.3.3.pom">
+            <sha256 value="8d1da43f798875c579ca8907f79ae4fc3ead155425ea9555c6faaab13d50e49d" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.lwjgl" name="lwjgl-tinyfd" version="3.3.1">
@@ -3856,20 +4728,46 @@
          <artifact name="lwjgl-tinyfd-3.3.2-natives-linux.jar">
             <sha256 value="7e1e74a67223a4c0103e2efee99d2fd3f513543eca1fcc860dbfc20e966f8c39" origin="Generated by Gradle"/>
          </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.2-natives-windows-arm64.jar">
+            <sha256 value="33520fd543b9b799c9c9aed71db65f39b6146783bb23638a22a80bbdd429a76e" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.2-natives-windows-x86.jar">
+            <sha256 value="ac053c6e1d330b38b258a6c0845b913362dea51c8046c504a42338a127f95853" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.2-natives-windows.jar">
+            <sha256 value="df5600fc54212fea7e411cbe99379afecd85f1e5067e242cbca72bf40b4a8b16" origin="Verified against official Maven Central SHA-256"/>
+         </artifact>
          <artifact name="lwjgl-tinyfd-3.3.2.jar">
             <sha256 value="0fd2aa644f3b937cc38102fe1fde8103f5aa6ba00de587cec378f92f50101cfa" origin="Generated by Gradle"/>
          </artifact>
          <artifact name="lwjgl-tinyfd-3.3.2.pom">
             <sha256 value="9c2dbe1d4e0cb644008301fc7d8346328bc8d14b5409c4bf509a98147eed7507" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-tinyfd-3.3.2-natives-windows.jar">
-            <sha256 value="df5600fc54212fea7e411cbe99379afecd85f1e5067e242cbca72bf40b4a8b16" origin="Verified against official Maven Central SHA-256"/>
+      </component>
+      <component group="org.lwjgl" name="lwjgl-tinyfd" version="3.3.3">
+         <artifact name="lwjgl-tinyfd-3.3.3-natives-linux.jar">
+            <sha256 value="a076fa05a4d174762eab5852ee72c29d14ab10a5654f27fb00664ef1b52c0c05" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-tinyfd-3.3.2-natives-windows-x86.jar">
-            <sha256 value="ac053c6e1d330b38b258a6c0845b913362dea51c8046c504a42338a127f95853" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-tinyfd-3.3.3-natives-macos-arm64.jar">
+            <sha256 value="6f7d979414651e343dc8b8b3faade0e2d9e4fdf99d565d5623e12d40dbae4a22" origin="Generated by Gradle"/>
          </artifact>
-         <artifact name="lwjgl-tinyfd-3.3.2-natives-windows-arm64.jar">
-            <sha256 value="33520fd543b9b799c9c9aed71db65f39b6146783bb23638a22a80bbdd429a76e" origin="Verified against official Maven Central SHA-256"/>
+         <artifact name="lwjgl-tinyfd-3.3.3-natives-macos.jar">
+            <sha256 value="4465dd46fdf9309c0ce64c3529a0da6792fb6711c3281e8c5dba935e6a9bfc3c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.3-natives-windows-arm64.jar">
+            <sha256 value="71076fc5c01788577719f4b1983473026b2eb8cbb02d3dc736f8b5724a49fd8c" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.3-natives-windows-x86.jar">
+            <sha256 value="43c9264f0661087b06ae29d78aab98121dfad69efe3202424e3419738d5e9994" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.3-natives-windows.jar">
+            <sha256 value="02285911f1c881735fa4d0eb141ffeaafd9a2bb9349d98f7c1fb8a9cb49c0f58" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.3.jar">
+            <sha256 value="ee0515054ee19a3f4088426fee9d879eb2ee657b07e5064e4e2c851f6adcf14b" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="lwjgl-tinyfd-3.3.3.pom">
+            <sha256 value="2c1bd119f41e65a544613f91e7160e006b81916e73a6ef75f549242cc4f3bef2" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.lz4" name="lz4-java" version="1.8.0">
@@ -3883,6 +4781,14 @@
       <component group="org.mockito" name="mockito-bom" version="4.11.0">
          <artifact name="mockito-bom-4.11.0.pom">
             <sha256 value="d8531a746c988f7f68ed5f188cdea945006aea993ec5df9e524e0d27d61491da" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.openjdk.nashorn" name="nashorn-core" version="15.4">
+         <artifact name="nashorn-core-15.4.jar">
+            <sha256 value="6f816e84dfd63a81d4eaa7829c08337bbaff3ec683ff3bf6bbd90d017a00dc6f" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="nashorn-core-15.4.pom">
+            <sha256 value="69a9f7b9e47eccf47bbcee721ad4fb039ca7d9b650174e6d8602aadb77e5ac23" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.opentest4j" name="opentest4j" version="1.3.0">
@@ -3922,6 +4828,14 @@
             <sha256 value="c1367c3bb383d7619e7f797e38df7513885f2eef04ae7b5908f68222657b5baa" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.ow2.asm" name="asm" version="9.9.1">
+         <artifact name="asm-9.9.1.jar">
+            <sha256 value="6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="asm-9.9.1.pom">
+            <sha256 value="aca68dee9ba2f6cd90ffde728efdc7e3ebfcf59f3f41fbfe248d2d01d5b866af" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.ow2.asm" name="asm-analysis" version="9.10.1">
          <artifact name="asm-analysis-9.10.1.jar">
             <sha256 value="dede75a21306b65974ecd8f87114ff6970f09fb794157a4ca09ab25c888c2bfc" origin="Generated by Gradle"/>
@@ -3936,6 +4850,14 @@
          </artifact>
          <artifact name="asm-analysis-9.8.pom">
             <sha256 value="c5747e25c72e1b07d5263c75c78ad61a626dd2458fafcafc23f81d3253ee42ed" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.ow2.asm" name="asm-analysis" version="9.9.1">
+         <artifact name="asm-analysis-9.9.1.jar">
+            <sha256 value="6260bffc8ec008dd1b713702c7994e2c94d188a3da5bef9e87278a16df6a7522" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="asm-analysis-9.9.1.pom">
+            <sha256 value="36217e82d8a60134cf210f80eb76ddae595591c6085cab816b5aa10ce99fcba0" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.ow2.asm" name="asm-commons" version="9.10.1">
@@ -3954,6 +4876,14 @@
             <sha256 value="f793e78f01f703717d09472e56cdf212fe298970c882e2116e8e549fb6d140c2" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.ow2.asm" name="asm-commons" version="9.9.1">
+         <artifact name="asm-commons-9.9.1.jar">
+            <sha256 value="c2319e014ce7199f2b7f7d56d6bb991863168c3f4b6cd6c9f542a4937ef7ef88" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="asm-commons-9.9.1.pom">
+            <sha256 value="def70fa7d3a4bb71660bc661523329579a4bc31ccc96c42d3a5c3b9f76a6b649" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.ow2.asm" name="asm-tree" version="9.10.1">
          <artifact name="asm-tree-9.10.1.jar">
             <sha256 value="3dfb0d5b6a106cd40b5b250e39935fbf2f927f4477546a5369a3ac609cf0506b" origin="Generated by Gradle"/>
@@ -3970,6 +4900,14 @@
             <sha256 value="7149e7faa0e191296f879aeed9209c8942d398f0698d2cca1a9c628f2e2a8f77" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.ow2.asm" name="asm-tree" version="9.9.1">
+         <artifact name="asm-tree-9.9.1.jar">
+            <sha256 value="0f3555096b720b820bbacab0b515589bee0200bee099bda14c561738ae837ba1" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="asm-tree-9.9.1.pom">
+            <sha256 value="67fee446ba512871300738f0f956f61a500a852f6861ff70f0a3c7bf0c0fa405" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.ow2.asm" name="asm-util" version="9.10.1">
          <artifact name="asm-util-9.10.1.jar">
             <sha256 value="1bb99d091fba2597dc6d51193e9bbcf0d8447e7ed96bd8f0198b18152f09655c" origin="Generated by Gradle"/>
@@ -3984,6 +4922,14 @@
          </artifact>
          <artifact name="asm-util-9.8.pom">
             <sha256 value="24d0970e171e2917b83a8f0f05d50a1cdb5c82e508555b52dbcc9d3361c4f0ec" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.ow2.asm" name="asm-util" version="9.9.1">
+         <artifact name="asm-util-9.9.1.jar">
+            <sha256 value="c5ebbbeaf68126af094b42fa4800f59bc4413abd02d95b9aefad722cd257e207" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="asm-util-9.9.1.pom">
+            <sha256 value="527969d08a4d75f9bdaf9cbf3837e98696a29890bc017d95fca6ff810f0d704c" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.slf4j" name="slf4j-api" version="2.0.1">
@@ -4007,6 +4953,11 @@
             <sha256 value="eaef4584807d812c6a0b6cf839d5e47f50c754327719b9ce081e271d15da6243" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.slf4j" name="slf4j-parent" version="1.7.30">
+         <artifact name="slf4j-parent-1.7.30.pom">
+            <sha256 value="11647956e48a0c5bfb3ac33f6da7e83f341002b6857efd335a505b687be34b75" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.slf4j" name="slf4j-parent" version="2.0.1">
          <artifact name="slf4j-parent-2.0.1.pom">
             <sha256 value="6524c3c92a80ecf4857bc3e110126a52f911f5a4ca25d59919f248497db0271a" origin="Generated by Gradle"/>
@@ -4017,6 +4968,14 @@
             <sha256 value="c307f0424141f1c500ae5cf0d3868e4866cb219ed5e399b66c5a07c61ea21fd5" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.slf4j" name="slf4j-simple" version="1.7.30">
+         <artifact name="slf4j-simple-1.7.30.jar">
+            <sha256 value="8b9279cbff6b9f88594efae3cf02039b6995030eec023ed43928748c41670fee" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="slf4j-simple-1.7.30.pom">
+            <sha256 value="471316b19d6769ec96b835d62ccaaea1f71a8f2ee5124f544615d577a0f0070d" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.sonatype.oss" name="oss-parent" version="7">
          <artifact name="oss-parent-7.pom">
             <sha256 value="b51f8867c92b6a722499557fc3a1fdea77bdf9ef574722fe90ce436a29559454" origin="Generated by Gradle"/>
@@ -4025,6 +4984,22 @@
       <component group="org.sonatype.oss" name="oss-parent" version="9">
          <artifact name="oss-parent-9.pom">
             <sha256 value="fb40265f982548212ff82e362e59732b2187ec6f0d80182885c14ef1f982827a" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.spongepowered" name="mixin" version="0.8.5">
+         <artifact name="mixin-0.8.5.jar">
+            <sha256 value="ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="mixin-0.8.5.pom">
+            <sha256 value="e025d1d85fe18ba8a9bdbf347e2a7cf033d579e2c9046cccab7a8e0deabfb6da" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.spongepowered" name="mixin" version="0.8.7">
+         <artifact name="mixin-0.8.7-processor.jar">
+            <sha256 value="77aac0d515b69b3faf14f25304066bf2b8a55b44b0356d2adcdde20e2d166f77" origin="Generated by Gradle"/>
+         </artifact>
+         <artifact name="mixin-0.8.7.pom">
+            <sha256 value="10b4f80eb1079c9ce60ebd2727c016a13b2e8b82d8915263f2800658de1c6fe5" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.vineflower" name="vineflower" version="1.12.0">

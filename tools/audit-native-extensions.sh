@@ -114,7 +114,7 @@ if [[ -z "$task_asm" ]]; then
     exit 2
 fi
 task_cached_artifacts=$(find .gradle/meldrite/artifacts -name '*.jar' -not -name '*sources*' -printf '%p:' | tr -d '\n')
-task_cp="$task_asm$task_roots:versions/v1_20_1-fabric/mappings/resources:$task_cached_artifacts"
+task_cp="$task_asm$task_roots:versions/v1_20_1-common/mappings/resources:$task_cached_artifacts"
 
 task_fabric_api=$(find "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/0.92.12+1.20.1" \
     -name '*.jar' -not -name '*sources*' -print -quit 2>/dev/null || true)

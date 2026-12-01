@@ -15,8 +15,13 @@ import java.util.zip.GZIPInputStream;
 import org.objectweb.asm.commons.Remapper;
 import org.objectweb.asm.Opcodes;
 
-/** Verified 1.20.1 Spigot/Mojang members, expressed in Fabric intermediary names. */
+/** Verified 1.20.1 plugin ABI aliases, stored in the shared intermediary mapping namespace. */
 public final class LegacyMappings {
+    /**
+     * Converts the plugin tables' intermediary symbols to and from the active
+     * Loader runtime. Each Target binds its actual mappings before loading plugins
+     * or exporting Paper reflection mappings. Development sources use Mojmap.
+     */
     public interface RuntimeNamespace {
         String className(String intermediaryName);
         String intermediaryClassName(String runtimeName);
@@ -26,8 +31,9 @@ public final class LegacyMappings {
 
     private record Symbol(boolean method, String owner, String name, String descriptor) {}
     private record Target(String owner, String name, int access) {}
-    private record LineageKey(String owner, boolean declared) {}
-    private static final String RESOURCE = "/meldrite/mappings/1.20.1-fabric/legacy-names.bin.gz";
+    enum SourceNamespace { LEGACY, MOJANG }
+    private record LineageKey(String owner, boolean declared, SourceNamespace source) {}
+    private static final String RESOURCE = "/meldrite/mappings/1.20.1/legacy-names.bin.gz";
     private static final Pattern INTERMEDIARY_CLASS =
             Pattern.compile("net/minecraft/(?:server/)?class_[0-9]+(?:\\$class_[0-9]+)*");
     private static final LegacyMappings INSTANCE = read();
@@ -49,6 +55,8 @@ public final class LegacyMappings {
     private final Map<String, Map<LineageKey, List<String>>> pluginLineages = new ConcurrentHashMap<>();
     /** Interfaces with at least one implementation that inherits a native class. */
     private final Map<String, java.util.Set<String>> pluginNativeContracts = new ConcurrentHashMap<>();
+    private final Map<String, Map<String, SourceNamespace>> pluginNamespaces = new ConcurrentHashMap<>();
+    private final Map<String, SourceNamespace> pluginDefaults = new ConcurrentHashMap<>();
     private final Map<String, List<Map.Entry<Symbol, Target>>> reflectionIndex;
 
     private LegacyMappings(Map<String, String> classes, Map<String, List<String>> parents, Map<Symbol, Target> members) {
@@ -70,7 +78,28 @@ public final class LegacyMappings {
     }
 
     public static boolean isSubclass(String plugin, String owner, String parent) {
-        return INSTANCE.lineage(plugin, owner, false).contains(INSTANCE.canonicalClass(parent));
+        return isSubclass(plugin, owner, parent, SourceNamespace.LEGACY);
+    }
+
+    static boolean isSubclass(String plugin, String owner, String parent, SourceNamespace source) {
+        return INSTANCE.lineage(plugin, owner, false, source).contains(INSTANCE.canonicalClass(parent, source));
+    }
+
+    static SourceNamespace sourceNamespace(String plugin, String owner) {
+        return INSTANCE.pluginNamespaces.getOrDefault(plugin, Map.of()).getOrDefault(owner,
+                INSTANCE.pluginDefaults.getOrDefault(plugin, SourceNamespace.LEGACY));
+    }
+
+    static void registerSourceNamespace(String plugin, String owner, SourceNamespace source) {
+        INSTANCE.pluginNamespaces.computeIfAbsent(plugin, ignored -> new ConcurrentHashMap<>()).put(owner, source);
+    }
+
+    static boolean hasSourceNamespace(String plugin, String owner) {
+        return INSTANCE.pluginNamespaces.getOrDefault(plugin, Map.of()).containsKey(owner);
+    }
+
+    static void registerDefaultNamespace(String plugin, SourceNamespace source) {
+        INSTANCE.pluginDefaults.put(plugin, source);
     }
 
     static void clearPlugin(String plugin) {
@@ -81,6 +110,8 @@ public final class LegacyMappings {
         INSTANCE.pluginContracts.remove(plugin);
         INSTANCE.pluginLineages.remove(plugin);
         INSTANCE.pluginNativeContracts.remove(plugin);
+        INSTANCE.pluginNamespaces.remove(plugin);
+        INSTANCE.pluginDefaults.remove(plugin);
     }
 
     static void replaceDeclarations(String plugin, String owner) {
@@ -89,7 +120,12 @@ public final class LegacyMappings {
     }
 
     public static String className(String internalName) {
-        String target = INSTANCE.classes.get(internalName);
+        return className(internalName, SourceNamespace.LEGACY);
+    }
+
+    static String className(String internalName, SourceNamespace source) {
+        String target = source == SourceNamespace.MOJANG ? MojangNames.DATA.classes.get(internalName)
+                : INSTANCE.classes.get(internalName);
         if (target != null || INSTANCE.parents.containsKey(internalName)) {
             return runtime.className(target == null ? internalName : target);
         }
@@ -97,34 +133,68 @@ public final class LegacyMappings {
     }
 
     public static String reflectionClassName(String name) {
+        return reflectionClassName(name, SourceNamespace.LEGACY);
+    }
+
+    static String reflectionClassName(String name, SourceNamespace source) {
         if (name.startsWith("[")) {
             if (!name.matches("\\[+(?:L[^;]+;|[ZBCSIJFD])")) return name;
             return new Remapper() {
-                @Override public String map(String internalName) { return className(internalName); }
+                @Override public String map(String internalName) { return className(internalName, source); }
             }.mapDesc(name.replace('.', '/')).replace('/', '.');
         }
         String internal = name.replace('.', '/');
-        String mapped = className(internal);
+        String mapped = className(internal, source);
         return mapped.equals(internal) ? name : mapped.replace('/', '.');
     }
 
-    private static final class AmbiguousReflectionNames {
-        static final java.util.Set<String> CLASSES = read();
-        private static java.util.Set<String> read() {
-            String resource = "/meldrite/mappings/1.20.1-fabric/reflection-names.tiny.gz";
+    private static final class MojangNames {
+        static final MojangNames DATA = read();
+        final Map<String, String> classes;
+        final Map<Symbol, Target> members;
+        final Map<String, List<Map.Entry<Symbol, Target>>> reflectionIndex;
+
+        private MojangNames(Map<String, String> classes, Map<Symbol, Target> members) {
+            this.classes = Map.copyOf(classes);
+            this.members = Map.copyOf(members);
+            var index = new HashMap<String, List<Map.Entry<Symbol, Target>>>();
+            members.forEach((symbol, target) -> index.computeIfAbsent(
+                    reflectionKey(symbol.method, symbol.owner, symbol.name), ignored -> new ArrayList<>())
+                    .add(Map.entry(symbol, target)));
+            index.replaceAll((key, values) -> List.copyOf(values));
+            reflectionIndex = Map.copyOf(index);
+        }
+
+        private static MojangNames read() {
+            String resource = "/meldrite/mappings/1.20.1/reflection-names.tiny.gz";
             try (var input = LegacyMappings.class.getResourceAsStream(resource)) {
                 if (input == null) throw new IOException("REFLECTION_MAPPINGS_MISSING: " + resource);
                 try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
                         new GZIPInputStream(input), java.nio.charset.StandardCharsets.UTF_8))) {
-                    var result = new HashSet<String>();
+                    if (!"tiny\t2\t0\tintermediary\tmojang".equals(reader.readLine()))
+                        throw new IOException("REFLECTION_MAPPINGS_FORMAT_INVALID");
+                    var classes = new HashMap<String, String>();
+                    var members = new HashMap<Symbol, Target>();
+                    var verified = new HashMap<Symbol, Target>();
+                    INSTANCE.members.forEach((symbol, target) -> verified.putIfAbsent(
+                            new Symbol(symbol.method, symbol.owner, target.name, symbol.descriptor), target));
+                    String owner = null;
                     for (String line; (line = reader.readLine()) != null;) {
                         String[] columns = line.split("\t", -1);
                         if (columns.length == 3 && columns[0].equals("c")) {
-                            String legacy = INSTANCE.classes.get(columns[2]);
-                            if (legacy != null && !legacy.equals(columns[1])) result.add(columns[2]);
-                        }
+                            owner = columns[1];
+                            classes.put(columns[2], owner);
+                        } else if (owner != null && columns.length == 5 && columns[0].isEmpty()
+                                && (columns[1].equals("f") || columns[1].equals("m"))) {
+                            boolean method = columns[1].equals("m");
+                            var neutral = new Symbol(method, owner, columns[3], columns[2]);
+                            Target target = verified.get(neutral);
+                            if (target == null) throw new IOException("MOJANG_MAPPING_TARGET_MISSING: " + neutral);
+                            members.put(new Symbol(method, owner, columns[4], columns[2]), target);
+                            members.putIfAbsent(neutral, target);
+                        } else throw new IOException("REFLECTION_MAPPINGS_ENTRY_INVALID");
                     }
-                    return java.util.Set.copyOf(result);
+                    return new MojangNames(classes, members);
                 }
             } catch (IOException failure) { throw new ExceptionInInitializerError(failure); }
         }
@@ -137,17 +207,18 @@ public final class LegacyMappings {
             if (type >= name.length() || name.charAt(type) != 'L' || !name.endsWith(";")) return false;
             name = name.substring(type + 1, name.length() - 1);
         }
-        return AmbiguousReflectionNames.CLASSES.contains(name);
+        String mojang = MojangNames.DATA.classes.get(name);
+        String legacy = INSTANCE.classes.get(name);
+        return mojang != null && legacy != null && !mojang.equals(legacy);
     }
 
     /**
      * Paper's reobf.tiny protocol calls its server-runtime column "spigot".
-     * Export the real active Fabric symbols in that column, without changing
-     * reflection objects or inferring which input namespace a caller intended.
+     * Export the symbols supplied by the active Target's RuntimeNamespace.
      */
     public static void writePaperReflectionMappings(java.io.OutputStream destination) throws IOException {
         RuntimeNamespace namespace = runtime;
-        String resource = "/meldrite/mappings/1.20.1-fabric/reflection-names.tiny.gz";
+        String resource = "/meldrite/mappings/1.20.1/reflection-names.tiny.gz";
         try (var input = LegacyMappings.class.getResourceAsStream(resource)) {
             if (input == null) throw new IOException("REFLECTION_MAPPINGS_MISSING: " + resource);
             try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
@@ -185,9 +256,10 @@ public final class LegacyMappings {
     }
 
     static void registerHierarchy(String plugin, String owner, String superclass, String[] interfaces, int access) {
+        SourceNamespace source = sourceNamespace(plugin, owner);
         var inheritance = new ArrayList<String>();
-        if (superclass != null) inheritance.add(superclass);
-        inheritance.addAll(List.of(interfaces));
+        if (superclass != null) inheritance.add(INSTANCE.canonicalClass(superclass, source));
+        for (String contract : interfaces) inheritance.add(INSTANCE.canonicalClass(contract, source));
         var local = INSTANCE.pluginParents.computeIfAbsent(plugin, ignored -> new ConcurrentHashMap<>());
         List<String> previous = local.put(owner, List.copyOf(inheritance));
         var children = INSTANCE.pluginChildren.computeIfAbsent(plugin, ignored -> new ConcurrentHashMap<>());
@@ -219,18 +291,31 @@ public final class LegacyMappings {
     }
 
     static String fieldName(String plugin, String owner, String name, String descriptor) {
-        return INSTANCE.memberName(plugin, false, owner, name, descriptor);
+        return fieldName(plugin, owner, name, descriptor, SourceNamespace.LEGACY);
+    }
+
+    static String fieldName(String plugin, String owner, String name, String descriptor, SourceNamespace source) {
+        return INSTANCE.memberName(plugin, false, owner, name, descriptor, source);
     }
 
     static String methodName(String plugin, String owner, String name, String descriptor) {
+        return methodName(plugin, owner, name, descriptor, SourceNamespace.LEGACY);
+    }
+
+    static String methodName(String plugin, String owner, String name, String descriptor, SourceNamespace source) {
         if (name.startsWith("<")) return name;
-        return INSTANCE.memberName(plugin, true, owner, name, descriptor);
+        return INSTANCE.memberName(plugin, true, owner, name, descriptor, source);
     }
 
     static List<String> reflectionMemberNames(Class<?> owner, String name, boolean method, String parameterDescriptor, boolean declared) {
-        String canonical = INSTANCE.canonicalClass(owner.getName().replace('.', '/'));
+        return reflectionMemberNames(owner, name, method, parameterDescriptor, declared, SourceNamespace.LEGACY);
+    }
+
+    static List<String> reflectionMemberNames(Class<?> owner, String name, boolean method, String parameterDescriptor,
+                                               boolean declared, SourceNamespace source) {
+        String canonical = runtime.intermediaryClassName(owner.getName().replace('.', '/'));
         var names = new ArrayList<String>();
-        List<String> inheritance = INSTANCE.lineage("", canonical, declared);
+        List<String> inheritance = INSTANCE.lineage("", canonical, declared, source);
         if (!INSTANCE.parents.containsKey(canonical)) {
             // Plugin overrides have already been renamed. Resolve their native
             // signature through the real class hierarchy; the reflection helper
@@ -242,16 +327,17 @@ public final class LegacyMappings {
             while (!pending.isEmpty()) {
                 Class<?> next = pending.removeFirst();
                 if (!visited.add(next)) continue;
-                String nextName = INSTANCE.canonicalClass(next.getName().replace('.', '/'));
+                String nextName = runtime.intermediaryClassName(next.getName().replace('.', '/'));
                 if (INSTANCE.parents.containsKey(nextName)) nativeAncestors.add(nextName);
                 else if (method && (!declared || next == owner)) {
                     for (var declaration : next.getDeclaredMethods()) {
-                        String descriptor = canonicalDescriptor(org.objectweb.asm.Type.getMethodDescriptor(declaration));
+                        String descriptor = runtimeDescriptor(org.objectweb.asm.Type.getMethodDescriptor(declaration));
                         if (parameterDescriptor != null && !descriptor.startsWith(parameterDescriptor)) continue;
                         Symbol symbol = new Symbol(true, nextName, name, descriptor);
                         INSTANCE.pluginDeclarations.forEach((plugin, owners) -> {
                             if (owners.getOrDefault(nextName, Map.of()).containsKey(symbol)) {
-                                String mapped = INSTANCE.memberName(plugin, true, nextName, name, descriptor);
+                                String mapped = INSTANCE.memberName(plugin, true, nextName, name, descriptor,
+                                        sourceNamespace(plugin, nextName));
                                 if (!mapped.equals(name) && !names.contains(mapped)) names.add(mapped);
                             }
                         });
@@ -263,7 +349,8 @@ public final class LegacyMappings {
             inheritance = nativeAncestors;
         }
         for (String ancestor : inheritance) {
-            for (var entry : INSTANCE.reflectionIndex.getOrDefault(reflectionKey(method, ancestor, name), List.of())) {
+            var index = source == SourceNamespace.MOJANG ? MojangNames.DATA.reflectionIndex : INSTANCE.reflectionIndex;
+            for (var entry : index.getOrDefault(reflectionKey(method, ancestor, name), List.of())) {
                 Symbol key = entry.getKey();
                 if (parameterDescriptor == null || key.descriptor.startsWith(parameterDescriptor)) {
                     Target target = entry.getValue();
@@ -279,23 +366,53 @@ public final class LegacyMappings {
     }
 
     static String canonicalDescriptor(String descriptor) {
+        return canonicalDescriptor(descriptor, SourceNamespace.LEGACY);
+    }
+
+    static String canonicalDescriptor(String descriptor, SourceNamespace source) {
         Remapper remapper = new Remapper() {
-            @Override public String map(String name) { return INSTANCE.canonicalClass(name); }
+            @Override public String map(String name) { return INSTANCE.canonicalClass(name, source); }
         };
         return descriptor.startsWith("(") ? remapper.mapMethodDesc(descriptor) : remapper.mapDesc(descriptor);
     }
 
-    private String memberName(String plugin, boolean method, String owner, String name, String descriptor) {
-        String canonicalDescriptor = canonicalDescriptor(descriptor);
+    static String runtimeDescriptor(String descriptor) {
+        Remapper remapper = new Remapper() {
+            @Override public String map(String name) { return runtime.intermediaryClassName(name); }
+        };
+        return descriptor.startsWith("(") ? remapper.mapMethodDesc(descriptor) : remapper.mapDesc(descriptor);
+    }
+
+    static boolean isLegacyOnlyClass(String name) {
+        return name.startsWith("net/minecraft/") && INSTANCE.classes.containsKey(name)
+                && !MojangNames.DATA.classes.containsKey(name)
+                && !INSTANCE.parents.containsKey(name);
+    }
+
+    static boolean hasNativeMember(boolean method, String owner, String name, String descriptor, SourceNamespace source) {
+        if (!owner.startsWith("net/minecraft/")) return false;
+        String signature = canonicalDescriptor(descriptor, source);
+        for (String ancestor : INSTANCE.lineage("", owner, false, source)) {
+            if (INSTANCE.memberTable(source).containsKey(new Symbol(method, ancestor, name, signature))) return true;
+        }
+        return false;
+    }
+
+    private Map<Symbol, Target> memberTable(SourceNamespace source) {
+        return source == SourceNamespace.MOJANG ? MojangNames.DATA.members : members;
+    }
+
+    private String memberName(String plugin, boolean method, String owner, String name, String descriptor, SourceNamespace source) {
+        String canonicalDescriptor = canonicalDescriptor(descriptor, source);
         Map<String, Map<Symbol, Integer>> declarations = pluginDeclarations.getOrDefault(plugin, Map.of());
-        for (String ancestor : lineage(plugin, owner, false)) {
+        for (String ancestor : lineage(plugin, owner, false, source)) {
             Symbol symbol = new Symbol(method, ancestor, name, canonicalDescriptor);
             Integer declaration = declarations.getOrDefault(ancestor, Map.of()).get(symbol);
             if (declaration != null) {
                 if (!method || (declaration & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) != 0) return name;
-                return overrideName(plugin, ancestor, name, canonicalDescriptor);
+                return overrideName(plugin, ancestor, name, canonicalDescriptor, sourceNamespace(plugin, ancestor));
             }
-            Target target = members.get(symbol);
+            Target target = memberTable(source).get(symbol);
             if (target != null) {
                 return method ? runtime.methodName(target.owner, target.name, canonicalDescriptor)
                         : runtime.fieldName(target.owner, target.name, canonicalDescriptor);
@@ -304,12 +421,12 @@ public final class LegacyMappings {
         return name;
     }
 
-    private String overrideName(String plugin, String owner, String name, String descriptor) {
-        Target direct = overrideTarget(plugin, owner, name, descriptor);
+    private String overrideName(String plugin, String owner, String name, String descriptor, SourceNamespace source) {
+        Target direct = overrideTarget(plugin, owner, name, descriptor, source);
         if (direct != null) return runtime.methodName(direct.owner, direct.name, descriptor);
         var targets = new HashSet<Target>();
         var interfaces = pluginInterfaces.getOrDefault(plugin, java.util.Set.of());
-        for (String ancestor : lineage(plugin, owner, false)) {
+        for (String ancestor : lineage(plugin, owner, false, source)) {
             if (interfaces.contains(ancestor)) targets.addAll(interfaceTargets(plugin, ancestor, name, descriptor));
         }
         if (targets.isEmpty()) return name;
@@ -324,9 +441,9 @@ public final class LegacyMappings {
         return mapped;
     }
 
-    private Target overrideTarget(String plugin, String owner, String name, String descriptor) {
-        for (String ancestor : lineage(plugin, owner, false)) {
-            Target target = members.get(new Symbol(true, ancestor, name, descriptor));
+    private Target overrideTarget(String plugin, String owner, String name, String descriptor, SourceNamespace source) {
+        for (String ancestor : lineage(plugin, owner, false, source)) {
+            Target target = memberTable(source).get(new Symbol(true, ancestor, name, descriptor));
             if (target != null && (target.access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) == 0
                     && (target.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) != 0) {
                 return target;
@@ -352,7 +469,7 @@ public final class LegacyMappings {
                     while (!pending.isEmpty()) {
                         String next = pending.removeFirst();
                         if (!visited.add(next)) continue;
-                        Target target = overrideTarget(plugin, next, name, descriptor);
+                        Target target = overrideTarget(plugin, next, name, descriptor, sourceNamespace(plugin, next));
                         if (target != null) result.add(target);
                         pending.addAll(children.getOrDefault(next, java.util.Set.of()));
                     }
@@ -364,22 +481,22 @@ public final class LegacyMappings {
         return (method ? "M" : "F") + owner + ":" + name;
     }
 
-    private String canonicalClass(String name) {
-        String alias = classes.get(name);
-        if (alias != null) return alias;
+    private String canonicalClass(String name, SourceNamespace source) {
         // Intermediary names are already canonical. Calling unmapClassName on
         // them would turn them back into official names and break descriptors.
         if (INTERMEDIARY_CLASS.matcher(name).matches()) return name;
+        String alias = source == SourceNamespace.MOJANG ? MojangNames.DATA.classes.get(name) : classes.get(name);
+        if (alias != null) return alias;
         return runtime.intermediaryClassName(name);
     }
 
-    private List<String> lineage(String plugin, String owner, boolean declared) {
+    private List<String> lineage(String plugin, String owner, boolean declared, SourceNamespace source) {
         Map<LineageKey, List<String>> cache = pluginLineages.computeIfAbsent(plugin,
                 ignored -> new ConcurrentHashMap<>());
-        return cache.computeIfAbsent(new LineageKey(owner, declared), ignored -> computeLineage(plugin, owner, declared));
+        return cache.computeIfAbsent(new LineageKey(owner, declared, source), ignored -> computeLineage(plugin, owner, declared, source));
     }
 
-    private List<String> computeLineage(String plugin, String owner, boolean declared) {
+    private List<String> computeLineage(String plugin, String owner, boolean declared, SourceNamespace namespace) {
         var result = new ArrayList<String>();
         var pending = new ArrayDeque<String>();
         var visited = new HashSet<String>();
@@ -387,7 +504,7 @@ public final class LegacyMappings {
         Map<String, List<String>> local = pluginParents.getOrDefault(plugin, Map.of());
         while (!pending.isEmpty()) {
             String source = pending.removeFirst();
-            String canonical = canonicalClass(source);
+            String canonical = canonicalClass(source, namespace);
             if (!visited.add(canonical)) continue;
             result.add(canonical);
             if (!declared) {
@@ -414,7 +531,7 @@ public final class LegacyMappings {
             for (var entry : local.entrySet()) {
                 if (nativeOwners.contains(entry.getKey())) continue;
                 for (String parent : entry.getValue()) {
-                    String canonical = canonicalClass(parent);
+                    String canonical = canonicalClass(parent, sourceNamespace(plugin, entry.getKey()));
                     if (parents.containsKey(canonical) || nativeOwners.contains(parent) || nativeOwners.contains(canonical)) {
                         if (nativeOwners.add(entry.getKey())) changed = true;
                         break;
@@ -425,7 +542,7 @@ public final class LegacyMappings {
         var result = new HashSet<String>();
         var interfaces = pluginInterfaces.getOrDefault(plugin, java.util.Set.of());
         for (String nativeOwner : nativeOwners) {
-            for (String ancestor : lineage(plugin, nativeOwner, false)) {
+            for (String ancestor : lineage(plugin, nativeOwner, false, sourceNamespace(plugin, nativeOwner))) {
                 if (interfaces.contains(ancestor)) result.add(ancestor);
             }
         }

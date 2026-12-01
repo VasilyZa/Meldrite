@@ -2,8 +2,8 @@ package dev.meldrite.v1201.compat;
 
 import java.util.Locale;
 import net.fabricmc.fabric.api.util.TriState;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.v1_20_R1.entity.CraftHumanEntity;
 
@@ -17,9 +17,18 @@ public final class FabricPermissionBridge {
             return true;
         } catch (ClassNotFoundException absent) { return false; }
     }
-    public static void install() { if (AVAILABLE) Api.install(); }
+    public static void install() {
+        if (AVAILABLE) {
+            Api.install();
+            NativePermissions.bind((source, node) -> {
+                var decision = Api.query(source, node);
+                return decision == TriState.DEFAULT ? net.kyori.adventure.util.TriState.NOT_SET
+                        : net.kyori.adventure.util.TriState.byBoolean(decision == TriState.TRUE);
+            });
+        }
+    }
     static boolean isAvailable() { return AVAILABLE; }
-    static TriState query(ServerCommandSource source, String node) {
+    static TriState query(CommandSourceStack source, String node) {
         return !AVAILABLE || source == null ? TriState.DEFAULT : Api.query(source, node);
     }
     private static final class Api {
@@ -28,24 +37,28 @@ public final class FabricPermissionBridge {
         static synchronized void install() {
             if (installed) return;
             var event = me.lucko.fabric.api.permissions.v0.PermissionCheckEvent.EVENT;
-            var fallback = new net.minecraft.util.Identifier("meldrite", "bukkit_permissions");
+            var fallback = new net.minecraft.resources.ResourceLocation("meldrite", "bukkit_permissions");
             event.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, fallback);
             event.register(fallback, (source, node) -> {
-                if (Boolean.TRUE.equals(QUERYING.get()) || !(source instanceof ServerCommandSource command)
-                        || !(command.getEntity() instanceof ServerPlayerEntity player) || Bukkit.getServer() == null)
+                if (Boolean.TRUE.equals(QUERYING.get()) || !(source instanceof CommandSourceStack command)
+                        || !(command.getEntity() instanceof ServerPlayer player) || Bukkit.getServer() == null)
                     return TriState.DEFAULT;
-                var facade = Bukkit.getPlayer(player.getUuid());
+                var facade = Bukkit.getPlayer(player.getUUID());
                 return facade instanceof CraftHumanEntity human
-                        ? human.meldrite$bukkitPermissionValue(node.toLowerCase(Locale.ENGLISH)) : TriState.DEFAULT;
+                        ? fabricValue(human.meldrite$bukkitPermissionValue(node.toLowerCase(Locale.ENGLISH))) : TriState.DEFAULT;
             });
             installed = true;
         }
-        static TriState query(ServerCommandSource source, String node) {
+        static TriState query(CommandSourceStack source, String node) {
             // A provider may delegate to Bukkit; it must reach the local fallback without recursion.
             if (Boolean.TRUE.equals(QUERYING.get())) return TriState.DEFAULT;
             QUERYING.set(true);
             try { return me.lucko.fabric.api.permissions.v0.Permissions.getPermissionValue(source, node); }
             finally { QUERYING.remove(); }
+        }
+        private static TriState fabricValue(net.kyori.adventure.util.TriState value) {
+            return value == net.kyori.adventure.util.TriState.NOT_SET ? TriState.DEFAULT
+                    : TriState.of(value == net.kyori.adventure.util.TriState.TRUE);
         }
     }
 }

@@ -1,4 +1,33 @@
 {
+  "sharedNativeSources": {
+    "sourceSets": {
+      "1.20.1-fabric": {
+        "bridge": [
+          "main"
+        ],
+        "bootstrap": [
+          "main",
+          "vector"
+        ]
+      },
+      "1.20.1-forge": {
+        "bridge": [
+          "main"
+        ],
+        "bootstrap": [
+          "main"
+        ]
+      }
+    },
+    "forbiddenPrefixes": [
+      "net.fabricmc.",
+      "net/fabricmc/",
+      "net.minecraftforge.",
+      "net/minecraftforge/",
+      "cpw.mods.",
+      "cpw/mods/"
+    ]
+  },
   "modules": {
     "foundation": {
       "path": "modules/foundation",
@@ -7,6 +36,10 @@
       "allowedExternalCompileDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -33,6 +66,10 @@
       "allowedExternalCompileDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -59,6 +96,10 @@
       "allowedExternalCompileDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -155,6 +196,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -186,10 +231,22 @@
         ":scheduler",
         ":commands"
       ],
-      "allowedExternalCompileDependencies": [],
-      "allowedExternalRuntimeDependencies": [],
-      "dependencyPurposes": {},
+      "allowedExternalCompileDependencies": [
+        "com.mojang:authlib",
+        "org.ow2.asm:asm"
+      ],
+      "allowedExternalRuntimeDependencies": [
+        "org.ow2.asm:asm"
+      ],
+      "dependencyPurposes": {
+        "com.mojang:authlib": "Compile the existing public player-profile bridge against the server-provided GameProfile and signed Property ABI.",
+        "org.ow2.asm:asm": "Transform plugin bytecode and project the locked Paper API with the existing compatibility transforms."
+      },
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -199,8 +256,38 @@
         "org.bukkit.craftbukkit.",
         "org/bukkit/craftbukkit/"
       ],
+      "allowedOwnClassPrefixes": [
+        "org/bukkit/craftbukkit/"
+      ],
+      "allowedStringReferencePrefixes": {
+        "dev/meldrite/paper/compat/EntityAbiTransform.class": [
+          "net/minecraft/"
+        ],
+        "dev/meldrite/paper/compat/InternalAccessDetector.class": [
+          "net.minecraft.",
+          "org.bukkit.craftbukkit."
+        ],
+        "dev/meldrite/paper/compat/LegacyMappings.class": [
+          "net/minecraft/"
+        ],
+        "dev/meldrite/paper/compat/LegacyNameTransform.class": [
+          "net.minecraft.",
+          "net/minecraft/",
+          "org.bukkit.craftbukkit.",
+          "org/bukkit/craftbukkit/"
+        ],
+        "dev/meldrite/paper/compat/LegacyTextConstructorTransform.class": [
+          "net/minecraft/"
+        ]
+      },
+      "allowedResourcePaths": [
+        "meldrite/mappings/1.20.1/provenance.properties"
+      ],
+      "allowedFileDependencyHashes": {
+        "adapters/paper-1.20.1/build/api/paper-api-1.20.1-meldrite.jar": "d9eeed5fde456d6f1db27002e2304c0e92eba463252d9da7d634cf9de11306c5"
+      },
       "fileDependencyContract": "contracts/profiles/paper-1.20.1/api-index.json",
-      "fileDependencyPurpose": "Compile/link the exact locked API and authoritative public dependency providers; neutral runtime has no file-JAR exemption."
+      "fileDependencyPurpose": "Compile/link the exact locked API and authoritative public providers, plus the SHA-256-pinned Paper API projection produced by PotionEffectRegistryTransform."
     },
     "paper-1211": {
       "path": "adapters/paper-1.21.1",
@@ -222,6 +309,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -232,7 +323,9 @@
         "org/bukkit/craftbukkit/"
       ],
       "fileDependencyContract": "contracts/profiles/paper-1.21.1/api-index.json",
-      "additionalFileDependencyContracts": ["contracts/profiles/paper-1.20.1/adventure-providers.json"],
+      "additionalFileDependencyContracts": [
+        "contracts/profiles/paper-1.20.1/adventure-providers.json"
+      ],
       "fileDependencyPurpose": "Compile/link the exact locked 1.21.1 API and authoritative public dependency providers; neutral runtime has no file-JAR exemption."
     },
     "plugin-classloading": {
@@ -245,6 +338,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -273,6 +370,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -299,6 +400,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -326,6 +431,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -353,6 +462,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -382,6 +495,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -409,6 +526,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -437,6 +558,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -468,6 +593,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",
@@ -522,58 +651,130 @@
     "v1201-bridge-fabric": {
       "path": "versions/v1_20_1-fabric/bridge",
       "gradlePath": ":v1201-bridge-fabric",
-      "allowedProjectDependencies": [":bridge-spi", ":extension-api"],
+      "allowedProjectDependencies": [
+        ":bridge-spi",
+        ":extension-api"
+      ],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
       "allowedExternalCompilePrefixes": [
-        "com.github.oshi:", "com.google.code.gson:", "com.google.guava:", "com.ibm.icu:",
-        "com.mojang:", "commons-codec:", "commons-io:", "commons-logging:",
-        "io.github.llamalad7:", "io.netty:", "it.unimi.dsi:", "net.fabricmc:",
-        "net.java.dev.jna:", "net.minecraft:", "net.sf.jopt-simple:", "org.apache.commons:",
-        "org.apache.httpcomponents:", "org.apache.logging.log4j:", "org.jetbrains:", "org.joml:",
-        "org.lwjgl:", "org.ow2.asm:", "org.slf4j:", "remapped.net.fabricmc.fabric-api:"
+        "com.github.oshi:",
+        "com.google.code.gson:",
+        "com.google.guava:",
+        "com.ibm.icu:",
+        "com.mojang:",
+        "commons-codec:",
+        "commons-io:",
+        "commons-logging:",
+        "io.github.llamalad7:",
+        "io.netty:",
+        "it.unimi.dsi:",
+        "net.fabricmc:",
+        "net.java.dev.jna:",
+        "net.minecraft:",
+        "net.sf.jopt-simple:",
+        "org.apache.commons:",
+        "org.apache.httpcomponents:",
+        "org.apache.logging.log4j:",
+        "org.jetbrains:",
+        "org.joml:",
+        "org.lwjgl:",
+        "org.ow2.asm:",
+        "org.slf4j:",
+        "remapped.net.fabricmc.fabric-api:"
       ],
       "allowedExternalRuntimePrefixes": [
-        "com.github.oshi:", "com.google.code.gson:", "com.google.guava:", "com.ibm.icu:",
-        "com.mojang:", "commons-codec:", "commons-io:", "commons-logging:",
-        "io.github.llamalad7:", "io.netty:", "it.unimi.dsi:", "net.fabricmc:",
-        "net.java.dev.jna:", "net.minecraft:", "net.sf.jopt-simple:", "org.apache.commons:",
-        "org.apache.httpcomponents:", "org.apache.logging.log4j:", "org.joml:", "org.lwjgl:",
-        "org.ow2.asm:", "org.slf4j:", "remapped.net.fabricmc.fabric-api:"
+        "com.github.oshi:",
+        "com.google.code.gson:",
+        "com.google.guava:",
+        "com.ibm.icu:",
+        "com.mojang:",
+        "commons-codec:",
+        "commons-io:",
+        "commons-logging:",
+        "io.github.llamalad7:",
+        "io.netty:",
+        "it.unimi.dsi:",
+        "net.fabricmc:",
+        "net.java.dev.jna:",
+        "net.minecraft:",
+        "net.sf.jopt-simple:",
+        "org.apache.commons:",
+        "org.apache.httpcomponents:",
+        "org.apache.logging.log4j:",
+        "org.joml:",
+        "org.lwjgl:",
+        "org.ow2.asm:",
+        "org.slf4j:",
+        "remapped.net.fabricmc.fabric-api:"
       ],
-      "allowedForbiddenExternalGroups": ["net.fabricmc", "net.minecraft"],
+      "allowedForbiddenExternalGroups": [
+        "net.fabricmc",
+        "net.minecraft"
+      ],
       "dependencyPurposes": {
-        "com.github.oshi:": "Fabric server runtime support.", "com.google.code.gson:": "Fabric server runtime support.",
-        "com.google.guava:": "Fabric server runtime support.", "com.ibm.icu:": "Fabric server runtime support.",
-        "com.mojang:": "Minecraft 1.20.1 server runtime.", "commons-codec:": "Minecraft 1.20.1 server runtime.",
-        "commons-io:": "Minecraft 1.20.1 server runtime.", "commons-logging:": "Minecraft 1.20.1 server runtime.",
-        "io.github.llamalad7:": "Fabric loader runtime support.", "io.netty:": "Minecraft 1.20.1 networking runtime.",
-        "it.unimi.dsi:": "Minecraft 1.20.1 server runtime.", "net.fabricmc:": "Locked Fabric loader and mappings.",
-        "net.java.dev.jna:": "Minecraft 1.20.1 server runtime.", "net.minecraft:": "Locked Minecraft 1.20.1 runtime.",
-        "net.sf.jopt-simple:": "Minecraft 1.20.1 server runtime.", "org.apache.commons:": "Minecraft 1.20.1 server runtime.",
-        "org.apache.httpcomponents:": "Minecraft 1.20.1 server runtime.", "org.apache.logging.log4j:": "Minecraft 1.20.1 logging runtime.",
-        "org.jetbrains:": "Locked Fabric/Minecraft annotations.", "org.joml:": "Minecraft 1.20.1 math runtime.",
-        "org.lwjgl:": "Minecraft 1.20.1 native runtime.", "org.ow2.asm:": "Fabric loader bytecode runtime.",
-        "org.slf4j:": "Fabric/Minecraft logging runtime.", "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.12 runtime."
-      },
-      "allowedFileDependencyHashes": {
-        ".gradle/caches/fabric-loom/1.20.1/net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2/mappings.jar": "cba44a40bb16403e0eebe63757f8ad7f0e37c547c5946c7c7c11572f8e568341"
+        "com.github.oshi:": "Fabric server runtime support.",
+        "com.google.code.gson:": "Fabric server runtime support.",
+        "com.google.guava:": "Fabric server runtime support.",
+        "com.ibm.icu:": "Fabric server runtime support.",
+        "com.mojang:": "Minecraft 1.20.1 server runtime.",
+        "commons-codec:": "Minecraft 1.20.1 server runtime.",
+        "commons-io:": "Minecraft 1.20.1 server runtime.",
+        "commons-logging:": "Minecraft 1.20.1 server runtime.",
+        "io.github.llamalad7:": "Fabric loader runtime support.",
+        "io.netty:": "Minecraft 1.20.1 networking runtime.",
+        "it.unimi.dsi:": "Minecraft 1.20.1 server runtime.",
+        "net.fabricmc:": "Locked Fabric loader and mappings.",
+        "net.java.dev.jna:": "Minecraft 1.20.1 server runtime.",
+        "net.minecraft:": "Locked Minecraft 1.20.1 runtime.",
+        "net.sf.jopt-simple:": "Minecraft 1.20.1 server runtime.",
+        "org.apache.commons:": "Minecraft 1.20.1 server runtime.",
+        "org.apache.httpcomponents:": "Minecraft 1.20.1 server runtime.",
+        "org.apache.logging.log4j:": "Minecraft 1.20.1 logging runtime.",
+        "org.jetbrains:": "Locked Fabric/Minecraft annotations.",
+        "org.joml:": "Minecraft 1.20.1 math runtime.",
+        "org.lwjgl:": "Minecraft 1.20.1 native runtime.",
+        "org.ow2.asm:": "Fabric loader bytecode runtime.",
+        "org.slf4j:": "Fabric/Minecraft logging runtime.",
+        "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.12 runtime."
       },
       "forbiddenPrefixes": [
-        "org.spongepowered.", "org/spongepowered/", "org.bukkit.", "org/bukkit/",
-        "com.destroystokyo.paper.", "com/destroystokyo/paper/", "io.papermc.paper.",
-        "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
+        "org.spongepowered.",
+        "org/spongepowered/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/"
       ],
       "allowedReferencePrefixes": {
-        "dev/meldrite/v1201/craft/": ["org.bukkit.", "org/bukkit/"],
-        "org/bukkit/craftbukkit/v1_20_R1/": ["org.bukkit.", "org/bukkit/"]
+        "dev/meldrite/v1201/craft/": [
+          "org.bukkit.",
+          "org/bukkit/"
+        ],
+        "org/bukkit/craftbukkit/v1_20_R1/": [
+          "org.bukkit.",
+          "org/bukkit/"
+        ]
+      },
+      "allowedFileDependencyArchiveEntries": {
+        ".gradle/caches/fabric-loom/1.20.1/loom.mappings.1_20_1.layered+hash.2198-v2/mappings.jar": {
+          "mappings/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mappings/mappings.tiny": "c049036e9df48ebf4e64ccd597c5a86b945bc4ef2a5540cb05acf91cbf012209"
+        }
       }
     },
     "v1211-bridge-fabric": {
       "path": "versions/v1_21_1-fabric/bridge",
       "gradlePath": ":v1211-bridge-fabric",
       "maxJavaMajor": 65,
-      "allowedProjectDependencies": [":bridge-spi", ":extension-api"],
+      "allowedProjectDependencies": [
+        ":bridge-spi",
+        ":extension-api"
+      ],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
@@ -594,7 +795,14 @@
       "path": "versions/v1_21_1-fabric/bootstrap",
       "gradlePath": ":v1211-bootstrap-fabric",
       "maxJavaMajor": 65,
-      "allowedProjectDependencies": [":adventure", ":bootstrap-common", ":bridge-spi", ":paper-1211", ":plugin-classloading", ":v1211-bridge-fabric"],
+      "allowedProjectDependencies": [
+        ":adventure",
+        ":bootstrap-common",
+        ":bridge-spi",
+        ":paper-1211",
+        ":plugin-classloading",
+        ":v1211-bridge-fabric"
+      ],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
       "allowedExternalCompilePrefixes": [
@@ -640,7 +848,10 @@
         "org.slf4j:",
         "remapped.net.fabricmc.fabric-api:"
       ],
-      "allowedForbiddenExternalGroups": ["net.fabricmc", "net.minecraft"],
+      "allowedForbiddenExternalGroups": [
+        "net.fabricmc",
+        "net.minecraft"
+      ],
       "dependencyPurposes": {
         "com.github.oshi:": "Fabric server runtime support.",
         "com.google.code.gson:": "Fabric server runtime support.",
@@ -663,14 +874,285 @@
         "org.slf4j:": "Fabric/Minecraft logging runtime.",
         "remapped.net.fabricmc.fabric-api:": "Locked Fabric API lifecycle runtime."
       },
-      "allowedFileDependencyHashes": {
-        ".gradle/caches/fabric-loom/1.21.1/net.fabricmc.yarn.1_21_1.1.21.1+build.3-v2/mappings.jar": "5f84694a54f431788ee98c216f071e1de621e439a869ffaa61d8a64a8b87aad7"
-      },
       "fileDependencyContract": "contracts/profiles/paper-1.21.1/api-index.json",
-      "additionalFileDependencyContracts": ["contracts/profiles/paper-1.20.1/adventure-providers.json"],
+      "additionalFileDependencyContracts": [
+        "contracts/profiles/paper-1.20.1/adventure-providers.json"
+      ],
       "fileDependencyPurpose": "Use the exact locked 1.21.1 Paper API and public Adventure providers; no mutable file dependency is accepted.",
-      "allowedResourcePaths": ["meldrite/api-providers.properties", "craft-abi.json"],
+      "allowedResourcePaths": [
+        "meldrite/api-providers.properties",
+        "craft-abi.json"
+      ],
       "forbiddenPrefixes": [
+        "org.spongepowered.",
+        "org/spongepowered/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/"
+      ],
+      "allowedFileDependencyArchiveEntries": {
+        ".gradle/caches/fabric-loom/1.21.1/loom.mappings.1_21_1.layered+hash.2198-v2/mappings.jar": {
+          "mappings/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mappings/mappings.tiny": "6dfd4ab0691e96bf5dbaf75f0900786bdb534b144c8438e4c2a765145f1e524a"
+        }
+      }
+    },
+    "v1201-bootstrap-fabric": {
+      "path": "versions/v1_20_1-fabric/bootstrap",
+      "gradlePath": ":v1201-bootstrap-fabric",
+      "allowedProjectDependencies": [
+        ":adventure",
+        ":bootstrap-common",
+        ":bridge-spi",
+        ":paper-1201",
+        ":plugin-classloading",
+        ":v1201-bridge-fabric",
+        ":craft-common",
+        ":api-services",
+        ":scheduler"
+      ],
+      "allowedExternalCompileDependencies": [
+        "remapped.me.lucko:fabric-permissions-api-c2d2b86c"
+      ],
+      "allowedExternalRuntimeDependencies": [],
+      "allowedExternalCompilePrefixes": [
+        "com.github.oshi:",
+        "com.google.code.gson:",
+        "com.google.guava:",
+        "com.ibm.icu:",
+        "com.mojang:",
+        "commons-codec:",
+        "commons-io:",
+        "commons-logging:",
+        "io.github.llamalad7:",
+        "io.netty:",
+        "it.unimi.dsi:",
+        "net.fabricmc:",
+        "net.java.dev.jna:",
+        "net.minecraft:",
+        "net.sf.jopt-simple:",
+        "org.apache.commons:",
+        "org.apache.httpcomponents:",
+        "org.apache.logging.log4j:",
+        "org.jetbrains:",
+        "org.joml:",
+        "org.lwjgl:",
+        "org.ow2.asm:",
+        "org.slf4j:",
+        "remapped.net.fabricmc.fabric-api:"
+      ],
+      "allowedExternalRuntimePrefixes": [
+        "com.github.oshi:",
+        "com.google.code.gson:",
+        "com.google.guava:",
+        "com.ibm.icu:",
+        "com.mojang:",
+        "commons-codec:",
+        "commons-io:",
+        "commons-logging:",
+        "io.github.llamalad7:",
+        "io.netty:",
+        "it.unimi.dsi:",
+        "net.fabricmc:",
+        "net.java.dev.jna:",
+        "net.minecraft:",
+        "net.sf.jopt-simple:",
+        "org.apache.commons:",
+        "org.apache.httpcomponents:",
+        "org.apache.logging.log4j:",
+        "org.joml:",
+        "org.lwjgl:",
+        "org.ow2.asm:",
+        "org.slf4j:",
+        "remapped.net.fabricmc.fabric-api:"
+      ],
+      "allowedForbiddenExternalGroups": [
+        "net.fabricmc",
+        "net.minecraft"
+      ],
+      "dependencyPurposes": {
+        "com.github.oshi:": "Fabric server runtime support.",
+        "com.google.code.gson:": "Fabric server runtime support.",
+        "com.google.guava:": "Fabric server runtime support.",
+        "com.ibm.icu:": "Fabric server runtime support.",
+        "com.mojang:": "Minecraft 1.20.1 server runtime.",
+        "commons-codec:": "Minecraft 1.20.1 server runtime.",
+        "commons-io:": "Minecraft 1.20.1 server runtime.",
+        "commons-logging:": "Minecraft 1.20.1 server runtime.",
+        "io.github.llamalad7:": "Fabric loader runtime support.",
+        "io.netty:": "Minecraft 1.20.1 networking runtime.",
+        "it.unimi.dsi:": "Minecraft 1.20.1 server runtime.",
+        "net.fabricmc:": "Locked Fabric loader and Fabric API.",
+        "net.java.dev.jna:": "Minecraft 1.20.1 server runtime.",
+        "net.minecraft:": "Locked Minecraft 1.20.1 runtime.",
+        "net.sf.jopt-simple:": "Minecraft 1.20.1 server runtime.",
+        "org.apache.commons:": "Minecraft 1.20.1 server runtime.",
+        "org.apache.httpcomponents:": "Minecraft 1.20.1 server runtime.",
+        "org.apache.logging.log4j:": "Minecraft 1.20.1 logging runtime.",
+        "org.jetbrains:": "Locked Fabric/Minecraft annotations.",
+        "org.joml:": "Minecraft 1.20.1 math runtime.",
+        "org.lwjgl:": "Minecraft 1.20.1 native runtime.",
+        "org.ow2.asm:": "Fabric loader bytecode runtime.",
+        "org.slf4j:": "Fabric/Minecraft logging runtime.",
+        "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.12 runtime.",
+        "remapped.me.lucko:fabric-permissions-api-c2d2b86c": "Compile the existing FabricPermissionBridge against verified Fabric Permissions API 0.3.1 remapped to the official development namespace."
+      },
+      "allowedFileDependencyHashes": {
+        "jline-reader-3.25.1.jar": "26333a275de502adf1dd9e6ea50aa0b4021412c71490df9ed5e88a648886ee89",
+        "jline-terminal-3.25.1.jar": "c0f5d70901255da66a94e59778b265d19f9308342578e34c88fc92d1b0c65fef",
+        "jline-terminal-jna-3.25.1.jar": "58ca9d719c373206af15775ee3cd5f268136ea0d0c4e009c3e96a6d4612d5c66",
+        "jline-native-3.25.1.jar": "42d5bbe1f546dea248b8c901da7deb9943f76290379552923c9763495bb9f172",
+        "sqlite-jdbc-3.42.0.0.jar": "53174d76087bb73cc29db9c02766fb921fd7fc652f7952f3609e0018e3dd5ded",
+        "httpclient-4.5.13.jar": "6fe9026a566c6a5001608cf3fc32196641f6c1e5e1986d1037ccdbd5f31ef743",
+        "httpcore-4.4.15.jar": "3cbaed088c499a10f96dde58f39dc0e7985171abd88138ca1655a872011bb142",
+        "commons-logging-1.2.jar": "daddea1ea0be0f56978ab3006b8ac92834afeefbd9b7e4e6316fca57df0fa636",
+        "javax.inject-1.jar": "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff",
+        "maven-resolver-connector-basic-1.6.3.jar": "52fa1c85e9162c9b0f60511d2d07b74e2a1a9132761bf5ced42da1f09a026f23",
+        "maven-resolver-transport-http-1.6.3.jar": "0a009a075f3cda76037585e2fdcf9d65e52d38f6d6be4382f1b5257c3a3b2f1b",
+        "commons-lang-2.6-mohist.jar": "19bd6916c27fda4a70854025cedfefebb8caa296aca77630db590552edc176ca",
+        "adapters/paper-1.20.1/build/api/paper-api-1.20.1-meldrite.jar": "d9eeed5fde456d6f1db27002e2304c0e92eba463252d9da7d634cf9de11306c5"
+      },
+      "fileDependencyContract": "contracts/profiles/paper-1.20.1/api-index.json",
+      "additionalFileDependencyContracts": [
+        "contracts/profiles/paper-1.20.1/runtime-providers.json"
+      ],
+      "fileDependencyPurpose": "Use the exact locked Paper API, public providers and pinned server-provided runtime libraries to build the shared API authority; no mutable file dependency is accepted.",
+      "allowedResourcePaths": [
+        "meldrite/api-providers.properties",
+        "meldrite/abi/1.20.1-fabric.json"
+      ],
+      "forbiddenPrefixes": [
+        "org.spongepowered.",
+        "org/spongepowered/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/"
+      ],
+      "allowedReferencePrefixes": {
+        "dev/meldrite/v1201/hook/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/",
+          "org.spongepowered.",
+          "org/spongepowered/"
+        ],
+        "dev/meldrite/v1201/compat/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "dev/meldrite/v1201/console/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "dev/meldrite/v1201/bootstrap/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "org/bukkit/craftbukkit/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "com/destroystokyo/paper/event/brigadier/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "io/papermc/paper/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "com/destroystokyo/paper/PaperConfig.class": [
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/"
+        ],
+        "com/destroystokyo/paper/brigadier/BukkitBrigadierCommandSource.class": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/"
+        ],
+        "com/destroystokyo/paper/entity/CraftRangedEntity.class": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/"
+        ]
+      },
+      "allowedFileDependencyArchiveEntries": {
+        ".gradle/caches/fabric-loom/1.20.1/loom.mappings.1_20_1.layered+hash.2198-v2/mappings.jar": {
+          "mappings/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mappings/mappings.tiny": "c049036e9df48ebf4e64ccd597c5a86b945bc4ef2a5540cb05acf91cbf012209"
+        }
+      }
+    },
+    "extension-api": {
+      "path": "modules/extension-api",
+      "gradlePath": ":extension-api",
+      "allowedProjectDependencies": [
+        ":foundation"
+      ],
+      "allowedExternalCompileDependencies": [],
+      "allowedExternalRuntimeDependencies": [],
+      "dependencyPurposes": {},
+      "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
+        "net.minecraft.",
+        "net/minecraft/",
+        "net.fabricmc.",
+        "net/fabricmc/",
         "org.spongepowered.",
         "org/spongepowered/",
         "org.bukkit.",
@@ -683,131 +1165,366 @@
         "org/spigotmc/"
       ]
     },
-    "v1201-bootstrap-fabric": {
-      "path": "versions/v1_20_1-fabric/bootstrap",
-      "gradlePath": ":v1201-bootstrap-fabric",
-      "allowedProjectDependencies": [":adventure", ":bootstrap-common", ":bridge-spi", ":paper-1201", ":plugin-classloading", ":v1201-bridge-fabric"],
+    "remap-engine": {
+      "path": "modules/remap-engine",
+      "gradlePath": ":remap-engine",
+      "allowedProjectDependencies": [
+        ":foundation"
+      ],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
-      "allowedExternalCompilePrefixes": [
-        "com.github.oshi:", "com.google.code.gson:", "com.google.guava:", "com.ibm.icu:",
-        "com.mojang:", "commons-codec:", "commons-io:", "commons-logging:",
-        "io.github.llamalad7:", "io.netty:", "it.unimi.dsi:", "net.fabricmc:",
-        "net.java.dev.jna:", "net.minecraft:", "net.sf.jopt-simple:", "org.apache.commons:",
-        "org.apache.httpcomponents:", "org.apache.logging.log4j:", "org.jetbrains:", "org.joml:",
-        "org.lwjgl:", "org.ow2.asm:", "org.slf4j:", "remapped.net.fabricmc.fabric-api:"
+      "dependencyPurposes": {},
+      "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
+        "net.minecraft.",
+        "net/minecraft/",
+        "net.fabricmc.",
+        "net/fabricmc/",
+        "org.spongepowered.",
+        "org/spongepowered/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/"
+      ]
+    },
+    "compatibility-spi": {
+      "path": "modules/compatibility-spi",
+      "gradlePath": ":compatibility-spi",
+      "allowedProjectDependencies": [
+        ":foundation"
       ],
-      "allowedExternalRuntimePrefixes": [
-        "com.github.oshi:", "com.google.code.gson:", "com.google.guava:", "com.ibm.icu:",
-        "com.mojang:", "commons-codec:", "commons-io:", "commons-logging:",
-        "io.github.llamalad7:", "io.netty:", "it.unimi.dsi:", "net.fabricmc:",
-        "net.java.dev.jna:", "net.minecraft:", "net.sf.jopt-simple:", "org.apache.commons:",
-        "org.apache.httpcomponents:", "org.apache.logging.log4j:", "org.joml:", "org.lwjgl:",
-        "org.ow2.asm:", "org.slf4j:", "remapped.net.fabricmc.fabric-api:"
+      "allowedExternalCompileDependencies": [],
+      "allowedExternalRuntimeDependencies": [],
+      "dependencyPurposes": {},
+      "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
+        "net.minecraft.",
+        "net/minecraft/",
+        "net.fabricmc.",
+        "net/fabricmc/",
+        "org.spongepowered.",
+        "org/spongepowered/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/"
+      ]
+    },
+    "compatibility-engine": {
+      "path": "modules/compatibility-engine",
+      "gradlePath": ":compatibility-engine",
+      "allowedProjectDependencies": [
+        ":compatibility-spi"
       ],
-      "allowedForbiddenExternalGroups": ["net.fabricmc", "net.minecraft"],
+      "allowedExternalCompileDependencies": [],
+      "allowedExternalRuntimeDependencies": [],
+      "dependencyPurposes": {},
+      "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
+        "net.minecraft.",
+        "net/minecraft/",
+        "net.fabricmc.",
+        "net/fabricmc/",
+        "org.spongepowered.",
+        "org/spongepowered/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/"
+      ]
+    },
+    "v1201-bridge-forge": {
+      "path": "versions/v1_20_1-forge/bridge",
+      "gradlePath": ":v1201-bridge-forge",
+      "allowedProjectDependencies": [
+        ":bridge-spi",
+        ":extension-api"
+      ],
+      "allowedExternalCompileDependencies": [
+        "net.minecraftforge:forge"
+      ],
+      "allowedExternalRuntimeDependencies": [
+        "net.minecraftforge:forge"
+      ],
+      "allowedForbiddenExternalGroups": [
+        "net.minecraft",
+        "net.minecraftforge",
+        "org.spongepowered"
+      ],
       "dependencyPurposes": {
-        "com.github.oshi:": "Fabric server runtime support.", "com.google.code.gson:": "Fabric server runtime support.",
-        "com.google.guava:": "Fabric server runtime support.", "com.ibm.icu:": "Fabric server runtime support.",
-        "com.mojang:": "Minecraft 1.20.1 server runtime.", "commons-codec:": "Minecraft 1.20.1 server runtime.",
-        "commons-io:": "Minecraft 1.20.1 server runtime.", "commons-logging:": "Minecraft 1.20.1 server runtime.",
-        "io.github.llamalad7:": "Fabric loader runtime support.", "io.netty:": "Minecraft 1.20.1 networking runtime.",
-        "it.unimi.dsi:": "Minecraft 1.20.1 server runtime.", "net.fabricmc:": "Locked Fabric loader and Fabric API.",
-        "net.java.dev.jna:": "Minecraft 1.20.1 server runtime.", "net.minecraft:": "Locked Minecraft 1.20.1 runtime.",
-        "net.sf.jopt-simple:": "Minecraft 1.20.1 server runtime.", "org.apache.commons:": "Minecraft 1.20.1 server runtime.",
-        "org.apache.httpcomponents:": "Minecraft 1.20.1 server runtime.", "org.apache.logging.log4j:": "Minecraft 1.20.1 logging runtime.",
-        "org.jetbrains:": "Locked Fabric/Minecraft annotations.", "org.joml:": "Minecraft 1.20.1 math runtime.",
-        "org.lwjgl:": "Minecraft 1.20.1 native runtime.", "org.ow2.asm:": "Fabric loader bytecode runtime.",
-        "org.slf4j:": "Fabric/Minecraft logging runtime.", "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.12 runtime."
+        "net.minecraftforge:forge": "Forge 47.4.29 patched Minecraft 1.20.1 compilation and official runtime dependencies, generated by ForgeGradle 7."
+      },
+      "forbiddenPrefixes": [
+        "net.fabricmc.",
+        "net/fabricmc/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/",
+        "org.spongepowered.",
+        "org/spongepowered/"
+      ]
+    },
+    "v1201-bootstrap-forge": {
+      "path": "versions/v1_20_1-forge/bootstrap",
+      "gradlePath": ":v1201-bootstrap-forge",
+      "allowedProjectDependencies": [
+        ":foundation",
+        ":bridge-spi",
+        ":plugin-spi",
+        ":plugin-runtime",
+        ":plugin-classloading",
+        ":bootstrap-common",
+        ":api-services",
+        ":registry",
+        ":craft-common",
+        ":events",
+        ":scheduler",
+        ":commands",
+        ":extension-api",
+        ":paper-1201",
+        ":adventure",
+        ":v1201-bridge-forge"
+      ],
+      "allowedExternalCompileDependencies": [
+        "net.minecraftforge:forge",
+        "io.github.llamalad7:mixinextras-common"
+      ],
+      "allowedExternalRuntimeDependencies": [
+        "net.minecraftforge:forge",
+        "io.github.llamalad7:mixinextras-forge"
+      ],
+      "allowedForbiddenExternalGroups": [
+        "net.minecraft",
+        "net.minecraftforge",
+        "org.spongepowered"
+      ],
+      "dependencyPurposes": {
+        "net.minecraftforge:forge": "Forge 47.4.29 patched Minecraft 1.20.1 compilation and official runtime dependencies, generated by ForgeGradle 7.",
+        "io.github.llamalad7:mixinextras-common": "Compile shared native MixinExtras signatures and generate their Forge SRG injection references.",
+        "io.github.llamalad7:mixinextras-forge": "Forge-owned MixinExtras runtime, packaged as a nested game library for the shared native Mixins activated by this Target."
+      },
+      "forbiddenPrefixes": [
+        "net.fabricmc.",
+        "net/fabricmc/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/",
+        "org.spongepowered.",
+        "org/spongepowered/"
+      ],
+      "allowedReferencePrefixes": {
+        "dev/meldrite/v1201/forge/hook/": [
+          "org.spongepowered.",
+          "org/spongepowered/"
+        ],
+        "dev/meldrite/v1201/compat/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "dev/meldrite/v1201/console/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "dev/meldrite/v1201/bootstrap/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "org/bukkit/craftbukkit/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "com/destroystokyo/paper/event/brigadier/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "io/papermc/paper/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/"
+        ],
+        "dev/meldrite/v1201/hook/": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/",
+          "io.papermc.paper.",
+          "io/papermc/paper/",
+          "org.spigotmc.",
+          "org/spigotmc/",
+          "org.spongepowered.",
+          "org/spongepowered/"
+        ],
+        "com/destroystokyo/paper/PaperConfig.class": [
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/"
+        ],
+        "com/destroystokyo/paper/brigadier/BukkitBrigadierCommandSource.class": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/"
+        ],
+        "com/destroystokyo/paper/entity/CraftRangedEntity.class": [
+          "org.bukkit.",
+          "org/bukkit/",
+          "com.destroystokyo.paper.",
+          "com/destroystokyo/paper/"
+        ]
       },
       "allowedFileDependencyHashes": {
         "jline-reader-3.25.1.jar": "26333a275de502adf1dd9e6ea50aa0b4021412c71490df9ed5e88a648886ee89",
         "jline-terminal-3.25.1.jar": "c0f5d70901255da66a94e59778b265d19f9308342578e34c88fc92d1b0c65fef",
         "jline-terminal-jna-3.25.1.jar": "58ca9d719c373206af15775ee3cd5f268136ea0d0c4e009c3e96a6d4612d5c66",
         "jline-native-3.25.1.jar": "42d5bbe1f546dea248b8c901da7deb9943f76290379552923c9763495bb9f172",
-        ".gradle/caches/fabric-loom/1.20.1/net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2/mappings.jar": "cba44a40bb16403e0eebe63757f8ad7f0e37c547c5946c7c7c11572f8e568341"
+        "sqlite-jdbc-3.42.0.0.jar": "53174d76087bb73cc29db9c02766fb921fd7fc652f7952f3609e0018e3dd5ded",
+        "httpclient-4.5.13.jar": "6fe9026a566c6a5001608cf3fc32196641f6c1e5e1986d1037ccdbd5f31ef743",
+        "httpcore-4.4.15.jar": "3cbaed088c499a10f96dde58f39dc0e7985171abd88138ca1655a872011bb142",
+        "commons-logging-1.2.jar": "daddea1ea0be0f56978ab3006b8ac92834afeefbd9b7e4e6316fca57df0fa636",
+        "javax.inject-1.jar": "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff",
+        "maven-resolver-connector-basic-1.6.3.jar": "52fa1c85e9162c9b0f60511d2d07b74e2a1a9132761bf5ced42da1f09a026f23",
+        "maven-resolver-transport-http-1.6.3.jar": "0a009a075f3cda76037585e2fdcf9d65e52d38f6d6be4382f1b5257c3a3b2f1b",
+        "commons-lang-2.6-mohist.jar": "19bd6916c27fda4a70854025cedfefebb8caa296aca77630db590552edc176ca",
+        "adapters/paper-1.20.1/build/api/paper-api-1.20.1-meldrite.jar": "d9eeed5fde456d6f1db27002e2304c0e92eba463252d9da7d634cf9de11306c5"
       },
       "fileDependencyContract": "contracts/profiles/paper-1.20.1/api-index.json",
-      "additionalFileDependencyContracts": ["contracts/profiles/paper-1.20.1/runtime-providers.json"],
-      "fileDependencyPurpose": "Use the exact locked Paper API, public providers and pinned server-provided runtime libraries to build the shared API authority; no mutable file dependency is accepted.",
-      "allowedResourcePaths": ["meldrite/api-providers.properties"],
-      "forbiddenPrefixes": [
-        "org.spongepowered.", "org/spongepowered/", "org.bukkit.", "org/bukkit/",
-        "com.destroystokyo.paper.", "com/destroystokyo/paper/", "io.papermc.paper.",
-        "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
+      "additionalFileDependencyContracts": [
+        "contracts/profiles/paper-1.20.1/runtime-providers.json"
       ],
-      "allowedReferencePrefixes": {
-        "dev/meldrite/v1201/hook/": ["org.spongepowered.", "org/spongepowered/"]
+      "fileDependencyPurpose": "Compile shared CraftBukkit and Paper native integration against the locked API and console/runtime providers in the Forge compilation environment.",
+      "allowedResourcePaths": [
+        "meldrite/api-providers.properties"
+      ]
+    },
+    "mc1201-forge": {
+      "path": "distributions/mc-1.20.1-forge",
+      "gradlePath": ":mc1201-forge",
+      "allowedProjectDependencies": [
+        ":bootstrap-common"
+      ],
+      "allowedExternalCompileDependencies": [],
+      "allowedExternalRuntimeDependencies": [],
+      "dependencyPurposes": {},
+      "forbiddenPrefixes": [
+        "net.minecraft.",
+        "net/minecraft/",
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
+        "net.fabricmc.",
+        "net/fabricmc/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/",
+        "org.spongepowered.",
+        "org/spongepowered/"
+      ],
+      "allowedStringReferencePrefixes": {
+        "dev/meldrite/distribution/mc1201/forge/ForgeInstallation.class": [
+          "net/minecraftforge/"
+        ]
       }
-    },
-    "extension-api": {
-      "path": "modules/extension-api",
-      "gradlePath": ":extension-api",
-      "allowedProjectDependencies": [":foundation"],
-      "allowedExternalCompileDependencies": [],
-      "allowedExternalRuntimeDependencies": [],
-      "dependencyPurposes": {},
-      "forbiddenPrefixes": [
-        "net.minecraft.", "net/minecraft/", "net.fabricmc.", "net/fabricmc/",
-        "org.spongepowered.", "org/spongepowered/", "org.bukkit.", "org/bukkit/",
-        "com.destroystokyo.paper.", "com/destroystokyo/paper/", "io.papermc.paper.",
-        "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
-      ]
-    },
-    "remap-engine": {
-      "path": "modules/remap-engine",
-      "gradlePath": ":remap-engine",
-      "allowedProjectDependencies": [":foundation"],
-      "allowedExternalCompileDependencies": [],
-      "allowedExternalRuntimeDependencies": [],
-      "dependencyPurposes": {},
-      "forbiddenPrefixes": [
-        "net.minecraft.", "net/minecraft/", "net.fabricmc.", "net/fabricmc/",
-        "org.spongepowered.", "org/spongepowered/", "org.bukkit.", "org/bukkit/",
-        "com.destroystokyo.paper.", "com/destroystokyo/paper/", "io.papermc.paper.",
-        "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
-      ]
-    },
-    "compatibility-spi": {
-      "path": "modules/compatibility-spi",
-      "gradlePath": ":compatibility-spi",
-      "allowedProjectDependencies": [":foundation"],
-      "allowedExternalCompileDependencies": [],
-      "allowedExternalRuntimeDependencies": [],
-      "dependencyPurposes": {},
-      "forbiddenPrefixes": [
-        "net.minecraft.", "net/minecraft/", "net.fabricmc.", "net/fabricmc/",
-        "org.spongepowered.", "org/spongepowered/", "org.bukkit.", "org/bukkit/",
-        "com.destroystokyo.paper.", "com/destroystokyo/paper/", "io.papermc.paper.",
-        "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
-      ]
-    },
-    "compatibility-engine": {
-      "path": "modules/compatibility-engine",
-      "gradlePath": ":compatibility-engine",
-      "allowedProjectDependencies": [":compatibility-spi"],
-      "allowedExternalCompileDependencies": [],
-      "allowedExternalRuntimeDependencies": [],
-      "dependencyPurposes": {},
-      "forbiddenPrefixes": [
-        "net.minecraft.", "net/minecraft/", "net.fabricmc.", "net/fabricmc/",
-        "org.spongepowered.", "org/spongepowered/", "org.bukkit.", "org/bukkit/",
-        "com.destroystokyo.paper.", "com/destroystokyo/paper/", "io.papermc.paper.",
-        "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
-      ]
     },
     "mc1201-fabric": {
       "path": "distributions/mc-1.20.1-fabric",
       "gradlePath": ":mc1201-fabric",
-      "allowedProjectDependencies": [],
+      "allowedProjectDependencies": [
+        ":bootstrap-common"
+      ],
       "allowedExternalCompileDependencies": [],
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
-        "net.minecraft.", "net/minecraft/", "net.fabricmc.", "net/fabricmc/",
-        "org.spongepowered.", "org/spongepowered/", "org.bukkit.", "org/bukkit/",
-        "com.destroystokyo.paper.", "com/destroystokyo/paper/", "io.papermc.paper.",
-        "io/papermc/paper/", "org.spigotmc.", "org/spigotmc/"
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
+        "net.minecraft.",
+        "net/minecraft/",
+        "net.fabricmc.",
+        "net/fabricmc/",
+        "org.spongepowered.",
+        "org/spongepowered/",
+        "org.bukkit.",
+        "org/bukkit/",
+        "com.destroystokyo.paper.",
+        "com/destroystokyo/paper/",
+        "io.papermc.paper.",
+        "io/papermc/paper/",
+        "org.spigotmc.",
+        "org/spigotmc/"
       ]
     },
     "mc1211-fabric": {
@@ -818,6 +1535,10 @@
       "allowedExternalRuntimeDependencies": [],
       "dependencyPurposes": {},
       "forbiddenPrefixes": [
+        "net.minecraftforge.",
+        "net/minecraftforge/",
+        "cpw.mods.",
+        "cpw/mods/",
         "net.minecraft.",
         "net/minecraft/",
         "net.fabricmc.",

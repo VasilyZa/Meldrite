@@ -2,8 +2,24 @@ package dev.meldrite.paper.facade;
 public class PlayerAdapter implements org.bukkit.entity.Player {
   private io.papermc.paper.threadedregions.scheduler.EntityScheduler entityScheduler;
   private boolean schedulerRetired;
+  private dev.meldrite.adventure.AudienceHandle audienceHandle;
+  private dev.meldrite.paper.adventure.AudienceAdapter audience;
   protected boolean meldrite$schedulerPresent(){return delegate.valid();}
-  public void meldrite$retireScheduler(){io.papermc.paper.threadedregions.scheduler.EntityScheduler scheduler;synchronized(this){schedulerRetired=true;scheduler=entityScheduler;}if(scheduler!=null)context.retireEntityScheduler(scheduler);}
+  public void meldrite$retireScheduler(){
+    io.papermc.paper.threadedregions.scheduler.EntityScheduler scheduler;
+    dev.meldrite.adventure.AudienceHandle handle;
+    synchronized(this){schedulerRetired=true;scheduler=entityScheduler;handle=audienceHandle;}
+    try{if(scheduler!=null)context.retireEntityScheduler(scheduler);}
+    finally{if(handle!=null)context.retirePlayerAudience(handle);}
+  }
+  private synchronized dev.meldrite.paper.adventure.AudienceAdapter audience(){
+    if(schedulerRetired)throw new IllegalStateException("STALE_AUDIENCE");
+    if(audience==null){
+      audienceHandle=context.openPlayerAudience(delegate);
+      audience=new dev.meldrite.paper.adventure.AudienceAdapter(context.audiences(),audienceHandle);
+    }
+    return audience;
+  }
   protected final dev.meldrite.craft.EntityDelegate delegate; protected final FacadeContext context;
   private final org.bukkit.entity.Player.Spigot spigot = new org.bukkit.entity.Player.Spigot() {
     @Override public void sendMessage(net.md_5.bungee.api.chat.BaseComponent message) { if (message != null) PlayerAdapter.this.sendMessage(message.toLegacyText()); }
@@ -14,10 +30,14 @@ public class PlayerAdapter implements org.bukkit.entity.Player {
     @Override public void sendMessage(net.md_5.bungee.api.ChatMessageType position, java.util.UUID sender, net.md_5.bungee.api.chat.BaseComponent... messages) { sendMessage(messages); }
   };
   public PlayerAdapter(dev.meldrite.craft.EntityDelegate delegate,FacadeContext context){this.delegate=java.util.Objects.requireNonNull(delegate);this.context=java.util.Objects.requireNonNull(context);}
+  @Override public void sendMessage(net.kyori.adventure.text.Component message,net.kyori.adventure.chat.ChatType.Bound type){audience().sendMessage(message,type);}
+  @Override public void sendMessage(net.kyori.adventure.chat.SignedMessage message,net.kyori.adventure.chat.ChatType.Bound type){audience().sendMessage(message,type);}
   @Override public void abandonConversation(org.bukkit.conversations.Conversation p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/entity/Player#abandonConversation(Lorg/bukkit/conversations/Conversation;)V#INHERITED_METHOD"); }
   @Override public void abandonConversation(org.bukkit.conversations.Conversation p0, org.bukkit.conversations.ConversationAbandonedEvent p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/entity/Player#abandonConversation(Lorg/bukkit/conversations/Conversation;Lorg/bukkit/conversations/ConversationAbandonedEvent;)V#INHERITED_METHOD"); }
   @Override public void acceptConversationInput(java.lang.String p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/entity/Player#acceptConversationInput(Ljava/lang/String;)V#INHERITED_METHOD"); }
-  @Override public java.lang.Iterable<? extends net.kyori.adventure.bossbar.BossBar> activeBossBars() { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/entity/Player#activeBossBars()Ljava/lang/Iterable;#METHOD"); }
+  @Override public java.lang.Iterable<? extends net.kyori.adventure.bossbar.BossBar> activeBossBars() { return audience().activeBossBars(); }
+  @Override public void showBossBar(net.kyori.adventure.bossbar.BossBar bar) { audience().showBossBar(bar); }
+  @Override public void hideBossBar(net.kyori.adventure.bossbar.BossBar bar) { audience().hideBossBar(bar); }
   @Override public void addAdditionalChatCompletions(java.util.Collection<java.lang.String> p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/entity/Player#addAdditionalChatCompletions(Ljava/util/Collection;)V#METHOD"); }
   @Override public org.bukkit.permissions.PermissionAttachment addAttachment(org.bukkit.plugin.Plugin p0) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/entity/Player#addAttachment(Lorg/bukkit/plugin/Plugin;)Lorg/bukkit/permissions/PermissionAttachment;#INHERITED_METHOD"); }
   @Override public org.bukkit.permissions.PermissionAttachment addAttachment(org.bukkit.plugin.Plugin p0, int p1) { throw new UnsupportedOperationException("UNSUPPORTED_OPERATION: org/bukkit/entity/Player#addAttachment(Lorg/bukkit/plugin/Plugin;I)Lorg/bukkit/permissions/PermissionAttachment;#INHERITED_METHOD"); }

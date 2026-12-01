@@ -9,14 +9,23 @@ group = "dev.meldrite"
 val target = checkNotNull(project.ownedMeldriteTarget)
 val bootstrap = project(target.bootstrapProject)
 evaluationDependsOn(bootstrap.path)
-val productionMappings = file("${System.getProperty("user.home")}/.gradle/caches/modules-2/files-2.1/net.fabricmc/intermediary/1.20.1/20ba9399cb5a23aa06ea901eff0a84e648d866db/intermediary-1.20.1-v2.jar")
-val sqliteJdbc = fileTree("${System.getProperty("user.home")}/.gradle/caches/modules-2/files-2.1/org.xerial/sqlite-jdbc/3.42.0.0")
+evaluationDependsOn(":bootstrap-common")
+val distributionLibraries = bootstrap.tasks.named("distributionLibraries")
+val distributionLibrariesFile = bootstrap.layout.buildDirectory.file("distribution/libraries.json")
+
+dependencies {
+    compileOnly(project(":bootstrap-common")) { isTransitive = false }
+}
+
+val gradleCache = gradle.gradleUserHomeDir.resolve("caches")
+val productionMappings = gradleCache.resolve("modules-2/files-2.1/net.fabricmc/intermediary/1.20.1/20ba9399cb5a23aa06ea901eff0a84e648d866db/intermediary-1.20.1-v2.jar")
+val sqliteJdbc = fileTree(gradleCache.resolve("modules-2/files-2.1/org.xerial/sqlite-jdbc/3.42.0.0"))
     .matching { include("**/sqlite-jdbc-3.42.0.0.jar") }
     .singleFile
-val commonsLang = fileTree("${System.getProperty("user.home")}/.gradle/caches/modules-2/files-2.1/commons-lang/commons-lang/2.6-mohist")
+val commonsLang = fileTree(gradleCache.resolve("modules-2/files-2.1/commons-lang/commons-lang/2.6-mohist"))
     .matching { include("**/commons-lang-2.6-mohist.jar") }
     .singleFile
-val minecraftMetadata = file("${System.getProperty("user.home")}/.gradle/caches/fabric-loom/1.20.1/mojang_minecraft_info.json")
+val minecraftMetadata = gradleCache.resolve("fabric-loom/1.20.1/mojang_minecraft_info.json")
 
 val packageMod by tasks.registering(Copy::class) {
     val remappedBootstrap = bootstrap.tasks.named("remapJar")
@@ -27,7 +36,7 @@ val packageMod by tasks.registering(Copy::class) {
 }
 
 val distributionManifest by tasks.registering {
-    dependsOn(packageMod)
+    dependsOn(packageMod, distributionLibraries)
     dependsOn("${target.adapterProject}:projectPaperApi")
     inputs.file(layout.buildDirectory.file("mods/meldrite.jar"))
     inputs.property("meldriteVersion", project.version.toString())
@@ -42,9 +51,7 @@ val distributionManifest by tasks.registering {
         sqliteJdbc,
         commonsLang,
         minecraftMetadata,
-        bootstrap.configurations.getByName("consoleRuntime").resolve(),
-        bootstrap.configurations.getByName("resolverRuntime").resolve(),
-        bootstrap.configurations.getByName("paperRuntimeLibraries").resolve()
+        distributionLibrariesFile
     )
     outputs.file(layout.buildDirectory.file("distribution.json"))
     doLast {
@@ -62,13 +69,21 @@ val distributionManifest by tasks.registering {
             }
             return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
         }
-        val loader = bootstrap.configurations.getByName("modImplementation").resolve()
+        val libraries = JsonSlurper().parse(distributionLibrariesFile.get().asFile) as Map<*, *>
+        fun libraryFiles(group: String): List<File> = (libraries[group] as List<*>).map { entry ->
+            val library = entry as Map<*, *>
+            val file = file(library["path"] as String)
+            check(sha256(file) == library["sha256"]) { "Distribution dependency checksum mismatch: $file" }
+            file
+        }
+        val modLibraries = libraryFiles("modLibraries")
+        val loader = modLibraries
                 .firstOrNull { it.name == "fabric-loader-0.19.5.jar" }
                 ?: error("fabric-loader-0.19.5.jar was not resolved")
-        val fabricApi = bootstrap.configurations.getByName("modImplementation").resolve()
+        val fabricApi = modLibraries
                 .firstOrNull { it.name == "fabric-api-0.92.12+1.20.1.jar" }
                 ?: error("fabric-api-0.92.12+1.20.1.jar was not resolved")
-        val serverJar = file("${System.getProperty("user.home")}/.gradle/caches/fabric-loom/1.20.1/minecraft-server.jar")
+        val serverJar = gradleCache.resolve("fabric-loom/1.20.1/minecraft-server.jar")
         check(serverJar.isFile) { "Loom server jar is not available: $serverJar" }
         check(productionMappings.isFile) { "Intermediary mappings are not available: $productionMappings" }
         val root = rootProject.projectDir.toPath().toAbsolutePath().normalize()
@@ -103,11 +118,7 @@ val distributionManifest by tasks.registering {
         val launchLibraries = (listOf(loader, productionMappings, projectedPaperApi, sqliteJdbc, commonsLang)
                 + paperApiArtifacts.map { rootProject.file(it["cachePath"] as String) }
                 + adventureArtifacts.map { rootProject.file(it["cachePath"] as String) }
-                + bootstrap.configurations.getByName("consoleRuntime").resolve()
-                + bootstrap.configurations.getByName("resolverRuntime").resolve()
-                + bootstrap.configurations.getByName("paperRuntimeLibraries").resolve()
-                + bootstrap.configurations.getByName("loaderLibraries").resolve()
-                + bootstrap.configurations.getByName("minecraftServerRuntimeLibraries").resolve()).distinct()
+                + libraryFiles("launchLibraries")).distinct()
         val minecraftInfo = JsonSlurper().parse(minecraftMetadata) as Map<*, *>
         val minecraftDownloads = (minecraftInfo["downloads"] as Map<*, *>)["server"] as Map<*, *>
         val minecraftLibrarySources = (minecraftInfo["libraries"] as List<*>).mapNotNull { library ->
@@ -173,7 +184,7 @@ val distributionManifest by tasks.registering {
             ),
             "toolchain" to mapOf(
                 "loom" to "1.17.21", "loader" to "0.19.5", "fabricApi" to "0.92.12+1.20.1",
-                "yarn" to "1.20.1+build.10:v2"
+                "mappings" to "mojang-official-${target.minecraftVersion}"
             ),
             "apiProjection" to mapOf("sourcePath" to path(paperApiFile), "sourceSha256" to sha256(paperApiFile),
                     "projectedPath" to path(projectedPaperApi), "projectedSha256" to sha256(projectedPaperApi),
@@ -244,9 +255,10 @@ val bundleRuntime by tasks.registering {
         properties.setProperty("loaderVersion", (document["toolchain"] as Map<*, *>)["loader"] as String)
         val launch = (document["launch"] as Map<*, *>)["intermediary"] as List<*>
         properties.setProperty("mainClass", launch[launch.indexOf("{runtimeClasspath}") + 1] as String)
-        output.resolve("META-INF/meldrite/bundle.properties").writer(Charsets.UTF_8).use {
-            properties.store(it, "Portable Meldrite server distribution")
-        }
+        properties.writeMeldriteProperties(
+            output.resolve("META-INF/meldrite/bundle.properties"),
+            "Portable Meldrite server distribution"
+        )
     }
 }
 
@@ -255,6 +267,10 @@ val executableServerJar by tasks.registering(Jar::class) {
     description = "Build a self-contained server launched with java -jar."
     dependsOn(bundleRuntime, tasks.named("classes"))
     from(sourceSets.main.get().output)
+    from(project(":bootstrap-common").tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }) {
+        include("dev/meldrite/bootstrap/DependencyInstaller.class", "dev/meldrite/bootstrap/DependencyInstaller\$*.class",
+            "dev/meldrite/bootstrap/RuntimeAgent.class", "dev/meldrite/bootstrap/RuntimeAgent\$*.class")
+    }
     from(layout.buildDirectory.dir("executable-runtime"))
     destinationDirectory.set(layout.buildDirectory.dir("server"))
     archiveFileName.set("meldrite-${target.id}.jar")

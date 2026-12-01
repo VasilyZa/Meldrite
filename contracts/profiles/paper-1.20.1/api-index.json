@@ -10,7 +10,7 @@
     "sourceUrl" : "https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/1.20.1-R0.1-SNAPSHOT/paper-api-1.20.1-R0.1-20230921.165944-178.jar",
     "provenance" : "API_PUBLIC",
     "inventoryFile" : "inventory/161ecf24e6ffb325a79eb7eb04904419c2b80f602672e4758785e9389e9038d1.json.gz",
-    "inventorySha256" : "b1dfd8be6bc9cc5f5c58ea5d9d31a657f85528a321a66f94fd2cd341bd80dd9d",
+    "inventorySha256" : "d39396ab68cd174e14cb1878d5fbc5c328be0e250fb9c2af1e6c9c637d794643",
     "classCount" : 1632,
     "symbolCount" : 95234
   }, {
@@ -21,11 +21,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/google/guava/guava/31.1-jre/guava-31.1-jre.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/a42edc9cab792e39fe39bb94f3fca655ed157ff87a8af78e1d6ba5b07c4a00ab.json.gz",
-    "inventorySha256" : "17ea2a9287c68cb5317b41ee2bae904e020bdde032636a1c10351890827384ca",
+    "inventorySha256" : "a36e70b4bd24a9f945a46c1e773974194d3af21b3be0d6fabfe7846d0dfa4e93",
     "classCount" : 2023,
     "symbolCount" : 12005,
     "bindingsFile" : "vendor-bindings/a42edc9cab792e39fe39bb94f3fca655ed157ff87a8af78e1d6ba5b07c4a00ab.json.gz",
-    "bindingsSha256" : "abf13c3749c6788a7425d9ce1106a7dfbab345afaaef3a200738a41df5a64aa7"
+    "bindingsSha256" : "bb93d3d4dcbdf35ec26a94dd524dd70ba0e1ed777efd7f9aa6fbdef93aa06ddf"
   }, {
     "coordinate" : "com.google.code.gson:gson:2.10",
     "resolvedVersion" : "2.10",
@@ -34,11 +34,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10/gson-2.10.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/0cdd163ce3598a20fc04eee71b140b24f6f2a3b35f0a499dbbdd9852e83fbfaf.json.gz",
-    "inventorySha256" : "33a4a3ef4c4d0f1f184499681e286bb9c3a3e872c45c6323d84c487bc7bbee9c",
+    "inventorySha256" : "dc12db064086e2bcd541a8705e86bfe76d7bcd523bbb1df4b5d47ba1f1870a95",
     "classCount" : 218,
     "symbolCount" : 1521,
     "bindingsFile" : "vendor-bindings/0cdd163ce3598a20fc04eee71b140b24f6f2a3b35f0a499dbbdd9852e83fbfaf.json.gz",
-    "bindingsSha256" : "29678c3ed39638b9943a2f599641826e085b654e16db24c2e75cb3b151ec4585"
+    "bindingsSha256" : "9966fd36d336a253fa2a216e8cf0facda6927d63baf0892b3f272d7f8f52d349"
   }, {
     "coordinate" : "net.md-5:bungeecord-chat:1.20-R0.1-deprecated+build.14",
     "resolvedVersion" : "1.20-R0.1-deprecated+build.14",
@@ -47,11 +47,11 @@
     "sourceUrl" : "https://repo.papermc.io/repository/maven-public/net/md-5/bungeecord-chat/1.20-R0.1-deprecated+build.14/bungeecord-chat-1.20-R0.1-deprecated+build.14.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/793e12e65953d0e49756478172200a0eb586c908761e9b2d538b904c109252b5.json.gz",
-    "inventorySha256" : "3659c6b26de015cec66e92a47e6f9519b2be17e615567fdc83ce8b50626ed792",
+    "inventorySha256" : "8b448b28b88ebf928be5a64dd0c21767c30466a665cca133dd1a86828aff9a02",
     "classCount" : 40,
     "symbolCount" : 955,
     "bindingsFile" : "vendor-bindings/793e12e65953d0e49756478172200a0eb586c908761e9b2d538b904c109252b5.json.gz",
-    "bindingsSha256" : "f30729f0ed0de50896fce62ac9d5169931328c06f660e12d6c4f1a274fc105a2"
+    "bindingsSha256" : "1ad5457efa6e6997f5f38f6ce0380b580831b7ad0dc7936d98f42664c83bf9bb"
   }, {
     "coordinate" : "org.yaml:snakeyaml:2.0",
     "resolvedVersion" : "2.0",
@@ -60,11 +60,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.0/snakeyaml-2.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/880c9d896e4b74a06c549c15ca496450165d6909fa15d7e662bee8f6a66d7afa.json.gz",
-    "inventorySha256" : "6a41739ae47f46d50441e6fc45b37a0749817c453d9799d20c02420248848fee",
+    "inventorySha256" : "62802a1452a7b27076514f63248afe3e7b8de97e17eab1aff7c2eb4a6771c783",
     "classCount" : 232,
     "symbolCount" : 3457,
     "bindingsFile" : "vendor-bindings/880c9d896e4b74a06c549c15ca496450165d6909fa15d7e662bee8f6a66d7afa.json.gz",
-    "bindingsSha256" : "72942d334c9a5a98f65716ce35e1762bfc5bd92ff5bf4f5fa81142433d89854c"
+    "bindingsSha256" : "e0f397bc1efbc95a1ad87b3d6e28d3034a0cfbe02d4326a4a6365881dffd9adf"
   }, {
     "coordinate" : "org.joml:joml:1.10.5",
     "resolvedVersion" : "1.10.5",
@@ -73,11 +73,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/joml/joml/1.10.5/joml-1.10.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/cac9f22f83a7aa33eebda73c16ff5261e3cb4911b6bafcf4c79ea486099d0c9a.json.gz",
-    "inventorySha256" : "b53d818ee69a69d593abc7bf9a1c1e41ed57daa794807c8cf85fa70da605ec1d",
+    "inventorySha256" : "450d7da3c596cdff610b0b72ac7b403a843fc36d9114334fbe315aeea1c5e2ac",
     "classCount" : 112,
     "symbolCount" : 12348,
     "bindingsFile" : "vendor-bindings/cac9f22f83a7aa33eebda73c16ff5261e3cb4911b6bafcf4c79ea486099d0c9a.json.gz",
-    "bindingsSha256" : "fb924c5d60a116c1aa8d49758fbde4294c1013561b316d487f50bfaa873a835b"
+    "bindingsSha256" : "466e20ab482f279e14189a345fb043c3e1537e8c7c628d01b1b35846e4d2c026"
   }, {
     "coordinate" : "com.googlecode.json-simple:json-simple:1.1.1",
     "resolvedVersion" : "1.1.1",
@@ -86,11 +86,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/googlecode/json-simple/json-simple/1.1.1/json-simple-1.1.1.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/4e69696892b88b41c55d49ab2fdcc21eead92bf54acc588c0050596c3b75199c.json.gz",
-    "inventorySha256" : "96e16d5a5e5738306324929951d835dc408bbe77c73626a06751db51a5533037",
+    "inventorySha256" : "04ce00e7410ef20e1617f7f159317e4307a6872c6022952f3a7719e774407a72",
     "classCount" : 12,
     "symbolCount" : 254,
     "bindingsFile" : "vendor-bindings/4e69696892b88b41c55d49ab2fdcc21eead92bf54acc588c0050596c3b75199c.json.gz",
-    "bindingsSha256" : "2c9ff815b974483b217f2cab745884be65527d93d0a0d761c28cc6e7ecaa80e4"
+    "bindingsSha256" : "6907d42fda34d9c2090e5081975342f2f54c9f8386c8ac078fe022d0901cd533"
   }, {
     "coordinate" : "it.unimi.dsi:fastutil:8.5.6",
     "resolvedVersion" : "8.5.6",
@@ -99,11 +99,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/it/unimi/dsi/fastutil/8.5.6/fastutil-8.5.6.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/5021369bdc72e2ca24222d036c9b35c9733dc9c082a0891c4dba5a583663f30b.json.gz",
-    "inventorySha256" : "d0a435af7ae81ac67b5adb1801112cf00c4d43d12d6c3ac3124863299a595983",
+    "inventorySha256" : "5008a25377c4375f1266e7b47d1121bb61966222ecbd2170a9ebc5a7d3667712",
     "classCount" : 12782,
     "symbolCount" : 309195,
     "bindingsFile" : "vendor-bindings/5021369bdc72e2ca24222d036c9b35c9733dc9c082a0891c4dba5a583663f30b.json.gz",
-    "bindingsSha256" : "2b9617fcb39abfaaed2cbc17fff0a1333f9a48cb01eff22922fec7c33939f9b7"
+    "bindingsSha256" : "69c1c7a75a7e304b0e2047d5da87fe3aa6f0217db1a8dfd47e996db0daf0d078"
   }, {
     "coordinate" : "org.apache.logging.log4j:log4j-api:2.17.1",
     "resolvedVersion" : "2.17.1",
@@ -112,11 +112,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.17.1/log4j-api-2.17.1.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/b0d8a4c8ab4fb8b1888d0095822703b0e6d4793c419550203da9e69196161de4.json.gz",
-    "inventorySha256" : "e05a85d1863951b2268437b88cee74531ab8c7da73483a52ca3cb62edcd0bfd9",
+    "inventorySha256" : "1c0c0e414be76f178bd5bd731c7f9de5fe325b3e7bdbb4aec7431607234529e2",
     "classCount" : 177,
     "symbolCount" : 5219,
     "bindingsFile" : "vendor-bindings/b0d8a4c8ab4fb8b1888d0095822703b0e6d4793c419550203da9e69196161de4.json.gz",
-    "bindingsSha256" : "0602505e97a8e0b8d3c338fd60eea780263b2127753686b553842e2fe8e83fd6"
+    "bindingsSha256" : "204ba09ce8794c2a2da42d7e6e0d9d579ad941306c6350e2c190de72169d8b3a"
   }, {
     "coordinate" : "org.slf4j:slf4j-api:1.8.0-beta4",
     "resolvedVersion" : "1.8.0-beta4",
@@ -125,11 +125,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/1.8.0-beta4/slf4j-api-1.8.0-beta4.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/602b712329c84b4a83c40464f4fdfd0fe4238c53ef397139a867064739dbf4e0.json.gz",
-    "inventorySha256" : "b19a5bb470f8f13c10b0eac3b081ec7d98346faa4000cf995b6dc141054b5a54",
+    "inventorySha256" : "3226f15b13c3bbeef570dce4eb3b68f7c7b2d6cce25a370d37461377b6ba0a9e",
     "classCount" : 39,
     "symbolCount" : 838,
     "bindingsFile" : "vendor-bindings/602b712329c84b4a83c40464f4fdfd0fe4238c53ef397139a867064739dbf4e0.json.gz",
-    "bindingsSha256" : "df10df7a7470dbe463fbb18d20b83d552ffe9a000585a6279c4c2028ca78b996"
+    "bindingsSha256" : "a2ae55ac1a58ceb911ab95afde03f29df77e6fc744f2b978263dfca229f0e1b0"
   }, {
     "coordinate" : "org.apache.maven:maven-resolver-provider:3.8.5",
     "resolvedVersion" : "3.8.5",
@@ -138,11 +138,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/maven-resolver-provider/3.8.5/maven-resolver-provider-3.8.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/4b9f827efb393696431978dc0354651f1a95d4c52ba07c92d830efe5dc9b1012.json.gz",
-    "inventorySha256" : "39b8d3ef3cbd82ea69d08600ff9ecd2e23d903b955ff7fcf20fe0dbb4cc569f2",
+    "inventorySha256" : "1aad3c95da5fa735cabae99f53f1279f1151538c5c621aaebc2460347fd9bc58",
     "classCount" : 26,
     "symbolCount" : 170,
     "bindingsFile" : "vendor-bindings/4b9f827efb393696431978dc0354651f1a95d4c52ba07c92d830efe5dc9b1012.json.gz",
-    "bindingsSha256" : "b7df1ef8ddf81bf67eb473f1aa2d7ef20c4f9dd20a0bdfc7e287802726c207be"
+    "bindingsSha256" : "f3bd3d45b096e8fe6cad6d023d8e7d63f2fc965b0d4a722c6675d8505a7a4c4e"
   }, {
     "coordinate" : "net.kyori:adventure-api:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -151,11 +151,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-api/4.14.0/adventure-api-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/1d4cc85babc49917469362fdb4bcd28efbc81c86e52bf473d167ee97c0ec5c76.json.gz",
-    "inventorySha256" : "92a2bad87ca6179b116883512c8f5ddb1483f3013f451cdebad43d1702992050",
+    "inventorySha256" : "daf0fb4845898c33f117768cd787946a59dceafb35d6fe11d5805626f32c8e9b",
     "classCount" : 250,
     "symbolCount" : 3444,
     "bindingsFile" : "vendor-bindings/1d4cc85babc49917469362fdb4bcd28efbc81c86e52bf473d167ee97c0ec5c76.json.gz",
-    "bindingsSha256" : "e1276190a20c71099c88ee2bb9d9cfeeb4d34122913723ba192fbcad6510186a"
+    "bindingsSha256" : "ccdb78816afc1eb171255ee05f98fd0e7a3fa10f3b56887c8417938ed0125663"
   }, {
     "coordinate" : "net.kyori:adventure-text-minimessage:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -164,11 +164,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-text-minimessage/4.14.0/adventure-text-minimessage-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/b51364a8d0613331d488c8055491ea180f4d84b60401fd348deeda1a4ff6f8c8.json.gz",
-    "inventorySha256" : "9ee390bf8d1b65dfb9662cfe34e310d3a4b566c234d0d926ce006212985b455e",
+    "inventorySha256" : "2fcdf1e38b24954455697f488e1f49738fa435168d093ecf3a5a1453027e9513",
     "classCount" : 101,
     "symbolCount" : 589,
     "bindingsFile" : "vendor-bindings/b51364a8d0613331d488c8055491ea180f4d84b60401fd348deeda1a4ff6f8c8.json.gz",
-    "bindingsSha256" : "d239c1e1bc756eb0678a2a21343da1fa6b96ae1e988a8c8a43b4c78cccd7738b"
+    "bindingsSha256" : "20fee8e50211609c6da4c467e9b9f90c7dc608c2f40dce915ac6daf0226fe216"
   }, {
     "coordinate" : "net.kyori:adventure-text-serializer-gson:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -177,11 +177,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-text-serializer-gson/4.14.0/adventure-text-serializer-gson-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/15b4bc3b0ec6c4ebe722889fb8be586ad3db1e7f88c4e8c72d3ff43e8ceccd18.json.gz",
-    "inventorySha256" : "4313d471a85224675165ebdb83a33cf5510ce9a27f10c2d398e2c98f75c7f503",
+    "inventorySha256" : "f38ba84ef5f537c9d9f3268e296656e93d884741bde15e04240400b0de749094",
     "classCount" : 23,
     "symbolCount" : 51,
     "bindingsFile" : "vendor-bindings/15b4bc3b0ec6c4ebe722889fb8be586ad3db1e7f88c4e8c72d3ff43e8ceccd18.json.gz",
-    "bindingsSha256" : "ec3c0b21f056cc367c191e2fee1e155ad64c06ff0d1c4463e73bfc5334f2cba1"
+    "bindingsSha256" : "ed38ad4d6be0c6824c7b46033fb7e906e7b6952df3f546f77fbb7c8a842a7b01"
   }, {
     "coordinate" : "net.kyori:adventure-text-serializer-legacy:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -190,11 +190,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-text-serializer-legacy/4.14.0/adventure-text-serializer-legacy-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/47a98f816c9d3bd9fb5746a7b3333984621c0be44506b0d7a9a21fabfe9dad8f.json.gz",
-    "inventorySha256" : "e9910230f393744b17780adac5bcf9c0fcddf85335f01c9a37d7b0aeda982087",
+    "inventorySha256" : "bc4d248e16ae0c10fc23a47d468fc42fc51e2a8e94f5c155dcb1a39fc0ccd115",
     "classCount" : 17,
     "symbolCount" : 105,
     "bindingsFile" : "vendor-bindings/47a98f816c9d3bd9fb5746a7b3333984621c0be44506b0d7a9a21fabfe9dad8f.json.gz",
-    "bindingsSha256" : "cf6a295112aa51597a3d361d72f42da727296fa117596f821f049faab8ec1156"
+    "bindingsSha256" : "d139babaecbb1c6038071222ad07573299dbd715b7a34446c095728b9b545589"
   }, {
     "coordinate" : "net.kyori:adventure-text-serializer-plain:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -203,11 +203,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-text-serializer-plain/4.14.0/adventure-text-serializer-plain-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/db1d114b50f76c1b1d433dce42e5217a6bf35acdc2842161afb8ca9cfd9ec900.json.gz",
-    "inventorySha256" : "56ab3f10e6a6a1392b2c9ae52d3bdf1aeefa09faf5eefc3edb0792bb934f6795",
+    "inventorySha256" : "150b5fc29adf546d4f1e5fbedd8037b06f76946118dd86cffbd70cbf9c603d67",
     "classCount" : 10,
     "symbolCount" : 51,
     "bindingsFile" : "vendor-bindings/db1d114b50f76c1b1d433dce42e5217a6bf35acdc2842161afb8ca9cfd9ec900.json.gz",
-    "bindingsSha256" : "cefd46599d8bb5054cfa5d5f9e84a83e63d364d47820f20cf298b893cea20ba3"
+    "bindingsSha256" : "25ba371f0cd5b8afa3e8b174fbd7eae7a5f7253833c5393d3500445bf9d6b9c2"
   }, {
     "coordinate" : "net.kyori:adventure-text-logger-slf4j:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -216,11 +216,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-text-logger-slf4j/4.14.0/adventure-text-logger-slf4j-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/fedde3ed2151d2b5d25e77cbe16333f69f615daa49a2b0c6d5e09d6e24ba140d.json.gz",
-    "inventorySha256" : "53256cc3f5f2bd1bebf20c014cf87dd6084109d1e1fcb9881d501a7fc5177acd",
+    "inventorySha256" : "885aaa0f11d3884083d3b7d072423f287c8b243c846b32bc6a7412e363398349",
     "classCount" : 9,
     "symbolCount" : 120,
     "bindingsFile" : "vendor-bindings/fedde3ed2151d2b5d25e77cbe16333f69f615daa49a2b0c6d5e09d6e24ba140d.json.gz",
-    "bindingsSha256" : "10b576c53403e4c91f7cc8add9d40cad94fb812ded02a9d07e96cd5b63be9e92"
+    "bindingsSha256" : "85da848dba5fe2730b0a4ef6118c2ac2be2a545e24d49d3947e0728408a8cb89"
   }, {
     "coordinate" : "org.checkerframework:checker-qual:3.21.0",
     "resolvedVersion" : "3.21.0",
@@ -229,11 +229,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/checkerframework/checker-qual/3.21.0/checker-qual-3.21.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/61630cd53ab338ffe2f0a8feab8428c0303bcd26635b4a197aebcfd7d6e910b1.json.gz",
-    "inventorySha256" : "99780c335a138d3ea9b50471332fee9f130855f1f57618dd3f8acd606c6ee492",
+    "inventorySha256" : "6d187c7a63667d0e5e83f3d2723b9f92a04b01ab1a0c045026fea25d6e86dbfb",
     "classCount" : 356,
     "symbolCount" : 2147,
     "bindingsFile" : "vendor-bindings/61630cd53ab338ffe2f0a8feab8428c0303bcd26635b4a197aebcfd7d6e910b1.json.gz",
-    "bindingsSha256" : "f1a254ab6424214fb3e37d5969c2a814492da42422afe52c7426258c0e58cd97"
+    "bindingsSha256" : "45a14ef1be1931724cd26d4352d8e94454bbe125c6a8aad8af3c086300f4bfa4"
   }, {
     "coordinate" : "org.ow2.asm:asm:9.4",
     "resolvedVersion" : "9.4",
@@ -242,11 +242,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.4/asm-9.4.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/39d0e2b3dc45af65a09b097945750a94a126e052e124f93468443a1d0e15f381.json.gz",
-    "inventorySha256" : "02c197cd70ad08a25b6673664c40a011988abdcf6648ec695d5637818d346ff5",
+    "inventorySha256" : "5b1762e224b157e5dbd5a12925e4c3daa8409d36aa88399cdfd3cd7cf1351992",
     "classCount" : 38,
     "symbolCount" : 863,
     "bindingsFile" : "vendor-bindings/39d0e2b3dc45af65a09b097945750a94a126e052e124f93468443a1d0e15f381.json.gz",
-    "bindingsSha256" : "4c0e1fdb6a5ccf9431ba51841400a2a9e69b0b3b60caaf2ee083f7703d8cd2ce"
+    "bindingsSha256" : "9b946c9a3384931d6fe2bc016883148a6a033203cb84acb60eae95ac00f3c8df"
   }, {
     "coordinate" : "org.ow2.asm:asm-commons:9.4",
     "resolvedVersion" : "9.4",
@@ -255,11 +255,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.4/asm-commons-9.4.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/0c128a9ec3f33c98959272f6d16cf14247b508f58951574bcdbd2b56d6326364.json.gz",
-    "inventorySha256" : "a562161fd1e981eacba8f802e9f791c2f6f87eb0b6dc517691691f47c50daa50",
+    "inventorySha256" : "9a65340af575ca3faebe9fc1b7d70931f7825a1202eba240613ce0d15b0ae6e8",
     "classCount" : 28,
     "symbolCount" : 1090,
     "bindingsFile" : "vendor-bindings/0c128a9ec3f33c98959272f6d16cf14247b508f58951574bcdbd2b56d6326364.json.gz",
-    "bindingsSha256" : "0c3493e53d736447c790f1c47fc08becc80025bec43050cca31256ec83e6f412"
+    "bindingsSha256" : "40cd621dbb706bd8153de09fff2457053d215f930c2600b64bd51f309e06f5f7"
   }, {
     "coordinate" : "com.google.guava:failureaccess:1.0.1",
     "resolvedVersion" : "1.0.1",
@@ -268,11 +268,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26.json.gz",
-    "inventorySha256" : "6b4e242fb932e60fe009270beaf2dc10f730311d5ca93a8eb9da8b64ff23a2d3",
+    "inventorySha256" : "e15a99a5ea3ce76cb30e53a084574830f6022dd5362493a8f57b242ab00c8199",
     "classCount" : 2,
     "symbolCount" : 27,
     "bindingsFile" : "vendor-bindings/a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26.json.gz",
-    "bindingsSha256" : "02ddcb61e9b15f7defa96d3141a974a5b4af1d5e6be6a5273eefa0a2eba646ac"
+    "bindingsSha256" : "02f0fac4ab7a45e678c3604faf440031db635c74504265f64d7117d1adaa194e"
   }, {
     "coordinate" : "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava",
     "resolvedVersion" : "9999.0-empty-to-avoid-conflict-with-guava",
@@ -281,7 +281,7 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99.json.gz",
-    "inventorySha256" : "a770d4828ea98054f99441ee82f75479b617fc2f0e4ba9805450c827bbb6c86e",
+    "inventorySha256" : "d05f3c8620b90c68e5e0b22a932d6d47c4618da6b7979805f03bb86e8fbaa666",
     "classCount" : 0,
     "symbolCount" : 0,
     "bindingsFile" : "vendor-bindings/b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99.json.gz",
@@ -294,11 +294,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7.json.gz",
-    "inventorySha256" : "f1f49d9c039ccf2a7486f3edcd6252a94da4ab2431cceb7750efe31aa9f357ec",
+    "inventorySha256" : "4186c01a2c0d5a36c531832de6bd7ca2ea4f48ac9836cd1a519b7e76babcaf1d",
     "classCount" : 35,
     "symbolCount" : 244,
     "bindingsFile" : "vendor-bindings/766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7.json.gz",
-    "bindingsSha256" : "ba6e202a4befb54ce16b6ba3838e9ffd14d2bf19aabbf1b0c41ed5c3ec734146"
+    "bindingsSha256" : "d284841b1888e8a18cfd25860c4607a8875c48600dfb0baa23a57bb07d10769e"
   }, {
     "coordinate" : "com.google.errorprone:error_prone_annotations:2.11.0",
     "resolvedVersion" : "2.11.0",
@@ -307,11 +307,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.11.0/error_prone_annotations-2.11.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/721cb91842b46fa056847d104d5225c8b8e1e8b62263b993051e1e5a0137b7ec.json.gz",
-    "inventorySha256" : "da84b18812af9a25990398a57fdbd05f7b8a6274bf2e3de938c98a68a3c0da90",
+    "inventorySha256" : "5918194bcd1ed74fb947a816e013e8bf146ceaf6300a7db794670ef5be9adf04",
     "classCount" : 26,
     "symbolCount" : 177,
     "bindingsFile" : "vendor-bindings/721cb91842b46fa056847d104d5225c8b8e1e8b62263b993051e1e5a0137b7ec.json.gz",
-    "bindingsSha256" : "d30731624fdeb6104c786cbe1f7d5350b06ace08c873beaa903fd2104ce5a110"
+    "bindingsSha256" : "cc3cbeead5863f5f6b4e0be19a1eb76e05d1ad4a8cea90615b96122c01ed4805"
   }, {
     "coordinate" : "com.google.j2objc:j2objc-annotations:1.3",
     "resolvedVersion" : "1.3",
@@ -320,11 +320,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/com/google/j2objc/j2objc-annotations/1.3/j2objc-annotations-1.3.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/21af30c92267bd6122c0e0b4d20cccb6641a37eaf956c6540ec471d584e64a7b.json.gz",
-    "inventorySha256" : "24b3f1ff7d21cb7396bff182549f136e0d4337b6375d307761d129f8707d5c5b",
+    "inventorySha256" : "4e44fc8328702ad1923c13bcf19f53bd9a97f5d106eb29edb6df56b116bfefac",
     "classCount" : 12,
     "symbolCount" : 98,
     "bindingsFile" : "vendor-bindings/21af30c92267bd6122c0e0b4d20cccb6641a37eaf956c6540ec471d584e64a7b.json.gz",
-    "bindingsSha256" : "3035a537eb168abf97d9030223c13e18814449fc0b72c577a36ffca6ca2fddb5"
+    "bindingsSha256" : "7c9ee6841f5a2f96bd987b583fcd2ecadd97921eb26529d0021a040d7ad5e224"
   }, {
     "coordinate" : "org.apache.maven:maven-model:3.8.5",
     "resolvedVersion" : "3.8.5",
@@ -333,11 +333,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/maven-model/3.8.5/maven-model-3.8.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/7c9eeb30ac1941ea9bdf76c08c162ed98c005913e5bff66de3f1027a304546dc.json.gz",
-    "inventorySha256" : "b95cddea9e6eb8c8b60d718ec5079e441f8f21b233aabf829505086af3811081",
+    "inventorySha256" : "ed1f491b42e807303cbc9b769747b5a809c7977bcf79f88c77c7ce86b4a8c744",
     "classCount" : 77,
     "symbolCount" : 1758,
     "bindingsFile" : "vendor-bindings/7c9eeb30ac1941ea9bdf76c08c162ed98c005913e5bff66de3f1027a304546dc.json.gz",
-    "bindingsSha256" : "619982e0e60885e39c564547dce1922656ba4645df2cfcc4eacb121a241d9a05"
+    "bindingsSha256" : "ea7f8adc0d874a261e38b9e8da16a8a9a19cf02e64c6d0f48b8f5165f85f87b8"
   }, {
     "coordinate" : "org.apache.maven:maven-model-builder:3.8.5",
     "resolvedVersion" : "3.8.5",
@@ -346,11 +346,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/maven-model-builder/3.8.5/maven-model-builder-3.8.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/6bcd688b4700bc0d9046c531c316e75674f53b345d4432d6a7f62812b2424bef.json.gz",
-    "inventorySha256" : "4a4705f03ea1639dca6b4f7bd4813d921673cd3b2218669bcb12a44081ec3d29",
+    "inventorySha256" : "5ab1ca83673c060e77e8eb72736beb0f87c28b8b0d5f755151ecf91db1c94383",
     "classCount" : 126,
     "symbolCount" : 2462,
     "bindingsFile" : "vendor-bindings/6bcd688b4700bc0d9046c531c316e75674f53b345d4432d6a7f62812b2424bef.json.gz",
-    "bindingsSha256" : "41f22cefd7a2f2b3ae660f9247a1c15245cefb3bfe01cd10335eaacf6d565dca"
+    "bindingsSha256" : "c1d96744e055f294cb9b728969047921b3bd6a456a22ae5745da8c4862d83f22"
   }, {
     "coordinate" : "org.apache.maven:maven-repository-metadata:3.8.5",
     "resolvedVersion" : "3.8.5",
@@ -359,11 +359,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/maven-repository-metadata/3.8.5/maven-repository-metadata-3.8.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/24d89a1b23dc0427ac67895a741802fd23897bdf135d87fe586d718b38a3e924.json.gz",
-    "inventorySha256" : "16caedd6e4397b806e93efc77083d25d81f87a11c6a86c0958633271003b5849",
+    "inventorySha256" : "fb27dfb1a828d122f7465ec9b81b10b7c6d2637a4568089bf008078c62ced068",
     "classCount" : 9,
     "symbolCount" : 164,
     "bindingsFile" : "vendor-bindings/24d89a1b23dc0427ac67895a741802fd23897bdf135d87fe586d718b38a3e924.json.gz",
-    "bindingsSha256" : "e7222ddc1cf0f0750c42b4a7b3105b75a0083a915995791db43ec323e752e903"
+    "bindingsSha256" : "56067f42ae8206bad669de60579a82ca1c883d21dab912807c09fd6bbf6cfada"
   }, {
     "coordinate" : "org.apache.maven.resolver:maven-resolver-api:1.6.3",
     "resolvedVersion" : "1.6.3",
@@ -372,11 +372,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-api/1.6.3/maven-resolver-api-1.6.3.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/d0b28ed944058ba4f9be4b54c25d6d5269cc4f3f3c49aa450d4dc2f7e0d552f6.json.gz",
-    "inventorySha256" : "0be86c5e9fdcde76b94b842fc589206ca2b5fb74785e93e9a1ed5133b9c31d99",
+    "inventorySha256" : "f553dc31de3deb40125775cf078c8d76edc83d22a18043dfd76bc33de1a81735",
     "classCount" : 132,
     "symbolCount" : 2402,
     "bindingsFile" : "vendor-bindings/d0b28ed944058ba4f9be4b54c25d6d5269cc4f3f3c49aa450d4dc2f7e0d552f6.json.gz",
-    "bindingsSha256" : "c1358b1e507afd19660d990e975560ed4dd28050556a7b013d42777ca22257ff"
+    "bindingsSha256" : "3c7bf770282533bb941e399e023adf389e3c9dd490b9c95075da68d02306c614"
   }, {
     "coordinate" : "org.apache.maven.resolver:maven-resolver-spi:1.6.3",
     "resolvedVersion" : "1.6.3",
@@ -385,11 +385,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-spi/1.6.3/maven-resolver-spi-1.6.3.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/17441a39045ac19bc4a8068fb7284facebf6337754bf2bf8f26a76b5f98ed108.json.gz",
-    "inventorySha256" : "e817ba3c3cb97f61deebeca7a5f9fdb83f70c9f1e075702fd64923cbd4689450",
+    "inventorySha256" : "65cdb9a7159b6d4cd19b6bf0baa252791b3774a50e1154505aea3deaeabfbbd2",
     "classCount" : 34,
     "symbolCount" : 413,
     "bindingsFile" : "vendor-bindings/17441a39045ac19bc4a8068fb7284facebf6337754bf2bf8f26a76b5f98ed108.json.gz",
-    "bindingsSha256" : "1136c44eca8968c27d40d5d375fef7e6e870603fc093e0cd03d5ce164ec40ca8"
+    "bindingsSha256" : "65db67fc6db6d9cc61df312592beb5c0879a1e7d59f02affbeaa5bd5e365fa69"
   }, {
     "coordinate" : "org.apache.maven.resolver:maven-resolver-util:1.6.3",
     "resolvedVersion" : "1.6.3",
@@ -398,11 +398,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-util/1.6.3/maven-resolver-util-1.6.3.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/cdcad9355b625743f40e4cead9a96353404e010c39c808d23b044be331afa251.json.gz",
-    "inventorySha256" : "813c29535b242db87f391490393cbb9fd89707de7d7f011b2e351f215d22cba8",
+    "inventorySha256" : "693bc3f89944f1b4a4445b8bae871bbf14aa6c8605102b143759f2ff4bb873c7",
     "classCount" : 105,
     "symbolCount" : 1251,
     "bindingsFile" : "vendor-bindings/cdcad9355b625743f40e4cead9a96353404e010c39c808d23b044be331afa251.json.gz",
-    "bindingsSha256" : "94e81c062f1982dadd66b26c4c20c9622e69c28789a6f3041b9d675bd298ef4a"
+    "bindingsSha256" : "016f0d4acf9b44028cad0dc7f44c57bc3562413cdc1f0e3b633462e2bd3cc008"
   }, {
     "coordinate" : "org.apache.maven.resolver:maven-resolver-impl:1.6.3",
     "resolvedVersion" : "1.6.3",
@@ -411,11 +411,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-impl/1.6.3/maven-resolver-impl-1.6.3.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/17aaebe6e3e59df8cb5b4ec210196f7084637312b9bc4ff14cb77ad1ae3c381b.json.gz",
-    "inventorySha256" : "67129c8247903ea58471a22a85a786648aecb0f026395e99865473043ec9fe72",
+    "inventorySha256" : "ea556de70c73de9887147d2821c1759a960e69cf151525c20e9ef53b3c32d0c4",
     "classCount" : 94,
     "symbolCount" : 543,
     "bindingsFile" : "vendor-bindings/17aaebe6e3e59df8cb5b4ec210196f7084637312b9bc4ff14cb77ad1ae3c381b.json.gz",
-    "bindingsSha256" : "2000cd3ca6f60c46f093910d85206765f1a4a56aff4b3918b2dda05ed63d72b1"
+    "bindingsSha256" : "7b5014711dbfbb7a1e5ea912fa73b6eab6387b0906d2bcb67aa1ff2b87be62b3"
   }, {
     "coordinate" : "org.codehaus.plexus:plexus-utils:3.3.0",
     "resolvedVersion" : "3.3.0",
@@ -424,11 +424,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-utils/3.3.0/plexus-utils-3.3.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/76d174792540e2775af94d03d10fb2d3c776e2cd0ac0ebf427d3e570072bb9ce.json.gz",
-    "inventorySha256" : "be2b1df0ed319d4929c5b28d4eb33f1fc82de7fcaeff4415de17034d57d169f8",
+    "inventorySha256" : "08d4503f193981c51139510edea0dcde086a42fcf83be9425d5c4b1fc9d1c945",
     "classCount" : 105,
     "symbolCount" : 2628,
     "bindingsFile" : "vendor-bindings/76d174792540e2775af94d03d10fb2d3c776e2cd0ac0ebf427d3e570072bb9ce.json.gz",
-    "bindingsSha256" : "bf9f6175c81cbfa04a3ce59b613cc0e3ff2f09803a0e3215a2f70d48b93fd6c9"
+    "bindingsSha256" : "f39b3060df42022bc5d43e2df3e26c21cedd5cea5359aee3799b4e2a397d61ac"
   }, {
     "coordinate" : "javax.inject:javax.inject:1",
     "resolvedVersion" : "1",
@@ -437,11 +437,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff.json.gz",
-    "inventorySha256" : "66d6d0d90f7938bb9d88fdf8b3934d0c7136aab784ebb3e86589b286701fcc61",
+    "inventorySha256" : "e77fe4c1f4136a1d59e241f5d06c11bcb0161d016d0a991e1eaee876504ee0cb",
     "classCount" : 6,
     "symbolCount" : 28,
     "bindingsFile" : "vendor-bindings/91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff.json.gz",
-    "bindingsSha256" : "1d79936129173e37b95696a03875047054add0884480101a0627dfb54ba2246f"
+    "bindingsSha256" : "13e286f410be6dd751f949ed74ec2d0d67adfeb846e9944ed4db736e867ff368"
   }, {
     "coordinate" : "net.kyori:adventure-key:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -450,11 +450,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-key/4.14.0/adventure-key-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/0b2bd74353932595c857af7d637210fb7819dfb1fc5b52a04eefb938ea847972.json.gz",
-    "inventorySha256" : "2eec9ab4c418f282466a1ff0ef2b8e63010301cf4ae6f88af241c089e75041ef",
+    "inventorySha256" : "d326cc9cf6f6d30d7621920ed8e4ced803fe52e8cca57398cd5480162604d18a",
     "classCount" : 10,
     "symbolCount" : 74,
     "bindingsFile" : "vendor-bindings/0b2bd74353932595c857af7d637210fb7819dfb1fc5b52a04eefb938ea847972.json.gz",
-    "bindingsSha256" : "2d29cd02456a589672fed4dc70d2f6c82cb7e38a43d20882c9759b9714f60af5"
+    "bindingsSha256" : "56831f0c8eea243c252ecb154443a266a11109bcc7d928c23cc3da17cf27d497"
   }, {
     "coordinate" : "net.kyori:examination-api:1.3.0",
     "resolvedVersion" : "1.3.0",
@@ -463,11 +463,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/c9237ffecb05428f6eff86216246ac70ce0b47b04c08ea7ca35020fde57f8492.json.gz",
-    "inventorySha256" : "036b849ea896076b6b2ba872ae73c10a48408c277c3ba43516c00ee512554f12",
+    "inventorySha256" : "8b55383db848be21a37456ff754708f9f7952c4bca1ae31adc170336256316f9",
     "classCount" : 23,
     "symbolCount" : 101,
     "bindingsFile" : "vendor-bindings/c9237ffecb05428f6eff86216246ac70ce0b47b04c08ea7ca35020fde57f8492.json.gz",
-    "bindingsSha256" : "b267b241187008b1a7102e7d53ec6772053e535a2f46a903b850510dd90874e9"
+    "bindingsSha256" : "1ada09e1eaacf28c28eed17655593c815219cfaf9cade255985f5704129c3fa1"
   }, {
     "coordinate" : "net.kyori:examination-string:1.3.0",
     "resolvedVersion" : "1.3.0",
@@ -476,11 +476,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/7d01fc25a4bb3af0e1662685455f4541fbf4626216ea5846e455c1491e156b8c.json.gz",
-    "inventorySha256" : "9825fbf3fb2874ca525f297cb05b00143e812a274bb2557043e18ad5c02533a3",
+    "inventorySha256" : "08551716e2a97d2e33f4682dc3472fd8c2b837e1522eaf438105caa52773fb2c",
     "classCount" : 6,
     "symbolCount" : 130,
     "bindingsFile" : "vendor-bindings/7d01fc25a4bb3af0e1662685455f4541fbf4626216ea5846e455c1491e156b8c.json.gz",
-    "bindingsSha256" : "cc2ce54353f789d8c69617890f23d5a08c77ad1e1e7fd354ddf4b11a8a7d0d3f"
+    "bindingsSha256" : "5cfa99eff8bc1432322494a56378bd5cfafdffedfbe8d2475a1f7042bcf809a9"
   }, {
     "coordinate" : "org.jetbrains:annotations:24.0.1",
     "resolvedVersion" : "24.0.1",
@@ -489,11 +489,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/24.0.1/annotations-24.0.1.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/61666dbce7e42e6c85b43c04fcfb8293a21dcb55b3c80e869270ce42c01a6b35.json.gz",
-    "inventorySha256" : "dfa3b50e72a3ac3f22df6436af62aa4a0800f3006698a57f1017366ea03eed04",
+    "inventorySha256" : "be2b9b7bdd94212d3fcb49d030ec92aa96e9f888e7a488a35883e72b2860ddca",
     "classCount" : 60,
     "symbolCount" : 374,
     "bindingsFile" : "vendor-bindings/61666dbce7e42e6c85b43c04fcfb8293a21dcb55b3c80e869270ce42c01a6b35.json.gz",
-    "bindingsSha256" : "92a4e8ed89780b4d74ac4562bcb582e3fdc21b24e7e33450455ae73822dbcba7"
+    "bindingsSha256" : "8856444db5a1c381e42c0a6670c1d63be7c07a0bd1f91ad66bd7506138c598a2"
   }, {
     "coordinate" : "net.kyori:adventure-text-serializer-json:4.14.0",
     "resolvedVersion" : "4.14.0",
@@ -502,11 +502,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/net/kyori/adventure-text-serializer-json/4.14.0/adventure-text-serializer-json-4.14.0.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/62d15c970c8f336890f11f0f7492c7c01016bcd2b186356435c155cbdf609ccb.json.gz",
-    "inventorySha256" : "d70ba889cf8564ad2c7dfe34bd8e2749aedd38cfd99c58ad73c72de6bde2dc7f",
+    "inventorySha256" : "21a285cab7bc778529870914950dd235a7277077ed49a3149226fa7e461a01a1",
     "classCount" : 9,
     "symbolCount" : 68,
     "bindingsFile" : "vendor-bindings/62d15c970c8f336890f11f0f7492c7c01016bcd2b186356435c155cbdf609ccb.json.gz",
-    "bindingsSha256" : "0c0f2c595ec6f1f6633d8651352f0b6120b64f3a4462e0f38e667ccd8abafaa1"
+    "bindingsSha256" : "3ccf8bbb9547b306c723e7b05b0c8a04b5e1ffedcedf4b134e6c09d34eddfa97"
   }, {
     "coordinate" : "org.ow2.asm:asm-tree:9.4",
     "resolvedVersion" : "9.4",
@@ -515,11 +515,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.4/asm-tree-9.4.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/c42d479cf24566a21eb20af7eeaeef4e86bdb4a886306cf72f483b65e75b2acf.json.gz",
-    "inventorySha256" : "2868e9e8087501494ba34308b8cfa290cd0203bc82864591226f2986be639b9d",
+    "inventorySha256" : "6379ee3679c0e6e9b6dab98712f934d626839ab8046fc1fc9209bbc0290aac24",
     "classCount" : 39,
     "symbolCount" : 923,
     "bindingsFile" : "vendor-bindings/c42d479cf24566a21eb20af7eeaeef4e86bdb4a886306cf72f483b65e75b2acf.json.gz",
-    "bindingsSha256" : "15c11454e739f1e1739e7a5312668c3f3ad8d532e14008b52f7b529e1cf95f9d"
+    "bindingsSha256" : "58892474ab8bb7d60f7e031476b0678f3bf3123d4c8a7e6171a981a30c7f7e41"
   }, {
     "coordinate" : "org.codehaus.plexus:plexus-interpolation:1.26",
     "resolvedVersion" : "1.26",
@@ -528,11 +528,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/b3b5412ce17889103ea564bcdfcf9fb3dfa540344ffeac6b538a73c9d7182662.json.gz",
-    "inventorySha256" : "a7c0d0899b5b5a8b15ef78549b2c2785c0d12ab5bcee3951556d784947cad4b1",
+    "inventorySha256" : "c8895be949be180434b04a9de0accae779f0a738df07594ceca83d02a3d7a8d8",
     "classCount" : 62,
     "symbolCount" : 944,
     "bindingsFile" : "vendor-bindings/b3b5412ce17889103ea564bcdfcf9fb3dfa540344ffeac6b538a73c9d7182662.json.gz",
-    "bindingsSha256" : "eb32655e4a16ee9358ce4ff068855797b5277e4b9086018bcc57ceb12cad1b96"
+    "bindingsSha256" : "817b10a4a3b488075ea3d9f7f52d4fa992ae199a1ff6436ad3a61218343c1580"
   }, {
     "coordinate" : "org.apache.maven:maven-artifact:3.8.5",
     "resolvedVersion" : "3.8.5",
@@ -541,11 +541,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee.json.gz",
-    "inventorySha256" : "7f3b04c3e9c2e295408e234dbae362d6a95cf2add46cebc7325494ac5d17d8f5",
+    "inventorySha256" : "197739af42007b2b3bd5c98f5eb7c44a3bab937cf73524414400926ead3d55de",
     "classCount" : 34,
     "symbolCount" : 710,
     "bindingsFile" : "vendor-bindings/91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee.json.gz",
-    "bindingsSha256" : "f3b5452a47337a3bce5ab158b9a30b3e38cfb904990fa189b3062f7313ce0721"
+    "bindingsSha256" : "d48409e31a7892b78e97dbba621e376203a5b9bf02555b8ead9a7fca346795b1"
   }, {
     "coordinate" : "org.apache.maven:maven-builder-support:3.8.5",
     "resolvedVersion" : "3.8.5",
@@ -554,11 +554,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/maven/maven-builder-support/3.8.5/maven-builder-support-3.8.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/a205eaa76609ae0039bf38fe9a9c024c646eded05d176effbef524f04a2c2761.json.gz",
-    "inventorySha256" : "4e431b8fcc96451ed739ba05d3aa54f33b921f2f789d3b5d985f5227dd5af7fa",
+    "inventorySha256" : "dffc0b4eee59094258e0bbc2d13b42436a8cc16259f3d858d7aec8ca8f8013c0",
     "classCount" : 10,
     "symbolCount" : 101,
     "bindingsFile" : "vendor-bindings/a205eaa76609ae0039bf38fe9a9c024c646eded05d176effbef524f04a2c2761.json.gz",
-    "bindingsSha256" : "fe7c468b49f6cbf21bdcd9cca05891864590f0bdee1f9b723db6539a62beef24"
+    "bindingsSha256" : "f348d5192f27be28891b726f8ce7f71c9581d7c17909cab5d13884867e51559d"
   }, {
     "coordinate" : "org.eclipse.sisu:org.eclipse.sisu.inject:0.3.5",
     "resolvedVersion" : "0.3.5",
@@ -567,11 +567,11 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/eclipse/sisu/org.eclipse.sisu.inject/0.3.5/org.eclipse.sisu.inject-0.3.5.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/c5994010bcdce1d2bd603a4d50c47191ddbd7875d1157b23aaa26d33c82fda13.json.gz",
-    "inventorySha256" : "eefa99519ff25f3b75b8738cfa60ce6c015d7b13796da4ffadd880b48e5ab503",
+    "inventorySha256" : "7d14db5634b1b161bcf10518fa3cf873efd182e448a8dfe359cc921ea430109f",
     "classCount" : 271,
     "symbolCount" : 1656,
     "bindingsFile" : "vendor-bindings/c5994010bcdce1d2bd603a4d50c47191ddbd7875d1157b23aaa26d33c82fda13.json.gz",
-    "bindingsSha256" : "6c52fe53a3f34be49b9546f0721cf272f27d8879b39adbb691093ad7b73b92b3"
+    "bindingsSha256" : "2ad74882aaa95a993803a033dcce5c66249958d3d66d6d7e8f829e69164c7103"
   }, {
     "coordinate" : "org.apache.commons:commons-lang3:3.8.1",
     "resolvedVersion" : "3.8.1",
@@ -580,15 +580,15 @@
     "sourceUrl" : "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.8.1/commons-lang3-3.8.1.jar",
     "provenance" : "TRANSITIVE_API",
     "inventoryFile" : "inventory/dac807f65b07698ff39b1b07bfef3d87ae3fd46d91bbf8a2bc02b2a831616f68.json.gz",
-    "inventorySha256" : "012b2d1b7ffb0eeda85523c4e9cdbe8ee0f27145a5a9e53be4573000c79c5fe7",
+    "inventorySha256" : "ad6f5e3b0520217c8b1fa2c70ac5fdb65cecf48cafb85db8df63aec2596cd6c1",
     "classCount" : 272,
     "symbolCount" : 5093,
     "bindingsFile" : "vendor-bindings/dac807f65b07698ff39b1b07bfef3d87ae3fd46d91bbf8a2bc02b2a831616f68.json.gz",
-    "bindingsSha256" : "647c7a29f7fa7d979b24373ddd066ef2c4b348677c489e517bf1425187dce172"
+    "bindingsSha256" : "40b1f52bac39f47c69e37f4511ce70184d052649c84ebd7336709eefd05a7caf"
   } ],
   "symbolCount" : 472025,
   "serverImplementation" : {
     "status" : "NOT_EXTRACTED",
-    "prerequisite" : "C1/C3: independently locked 1.20.1 server/Craft artifact; never treat its symbols as public API."
+    "prerequisite" : "C1/C3: independently locked server/Craft artifacts; never treat their symbols as public API."
   }
 }

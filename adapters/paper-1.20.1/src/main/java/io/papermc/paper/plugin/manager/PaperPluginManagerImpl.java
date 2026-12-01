@@ -8,6 +8,8 @@ import org.bukkit.command.CommandMap;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.permissions.Permissible;
@@ -35,7 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.WeakHashMap;
 
 /**
  * Paper's 1.20.1 plugin-manager entry point backed by Meldrite's live Bukkit
@@ -51,16 +53,23 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
 
     private final Server server;
     private final PluginManager delegate;
-    private final PermissionStore permissions = new PermissionStore();
+    private final PermissionStore permissions;
+    private Plugin permissionManagerOwner;
 
-    public PaperPluginManagerImpl(Server server, CommandMap commandMap, SimplePluginManager ignored) {
-        this(server, commandMap, server == null ? null : server.getPluginManager());
+    public PaperPluginManagerImpl(Server server, CommandMap commandMap, SimplePluginManager legacyManager) {
+        this(server, commandMap, server == null ? null : server.getPluginManager(), legacyManager);
     }
 
     /** Meldrite constructor: accepts the live profile manager, including its non-Simple implementation. */
-    public PaperPluginManagerImpl(Server server, CommandMap ignored, PluginManager delegate) {
+    public PaperPluginManagerImpl(Server server, CommandMap commandMap, PluginManager delegate) {
+        this(server, commandMap, delegate, new SimplePluginManager(server, null));
+    }
+
+    public PaperPluginManagerImpl(Server server, CommandMap commandMap, PluginManager delegate,
+                                  SimplePluginManager legacyManager) {
         this.server = java.util.Objects.requireNonNull(server, "server");
         this.delegate = java.util.Objects.requireNonNull(delegate, "delegate");
+        this.permissions = new PermissionStore(java.util.Objects.requireNonNull(legacyManager, "legacyManager"));
         this.instanceManager = new InstanceManager();
         this.paperEventManager = new PaperEventManager();
         this.permissionManager = permissions;
@@ -106,6 +115,8 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
             // A lifecycle precondition rejection retains the live generation.
             // Completed cleanup still removes registrations when onDisable failed.
             if (delegate.getPlugins().length == 0) {
+                permissionManagerOwner = null;
+                permissionManager = permissions;
                 permissions.clearPermissions();
                 paperEventManager.clearEvents();
             }
@@ -114,7 +125,15 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
     }
     @Override public void enablePlugin(Plugin plugin) { delegate.enablePlugin(plugin); refresh(); }
     @Override public void disablePlugin(Plugin plugin) { delegate.disablePlugin(plugin); refresh(); }
-    @Override public void callEvent(Event event) { delegate.callEvent(event); }
+    @Override public void callEvent(Event event) {
+        try { delegate.callEvent(event); }
+        finally {
+            if (event instanceof PluginDisableEvent disabled && disabled.getPlugin() == permissionManagerOwner) {
+                permissionManagerOwner = null;
+                permissionManager = permissions;
+            }
+        }
+    }
     @Override public void registerEvents(Listener listener, Plugin plugin) { delegate.registerEvents(listener, plugin); }
     @Override public void registerEvent(Class<? extends Event> event, Listener listener, EventPriority priority,
                                         EventExecutor executor, Plugin plugin) {
@@ -126,26 +145,23 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
     }
     @Override public void registerInterface(Class<? extends PluginLoader> loader) { delegate.registerInterface(loader); }
 
-    @Override public Permission getPermission(String name) {
-        Permission result = permissions.getPermission(name);
-        if (result != null) return result;
-        try { return delegate.getPermission(name); } catch (RuntimeException ignored) { return null; }
-    }
-    @Override public void addPermission(Permission permission) { permissions.addPermission(permission); }
-    @Override public void removePermission(Permission permission) { permissions.removePermission(permission); }
-    @Override public void removePermission(String name) { permissions.removePermission(name); }
-    @Override public Set<Permission> getDefaultPermissions(boolean op) { return permissions.getDefaultPermissions(op); }
-    @Override public void recalculatePermissionDefaults(Permission permission) { permissions.recalculatePermissionDefaults(permission); }
-    @Override public void subscribeToPermission(String permission, Permissible permissible) { permissions.subscribeToPermission(permission, permissible); }
-    @Override public void unsubscribeFromPermission(String permission, Permissible permissible) { permissions.unsubscribeFromPermission(permission, permissible); }
-    @Override public Set<Permissible> getPermissionSubscriptions(String permission) { return permissions.getPermissionSubscriptions(permission); }
-    @Override public void subscribeToDefaultPerms(boolean op, Permissible permissible) { permissions.subscribeToDefaultPerms(op, permissible); }
-    @Override public void unsubscribeFromDefaultPerms(boolean op, Permissible permissible) { permissions.unsubscribeFromDefaultPerms(op, permissible); }
-    @Override public Set<Permissible> getDefaultPermSubscriptions(boolean op) { return permissions.getDefaultPermSubscriptions(op); }
-    @Override public Set<Permission> getPermissions() { return permissions.getPermissions(); }
-    @Override public void addPermissions(List<Permission> values) { if (values != null) values.forEach(this::addPermission); }
-    @Override public void clearPermissions() { permissions.clearPermissions(); }
+    @Override public Permission getPermission(String name) { return permissionManager.getPermission(name); }
+    @Override public void addPermission(Permission permission) { permissionManager.addPermission(permission); }
+    @Override public void removePermission(Permission permission) { permissionManager.removePermission(permission); }
+    @Override public void removePermission(String name) { permissionManager.removePermission(name); }
+    @Override public Set<Permission> getDefaultPermissions(boolean op) { return permissionManager.getDefaultPermissions(op); }
+    @Override public void recalculatePermissionDefaults(Permission permission) { permissionManager.recalculatePermissionDefaults(permission); }
+    @Override public void subscribeToPermission(String permission, Permissible permissible) { permissionManager.subscribeToPermission(permission, permissible); }
+    @Override public void unsubscribeFromPermission(String permission, Permissible permissible) { permissionManager.unsubscribeFromPermission(permission, permissible); }
+    @Override public Set<Permissible> getPermissionSubscriptions(String permission) { return permissionManager.getPermissionSubscriptions(permission); }
+    @Override public void subscribeToDefaultPerms(boolean op, Permissible permissible) { permissionManager.subscribeToDefaultPerms(op, permissible); }
+    @Override public void unsubscribeFromDefaultPerms(boolean op, Permissible permissible) { permissionManager.unsubscribeFromDefaultPerms(op, permissible); }
+    @Override public Set<Permissible> getDefaultPermSubscriptions(boolean op) { return permissionManager.getDefaultPermSubscriptions(op); }
+    @Override public Set<Permission> getPermissions() { return permissionManager.getPermissions(); }
+    @Override public void addPermissions(List<Permission> values) { permissionManager.addPermissions(values); }
+    @Override public void clearPermissions() { permissionManager.clearPermissions(); }
     @Override public void overridePermissionManager(Plugin plugin, PermissionManager replacement) {
+        permissionManagerOwner = replacement == null ? null : java.util.Objects.requireNonNull(plugin, "plugin");
         permissionManager = replacement == null ? permissions : replacement;
     }
     @Override public boolean useTimings() { return false; }
@@ -275,21 +291,22 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
                                    EventExecutor executor, Plugin plugin, boolean ignoreCancelled) {
             delegate.registerEvent(event, listener, priority, executor, plugin, ignoreCancelled);
         }
-        public void callEvent(Event event) { delegate.callEvent(event); }
-        public void clearEvents() { }
+        public void callEvent(Event event) { PaperPluginManagerImpl.this.callEvent(event); }
+        public void clearEvents() { HandlerList.unregisterAll(); }
     }
 
     private static final class PermissionStore implements PermissionManager {
-        private final Map<String, Permission> permissions = new ConcurrentHashMap<>();
-        private final Map<Boolean, Set<Permission>> defaults = Map.of(true, ConcurrentHashMap.newKeySet(), false, ConcurrentHashMap.newKeySet());
-        private final Map<String, Set<Permissible>> subscriptions = new ConcurrentHashMap<>();
-        private final Map<Boolean, Set<Permissible>> defaultSubscriptions = Map.of(true, ConcurrentHashMap.newKeySet(), false, ConcurrentHashMap.newKeySet());
+        private final SimplePluginManager legacyManager;
 
-        @Override public Permission getPermission(String name) { return name == null ? null : permissions.get(name.toLowerCase(Locale.ROOT)); }
+        private PermissionStore(SimplePluginManager legacyManager) { this.legacyManager = legacyManager; }
+
+        // Plugins such as LuckPerms replace these public maps. Read the live fields
+        // on every operation so reflective injection and Bukkit use one authority.
+        @Override public Permission getPermission(String name) { return name == null ? null : legacyManager.permissions.get(name.toLowerCase(Locale.ROOT)); }
         @Override public void addPermission(Permission permission) {
             if (permission == null) throw new IllegalArgumentException("permission");
             String name = permission.getName().toLowerCase(Locale.ROOT);
-            if (permissions.putIfAbsent(name, permission) != null) throw new IllegalArgumentException("Permission " + name + " is already defined");
+            if (legacyManager.permissions.putIfAbsent(name, permission) != null) throw new IllegalArgumentException("Permission " + name + " is already defined");
             updateDefaults(permission);
             refreshPermissibles(name);
         }
@@ -297,12 +314,12 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
         @Override public void removePermission(String name) {
             if (name == null) return;
             String key = name.toLowerCase(Locale.ROOT);
-            Permission removed = permissions.remove(key);
+            Permission removed = legacyManager.permissions.remove(key);
             if (removed == null) return;
-            defaults.values().forEach(values -> values.remove(removed));
+            legacyManager.defaultPerms.values().forEach(values -> values.remove(removed));
             refreshPermissibles(key);
         }
-        @Override public Set<Permission> getDefaultPermissions(boolean op) { return Collections.unmodifiableSet(new LinkedHashSet<>(defaults.get(op))); }
+        @Override public Set<Permission> getDefaultPermissions(boolean op) { return Collections.unmodifiableSet(new LinkedHashSet<>(legacyManager.defaultPerms.get(op))); }
         @Override public void recalculatePermissionDefaults(Permission permission) {
             if (permission != null && getPermission(permission.getName()) == permission) {
                 updateDefaults(permission);
@@ -311,7 +328,7 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
         }
         private void updateDefaults(Permission permission) {
             for (boolean op : new boolean[]{false, true}) {
-                Set<Permission> values = defaults.get(op);
+                Set<Permission> values = legacyManager.defaultPerms.get(op);
                 if (permission.getDefault().getValue(op)) values.add(permission);
                 else values.remove(permission);
             }
@@ -322,14 +339,36 @@ public final class PaperPluginManagerImpl implements PluginManager, io.papermc.p
             affected.addAll(getDefaultPermSubscriptions(true));
             affected.forEach(Permissible::recalculatePermissions);
         }
-        @Override public void subscribeToPermission(String permission, Permissible permissible) { if (permission != null && permissible != null) subscriptions.computeIfAbsent(permission.toLowerCase(Locale.ROOT), key -> ConcurrentHashMap.newKeySet()).add(permissible); }
-        @Override public void unsubscribeFromPermission(String permission, Permissible permissible) { Set<Permissible> values = permission == null ? null : subscriptions.get(permission.toLowerCase(Locale.ROOT)); if (values != null) values.remove(permissible); }
-        @Override public Set<Permissible> getPermissionSubscriptions(String permission) { Set<Permissible> values = permission == null ? null : subscriptions.get(permission.toLowerCase(Locale.ROOT)); return values == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(values)); }
-        @Override public void subscribeToDefaultPerms(boolean op, Permissible permissible) { if (permissible != null) defaultSubscriptions.get(op).add(permissible); }
-        @Override public void unsubscribeFromDefaultPerms(boolean op, Permissible permissible) { defaultSubscriptions.get(op).remove(permissible); }
-        @Override public Set<Permissible> getDefaultPermSubscriptions(boolean op) { return Collections.unmodifiableSet(new LinkedHashSet<>(defaultSubscriptions.get(op))); }
-        @Override public Set<Permission> getPermissions() { return Collections.unmodifiableSet(new LinkedHashSet<>(permissions.values())); }
+        @Override public void subscribeToPermission(String permission, Permissible permissible) {
+            if (permission != null && permissible != null) legacyManager.permSubs
+                    .computeIfAbsent(permission.toLowerCase(Locale.ROOT), key -> new WeakHashMap<>()).put(permissible, true);
+        }
+        @Override public void unsubscribeFromPermission(String permission, Permissible permissible) {
+            Map<Permissible, Boolean> values = permission == null ? null : legacyManager.permSubs.get(permission.toLowerCase(Locale.ROOT));
+            if (values != null) values.remove(permissible);
+        }
+        @Override public Set<Permissible> getPermissionSubscriptions(String permission) {
+            Map<Permissible, Boolean> values = permission == null ? null : legacyManager.permSubs.get(permission.toLowerCase(Locale.ROOT));
+            return values == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(values.keySet()));
+        }
+        @Override public void subscribeToDefaultPerms(boolean op, Permissible permissible) {
+            if (permissible != null) legacyManager.defSubs.computeIfAbsent(op, key -> new WeakHashMap<>()).put(permissible, true);
+        }
+        @Override public void unsubscribeFromDefaultPerms(boolean op, Permissible permissible) {
+            Map<Permissible, Boolean> values = legacyManager.defSubs.get(op);
+            if (values != null) values.remove(permissible);
+        }
+        @Override public Set<Permissible> getDefaultPermSubscriptions(boolean op) {
+            Map<Permissible, Boolean> values = legacyManager.defSubs.get(op);
+            return values == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(values.keySet()));
+        }
+        @Override public Set<Permission> getPermissions() { return Collections.unmodifiableSet(new LinkedHashSet<>(legacyManager.permissions.values())); }
         @Override public void addPermissions(List<Permission> values) { if (values != null) values.forEach(this::addPermission); }
-        @Override public void clearPermissions() { permissions.clear(); defaults.values().forEach(Set::clear); subscriptions.clear(); defaultSubscriptions.values().forEach(Set::clear); }
+        @Override public void clearPermissions() {
+            legacyManager.permissions.clear();
+            legacyManager.defaultPerms.values().forEach(Set::clear);
+            legacyManager.permSubs.clear();
+            legacyManager.defSubs.clear();
+        }
     }
 }

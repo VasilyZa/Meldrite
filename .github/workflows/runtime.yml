@@ -30,15 +30,21 @@ defaults:
 
 jobs:
   build:
-    name: 构建 Minecraft 1.20.1
+    name: 构建 ${{ matrix.target }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: 1.20.1-fabric
+            project: mc1201-fabric
+          - target: 1.20.1-forge
+            project: mc1201-forge
     env:
       BUILD_CHANNEL: ${{ inputs.channel || 'dev' }}
-      BUILD_TARGET: 1.20.1-fabric
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      artifact-name: ${{ steps.version.outputs.artifact }}
+      BUILD_TARGET: ${{ matrix.target }}
+      BUILD_PROJECT: ${{ matrix.project }}
     steps:
       - name: 检出源码与完整版本历史
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -92,19 +98,18 @@ jobs:
         run: python3 .github/scripts/prepare-build.py --trust-loom-outputs
 
       - name: 构建可执行服务端 JAR
-        # assemble only packages code; it never runs the Minecraft/Fabric game main.
         env:
           BUILD_DATE: ${{ steps.version.outputs.date }}
           COMMIT_COUNT: ${{ steps.version.outputs.commits }}
         run: |
           mkdir -p build/ci
-          ./gradlew :mc1201-fabric:assemble \
+          ./gradlew ":$BUILD_PROJECT:assemble" \
             -Ptarget="$BUILD_TARGET" \
             -Pmeldrite.channel="$BUILD_CHANNEL" \
             -Pmeldrite.buildDate="$BUILD_DATE" \
             -Pmeldrite.commitCount="$COMMIT_COUNT" \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_17_X64,$JAVA_HOME_21_X64" \
-            --configure-on-demand --no-daemon --console=plain | tee build/ci/build.log
+            --configure-on-demand --no-daemon --console=plain 2>&1 | tee build/ci/build.log
 
       - name: 收集版本化 JAR 与 SHA-256
         env:
@@ -132,11 +137,17 @@ jobs:
               if manifest.get(key) != value:
                   raise ValueError(f'Distribution {key}: expected {value!r}, got {manifest.get(key)!r}')
           jar = distribution / 'server' / f'meldrite-{version}.jar'
-          verify_bundle = runpy.run_path('.github/scripts/prepare-build.py')['verify_fabric_bundle']
+          bundle_checks = runpy.run_path('.github/scripts/prepare-build.py')
           with zipfile.ZipFile(jar) as archive:
               if archive.testzip() is not None:
                   raise ValueError('Invalid JAR archive')
-              verify_bundle(archive, version, spec['minecraftVersion'], spec['profile'])
+              if spec['loader'] == 'fabric':
+                  bundle_checks['verify_fabric_bundle'](archive, version, spec['minecraftVersion'], spec['profile'])
+              elif spec['loader'] == 'forge':
+                  bundle_checks['verify_forge_bundle'](
+                      archive, version, spec['minecraftVersion'], spec['profile'], manifest['loaderVersion'])
+              else:
+                  raise ValueError('Unsupported bundle loader: ' + spec['loader'])
           output = Path('build/ci-artifacts')
           output.mkdir(parents=True, exist_ok=True)
           shutil.copyfile(jar, output / jar.name)
@@ -160,22 +171,32 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: meldrite-build-log-${{ env.BUILD_TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/ci/build.log
+          path: |
+            build/ci/build.log
+            build/reports/dependency-verification/
+            .gradle/meldrite/mavenizer/${{ env.BUILD_TARGET }}/repo/net/minecraftforge/forge/*/*.module
+            .gradle/meldrite/mavenizer/${{ env.BUILD_TARGET }}/repo/net/minecraftforge/forge/*/*-metadata.zip
+            .gradle/meldrite/mavenizer/${{ env.BUILD_TARGET }}/repo/net/minecraftforge/forge/*/*-sources.jar
+          include-hidden-files: true
           if-no-files-found: ignore
 
   publish:
-    name: 发布手动选择的版本
+    name: 发布 ${{ matrix.target }}
     needs: build
     if: github.event_name == 'workflow_dispatch' && inputs.channel != 'dev'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [1.20.1-fabric, 1.20.1-forge]
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       BUILD_CHANNEL: ${{ inputs.channel }}
-      BUILD_VERSION: ${{ needs.build.outputs.version }}
+      BUILD_TARGET: ${{ matrix.target }}
     steps:
       - name: 检出本次构建的源码提交
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -185,8 +206,27 @@ jobs:
       - name: 下载本次构建产物
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
-          name: ${{ needs.build.outputs.artifact-name }}
+          pattern: meldrite-*-${{ matrix.target }}-${{ inputs.channel }}-${{ github.run_id }}-${{ github.run_attempt }}
+          merge-multiple: true
           path: artifacts
+
+      - name: 读取该 Target 的构建版本
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          jars = list(Path('artifacts').glob('*.jar'))
+          if len(jars) != 1:
+              raise ValueError('Expected exactly one server JAR for ' + os.environ['BUILD_TARGET'])
+          version = jars[0].name.removeprefix('meldrite-').removesuffix('.jar')
+          suffix = f"-{os.environ['BUILD_TARGET']}-{os.environ['BUILD_CHANNEL']}"
+          if not re.fullmatch(r'[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+' + re.escape(suffix), version):
+              raise ValueError('Unexpected server version: ' + version)
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write(f'BUILD_VERSION={version}\n')
+          PY
 
       - name: 校验产物并创建 Release
         run: |
@@ -204,7 +244,11 @@ jobs:
             echo "::error::Tag $BUILD_VERSION already exists; existing releases are preserved."
             exit 1
           fi
-          release_flags=(--latest)
+          # Dependency recovery currently reads the latest Fabric release archive.
+          release_flags=(--latest=false)
+          if [[ "$BUILD_TARGET" == '1.20.1-fabric' ]]; then
+            release_flags=(--latest)
+          fi
           if [[ "$BUILD_CHANNEL" == 'pre-release' ]]; then
             release_flags=(--prerelease --latest=false)
           fi

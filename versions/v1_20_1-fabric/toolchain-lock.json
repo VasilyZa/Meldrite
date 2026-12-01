@@ -14,9 +14,14 @@
       "source": "https://maven.fabricmc.net/net/fabricmc/fabric-loom/1.17.21/fabric-loom-1.17.21.jar"
     },
     {
-      "coordinate": "net.fabricmc:yarn:1.20.1+build.10:v2",
-      "sha256": "5444b470f35b892862908bb27314c0b5b325369fd60896d8d809e635d5371bea",
-      "source": "https://maven.fabricmc.net/net/fabricmc/yarn/1.20.1+build.10/yarn-1.20.1+build.10-v2.jar"
+      "coordinate": "com.mojang:minecraft:1.20.1:client_mappings",
+      "sha256": "67bfc33ef0c7103f002d6ac134f8eddd3d67e2ce45d266e83816d1a2e2c9b01d",
+      "source": "https://piston-data.mojang.com/v1/objects/6c48521eed01fe2e8ecdadbd5ae348415f3c47da/client.txt"
+    },
+    {
+      "coordinate": "com.mojang:minecraft:1.20.1:server_mappings",
+      "sha256": "dca153d20defb32cfac3f069c3bf77b3e13c30ae63847637479d3137e099bb72",
+      "source": "https://piston-data.mojang.com/v1/objects/0b4dba049482496c507b2387a73a913230ebbd76/server.txt"
     },
     {
       "coordinate": "net.fabricmc:intermediary:1.20.1:v2",

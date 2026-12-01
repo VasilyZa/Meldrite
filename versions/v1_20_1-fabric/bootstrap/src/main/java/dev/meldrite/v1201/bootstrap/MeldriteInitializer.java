@@ -15,6 +15,11 @@ public final class MeldriteInitializer implements ModInitializer {
     @Override
     public void onInitialize() {
         dev.meldrite.v1201.console.ConsoleLogging.install();
+        dev.meldrite.v1201.compat.NativeBiomeValues.bindDownfallReader(biome -> biome.climateSettings.downfall());
+        dev.meldrite.v1201.compat.NativeServerStatus.bindResponseFactory((original, description, players, version, favicon) ->
+                new net.minecraft.network.protocol.status.ServerStatus(description, players, version, favicon,
+                        original.enforcesSecureChat()));
+        dev.meldrite.v1201.compat.NativeRecipeIngredients.bind(new dev.meldrite.v1201.compat.FabricRecipeIngredients());
         dev.meldrite.v1201.compat.FabricPermissionBridge.install();
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 MeldriteCommands.register(dispatcher, () -> {
@@ -26,7 +31,7 @@ public final class MeldriteInitializer implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(this::stopping);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             VersionComposition current = composition;
-            if (success && current != null) current.syncCommands();
+            if (success && current != null) current.resourcesReloaded();
         });
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             VersionComposition current = composition;
@@ -42,12 +47,13 @@ public final class MeldriteInitializer implements ModInitializer {
             startupWatchdog.stage("world and spawn preparation");
         } catch (Throwable failure) {
             closeStartupWatchdog();
+            closeAbiAudits();
             String code = failure instanceof dev.meldrite.bootstrap.DistributionVerifier.Rejected rejected
                     ? rejected.code() : "BOOTSTRAP_FAILURE";
             VersionComposition.emit("status", code);
             VersionComposition.emit("error", failure.toString());
             LOGGER.error("Meldrite bootstrap failed", failure);
-            server.stop(false);
+            server.halt(false);
         }
     }
 
@@ -62,7 +68,7 @@ public final class MeldriteInitializer implements ModInitializer {
             VersionComposition.emit("status", "STARTUP_FAILURE");
             VersionComposition.emit("error", failure.toString());
             LOGGER.error("Meldrite world startup failed", failure);
-            server.stop(false);
+            server.halt(false);
         } finally { closeStartupWatchdog(); }
     }
 
@@ -74,9 +80,7 @@ public final class MeldriteInitializer implements ModInitializer {
 
     private void stopping(MinecraftServer server) {
         closeStartupWatchdog();
-        var audits = abiAudits;
-        abiAudits = null;
-        if (audits != null) audits.close();
+        closeAbiAudits();
         VersionComposition current = composition;
         if (current == null) return;
         try {
@@ -87,5 +91,11 @@ public final class MeldriteInitializer implements ModInitializer {
         } finally {
             composition = null;
         }
+    }
+
+    private void closeAbiAudits() {
+        var audits = abiAudits;
+        abiAudits = null;
+        if (audits != null) audits.close();
     }
 }

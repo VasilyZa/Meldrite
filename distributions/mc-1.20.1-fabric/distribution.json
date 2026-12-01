@@ -21,7 +21,7 @@
     "loom": "1.17.21",
     "loader": "0.19.5",
     "fabricApi": "0.92.12+1.20.1",
-    "yarn": "1.20.1+build.10:v2"
+    "mappings": "mojang-official-1.20.1"
   },
   "launch": {
     "named": [

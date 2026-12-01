@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 
-/** The selected providers share Knot's definition authority; no unrestricted parent route is exposed. */
+/** Locates the selected providers in the Loader's shared definition authority. */
 public final class ApiProviderLocator {
     private ApiProviderLocator() {}
     private static Properties providers() throws IOException {
@@ -31,10 +31,13 @@ public final class ApiProviderLocator {
         return Set.copyOf(duplicates);
     }
     public static List<Path> paths() throws Exception {
+        return paths(ApiProviderLocator.class.getClassLoader());
+    }
+    public static List<Path> paths(ClassLoader loader) throws Exception {
         Set<Path> paths = new LinkedHashSet<>();
         Properties providers = providers();
         for (String provider : new TreeSet<>(providers.stringPropertyNames())) {
-            Class<?> marker = Class.forName(providers.getProperty(provider), false, ApiProviderLocator.class.getClassLoader());
+            Class<?> marker = Class.forName(providers.getProperty(provider), false, loader);
             var source = marker.getProtectionDomain().getCodeSource();
             if (source == null) throw new IOException("API_PROVIDER_SOURCE_MISSING: " + provider);
             paths.add(Path.of(source.getLocation().toURI()));

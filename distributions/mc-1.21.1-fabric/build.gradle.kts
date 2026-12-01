@@ -29,7 +29,7 @@ val distributionManifest = tasks.register("distributionManifest") {
             "mappingNamespace" to "intermediary", "eulaPath" to "eula.txt",
             "artifact" to mapOf("path" to rootProject.projectDir.toPath().relativize(artifact.toPath()).toString().replace('\\','/'), "sha256" to sha256(artifact)),
             "runtime" to mapOf("modJars" to emptyList<Any>(), "classpath" to emptyList<Any>()),
-            "toolchain" to mapOf("loom" to "1.17.21", "loader" to "0.19.5", "fabricApi" to "fabric-lifecycle-events-v1:2.3.12+6c1df3606a", "yarn" to "1.21.1+build.3:v2"),
+            "toolchain" to mapOf("loom" to "1.17.21", "loader" to "0.19.5", "fabricApi" to "fabric-lifecycle-events-v1:2.3.12+6c1df3606a", "mappings" to "mojang-official-${target.minecraftVersion}"),
             "launch" to mapOf("named" to listOf("{root}/gradlew", "--no-daemon", "-p", "{root}", "-Pmeldrite.serverDir={serverDir}", "-Pmeldrite.gameJavaHome={gameJavaHome}", "-Ptarget=${target.id}", "${target.bootstrapProject}:runServer", "--args=--nogui --port {port}"), "intermediary" to listOf("{java}", "-Xmx1G", "-XX:ActiveProcessorCount=4", "-cp", "{runtimeClasspath}", "net.fabricmc.loader.impl.launch.server.FabricServerLauncher", "--nogui", "--port", "{port}"))
         )
         output.get().asFile.parentFile.mkdirs()

@@ -1,4 +1,5 @@
 package dev.meldrite.paper.generated.org.bukkit.persistence;
+import dev.meldrite.paper.MeldriteConfiguredClassLoader;
 import dev.meldrite.plugin.classloading.*;
 import java.util.*;
 import java.util.concurrent.Callable;
@@ -10,6 +11,7 @@ public final class PersistentDataTypeAdapter<T,Z> implements PersistentDataType<
     private <R> R owned(Callable<R> operation){
         try{
             ClassLoader loader=delegate.getClass().getClassLoader();
+            if(loader instanceof MeldriteConfiguredClassLoader configured)configured.checkActivationOpen();
             if(!(loader instanceof PluginRealm)&&loader!=PersistentDataType.class.getClassLoader())
                 throw new UnsupportedOperationException("UNOWNED_PERSISTENT_CONVERTER: "+delegate.getClass().getName());
             return Objects.requireNonNull(loader instanceof PluginRealm realm?engine.withContext(realm,operation):operation.call(),"Persistent converter returned null");

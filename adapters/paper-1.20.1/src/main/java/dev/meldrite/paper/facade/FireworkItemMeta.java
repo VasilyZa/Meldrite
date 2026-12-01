@@ -6,7 +6,7 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.inventory.meta.FireworkMeta;
 
-/** Firework metadata backed by the 1.20.1 vanilla Fireworks/Explosion tags. */
+/** Firework metadata backed by the native Fireworks/Explosion tags. */
 public class FireworkItemMeta extends org.bukkit.craftbukkit.inventory.CraftMetaItem implements FireworkMeta {
     protected FireworkItemMeta() { }
     protected FireworkItemMeta(FireworkItemMeta source) { super(source); }
@@ -49,13 +49,41 @@ public class FireworkItemMeta extends org.bukkit.craftbukkit.inventory.CraftMeta
         return List.copyOf(result);
     }
     private static int[] colorValues(Collection<Color> colors) { return colors.stream().mapToInt(Color::asRGB).toArray(); }
-    private static FireworkEffect.Type type(Object value) {
-        int ordinal = value instanceof Number number ? number.intValue() : 0;
-        return switch (ordinal) { case 1 -> FireworkEffect.Type.BALL_LARGE; case 2 -> FireworkEffect.Type.STAR; case 3 -> FireworkEffect.Type.CREEPER; case 4 -> FireworkEffect.Type.BURST; default -> FireworkEffect.Type.BALL; };
+    static FireworkEffect.Type vanillaType(Map<String, Object> data) {
+        Object value = data.get("Type");
+        int id = value instanceof Number number ? number.byteValue() : 0;
+        FireworkEffect.Type type = switch (id) {
+            case 0 -> FireworkEffect.Type.BALL;
+            case 1 -> FireworkEffect.Type.BALL_LARGE;
+            case 2 -> FireworkEffect.Type.STAR;
+            case 3 -> FireworkEffect.Type.CREEPER;
+            case 4 -> FireworkEffect.Type.BURST;
+            default -> throw new UnsupportedOperationException("UNKNOWN_NATIVE_FIREWORK_TYPE: " + id);
+        };
+        String nativeName = switch (type) {
+            case BALL -> "SMALL_BALL";
+            case BALL_LARGE -> "LARGE_BALL";
+            default -> type.name();
+        };
+        if (data.containsKey("forge:shape_type") && !nativeName.equals(data.get("forge:shape_type"))) {
+            throw new UnsupportedOperationException("NATIVE_FIREWORK_TYPE_BRIDGE_NOT_BOUND: " + data.get("forge:shape_type"));
+        }
+        return type;
+    }
+    static Map<String, Object> vanillaTypeData(FireworkEffect.Type type) {
+        byte id = switch (Objects.requireNonNull(type, "type")) {
+            case BALL -> 0;
+            case BALL_LARGE -> 1;
+            case STAR -> 2;
+            case CREEPER -> 3;
+            case BURST -> 4;
+            default -> throw new UnsupportedOperationException("NATIVE_FIREWORK_TYPE_BRIDGE_NOT_BOUND: " + type.name());
+        };
+        return Map.of("Type", id);
     }
     public static Map<String, Object> effectTag(FireworkEffect effect) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("Type", (byte) switch (effect.getType()) { case BALL -> 0; case BALL_LARGE -> 1; case STAR -> 2; case CREEPER -> 3; case BURST -> 4; });
+        Objects.requireNonNull(effect, "effect");
+        Map<String, Object> result = new LinkedHashMap<>(ItemFactoryAdapter.fireworkTypeData(effect.getType()));
         result.put("Flicker", (byte) (effect.hasFlicker() ? 1 : 0));
         result.put("Trail", (byte) (effect.hasTrail() ? 1 : 0));
         result.put("Colors", colorValues(effect.getColors()));
@@ -63,7 +91,7 @@ public class FireworkItemMeta extends org.bukkit.craftbukkit.inventory.CraftMeta
         return result;
     }
     public static FireworkEffect effect(Map<String, Object> value) {
-        FireworkEffect.Builder builder = FireworkEffect.builder().with(type(value.get("Type"))).flicker(flag(value, "Flicker")).trail(flag(value, "Trail"));
+        FireworkEffect.Builder builder = FireworkEffect.builder().with(ItemFactoryAdapter.fireworkType(value)).flicker(flag(value, "Flicker")).trail(flag(value, "Trail"));
         List<Color> colors = colors(value, "Colors");
         List<Color> fades = colors(value, "FadeColors");
         if (!colors.isEmpty()) builder.withColor(colors);

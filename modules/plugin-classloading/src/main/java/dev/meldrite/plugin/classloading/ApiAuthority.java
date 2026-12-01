@@ -15,10 +15,28 @@ public final class ApiAuthority {
     private final Set<String> resources;
     public ApiAuthority(ClassLoader loader, List<Path> jars) throws IOException {
         this.loader=Objects.requireNonNull(loader);this.realmParent=new RealmParent(loader);Set<String> packages=new HashSet<>(),resources=new HashSet<>();
-        for(Path path:jars)try(JarFile jar=new JarFile(path.toFile(),true,JarFile.OPEN_READ,Runtime.version())){
-            jar.versionedStream().filter(e->!e.isDirectory()).forEach(e->{String name=e.getName();resources.add(name);if(name.endsWith(".class")&&!name.equals("module-info.class")){int slash=name.lastIndexOf('/');packages.add(slash<0?"":name.substring(0,slash).replace('/','.'));}});
+        for (Path path : jars) {
+            // Forge's mounted SecureJar providers and development output expose directory roots.
+            if (Files.isDirectory(path)) {
+                try (var entries = Files.walk(path)) {
+                    entries.filter(Files::isRegularFile).forEach(entry ->
+                            register(path.relativize(entry).toString().replace('\\', '/'), packages, resources));
+                }
+            } else {
+                try (JarFile jar = new JarFile(path.toFile(), true, JarFile.OPEN_READ, Runtime.version())) {
+                    jar.versionedStream().filter(entry -> !entry.isDirectory())
+                            .forEach(entry -> register(entry.getName(), packages, resources));
+                }
+            }
         }
         this.packages=Set.copyOf(packages);this.resources=Set.copyOf(resources);
+    }
+    private static void register(String name, Set<String> packages, Set<String> resources) {
+        resources.add(name);
+        if (name.endsWith(".class") && !name.equals("module-info.class")) {
+            int slash = name.lastIndexOf('/');
+            packages.add(slash < 0 ? "" : name.substring(0, slash).replace('/', '.'));
+        }
     }
     public boolean owns(String name){int dot=name.lastIndexOf('.');return packages.contains(dot<0?"":name.substring(0,dot));}
     Class<?> load(String name)throws ClassNotFoundException{return loader.loadClass(name);}

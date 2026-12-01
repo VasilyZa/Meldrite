@@ -2,9 +2,8 @@ import groovy.json.JsonSlurper
 import java.io.File
 plugins { id("meldrite.java") }
 // Keep the legacy host entry points working from the adapter JAR alone.
-// The Fabric Target owns these sources; the adapter does not depend on its projects.
-val legacyMappingTarget = project.meldriteTargets.getValue("1.20.1-fabric")
-sourceSets.main { resources.srcDir(rootProject.file("${legacyMappingTarget.versionDirectory}/mappings/resources")) }
+// Plugin mapping tables are shared by every Loader for this Minecraft version.
+sourceSets.main { resources.srcDir(rootProject.file("versions/v1_20_1-common/mappings/resources")) }
 // Keep incubator references separate so the ordinary runtime does not require the module.
 val vector = sourceSets.create("vector")
 val compileMain = tasks.named<JavaCompile>("compileJava")
@@ -78,7 +77,7 @@ tasks.test {
     systemProperty("meldrite.fixtureRoot", rootProject.layout.buildDirectory.dir("fixtures/paper-provider").get().asFile.absolutePath)
     systemProperty("meldrite.apiJars", contractArtifacts.joinToString(File.pathSeparator))
     systemProperty("meldrite.paperContractJar", paperContract.absolutePath)
-    val nativeMappingCache = File(System.getProperty("user.home"), ".gradle/caches")
+    val nativeMappingCache = gradle.gradleUserHomeDir.resolve("caches")
     systemProperty("meldrite.mappingProbe.spigotJar", providers.gradleProperty("legacySpigotJar").getOrElse(
         File(System.getProperty("user.home"), ".m2/repository/org/spigotmc/spigot/1.20.1-R0.1-SNAPSHOT/spigot-1.20.1-R0.1-SNAPSHOT.jar").absolutePath))
     systemProperty("meldrite.mappingProbe.nativeJar", providers.gradleProperty("legacyNativeJar").getOrElse(

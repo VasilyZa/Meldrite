@@ -21,7 +21,11 @@ public final class EventFactory {
         var material=exact(materials.block(input.blockType()),"block type");
         Player player=exact(players.apply(input.actor()),"player");Block block=exact(blocks.apply(input.block()),"block");
         if(!player.getUniqueId().equals(input.actor().uuid())||block.getX()!=input.block().x()||block.getY()!=input.block().y()||block.getZ()!=input.block().z()||block.getType()!=material)throw new UnrepresentableInput("Facade identity does not match the action");
-        var event=new BlockBreakEvent(block,player);event.setExpToDrop(input.experience());event.setDropItems(input.dropItems());return event;
+        var event=new BlockBreakEvent(block,player);
+        event.setExpToDrop(input.experience());
+        event.setDropItems(input.dropItems());
+        event.setCancelled(Boolean.parseBoolean(snapshot.payload().getOrDefault("cancelled","false")));
+        return event;
     }
     public ActionDecision decision(Event event){if(event instanceof BlockBreakEvent block)return ActionDecision.blockBreak(block.isCancelled(),block.getExpToDrop(),block.isDropItems());throw new UnrepresentableInput("No native decision binding for "+event.getClass().getName());}
 }

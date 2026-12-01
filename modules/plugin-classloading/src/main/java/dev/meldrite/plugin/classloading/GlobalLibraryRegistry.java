@@ -37,6 +37,10 @@ final class GlobalLibraryRegistry implements AutoCloseable {
             Path source = candidate.toAbsolutePath().normalize();
             if (seen.contains(source)) continue;
             authority.validateGlobal(source);
+            if (isJvmAgent(source)) {
+                seen.add(source);
+                continue;
+            }
             Path prepared = prepare(source);
             Set<String> added = new HashSet<>();
             try (JarFile jar = new JarFile(prepared.toFile())) {
@@ -47,6 +51,19 @@ final class GlobalLibraryRegistry implements AutoCloseable {
             resources.append(prepared);
             classes.addAll(added);
             seen.add(source);
+        }
+    }
+    /** Agent entry points retain their JVM system-loader identity and VM-managed lifetime. */
+    private static boolean isJvmAgent(Path source) throws IOException {
+        try (var jar = new JarFile(source.toFile(), true, JarFile.OPEN_READ, Runtime.version())) {
+            Manifest manifest = jar.getManifest();
+            if (manifest == null) return false;
+            Attributes attributes = manifest.getMainAttributes();
+            for (String name : List.of("Agent-Class", "Premain-Class", "Launcher-Agent-Class")) {
+                String entryPoint = attributes.getValue(name);
+                if (entryPoint != null && !entryPoint.isBlank()) return true;
+            }
+            return false;
         }
     }
     private Path prepare(Path source) throws IOException {

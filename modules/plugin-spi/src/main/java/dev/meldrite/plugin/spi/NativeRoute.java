@@ -2,7 +2,7 @@ package dev.meldrite.plugin.spi;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-/** Explicit host export allowlist; INTERNAL access is also required by the loader engine. */
+/** Explicit host exports shared by plugin realms and their dependency libraries. */
 public record NativeRoute(ClassLoader loader,Set<String> classes,Set<String> resources,Function<String,String> classResolver) {
     private static final Function<String,String> IDENTITY=name -> null;
     public NativeRoute(ClassLoader loader,Set<String> classes,Set<String> resources){this(loader,classes,resources,IDENTITY);}

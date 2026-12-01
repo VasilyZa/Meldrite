@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import urllib.request
@@ -14,7 +15,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GRADLE_CACHE = Path.home() / ".gradle/caches/modules-2/files-2.1"
+GRADLE_CACHE = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")).resolve() / "caches/modules-2/files-2.1"
 
 
 def sha256(data):
@@ -115,7 +116,7 @@ def ensure_file(entry, check_only):
     path.write_bytes(data)
 
 
-def verify_fabric_bundle(archive, version, minecraft, profile, *, legacy=False):
+def read_bundle_properties(archive):
     resource = "META-INF/meldrite/bundle.properties"
     if archive.namelist().count(resource) != 1:
         raise ValueError("Expected exactly one Meldrite bundle.properties in the archive")
@@ -132,6 +133,11 @@ def verify_fabric_bundle(archive, version, minecraft, profile, *, legacy=False):
         if not separator or not re.fullmatch(r"[a-zA-Z0-9.]+", key) or value.endswith("\\") or key in properties:
             raise ValueError(f"Invalid or duplicate Meldrite bundle property: {key}")
         properties[key] = value
+    return properties
+
+
+def verify_fabric_bundle(archive, version, minecraft, profile, *, legacy=False):
+    properties = read_bundle_properties(archive)
     expected = {
         "meldriteVersion": version,
         "minecraftVersion": minecraft,
@@ -147,6 +153,91 @@ def verify_fabric_bundle(archive, version, minecraft, profile, *, legacy=False):
             continue
         if properties.get(key) != value:
             raise ValueError(f"Meldrite Fabric bundle {key}: expected {value!r}, got {properties.get(key)!r}")
+
+
+def read_embedded_bundle_artifact(archive, properties, index, filename):
+    digest = properties[f"{index}.sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"Invalid embedded artifact SHA-256: {filename}")
+    resource = f"META-INF/meldrite/runtime/{digest}/{filename}"
+    path = f"libraries/meldrite/{digest}/{filename}"
+    if properties.get(f"{index}.resource") != resource or properties.get(f"{index}.path") != path:
+        raise ValueError(f"Invalid embedded artifact resource or installation path: {filename}")
+    if archive.namelist().count(resource) != 1:
+        raise ValueError(f"Missing or duplicate embedded artifact: {filename}")
+    data = archive.read(resource)
+    if sha256(data) != digest or str(len(data)) != properties[f"{index}.size"]:
+        raise ValueError(f"Embedded artifact checksum or size mismatch: {filename}")
+    return data
+
+
+def verify_forge_bundle(archive, version, minecraft, profile, loader_version):
+    properties = read_bundle_properties(archive)
+    installer = json.loads((ROOT / f"contracts/locks/forge-{minecraft}.lock.json").read_text())
+    console = json.loads((ROOT / "contracts/locks/console-3.25.1.lock.json").read_text())
+    agent_index = 3 + len(console["artifacts"])
+    runtime_mixin = installer["runtimeMixin"]
+    expected = {
+        "meldriteVersion": version,
+        "minecraftVersion": minecraft,
+        "target": f"{minecraft}-forge",
+        "loader": "forge",
+        "loaderVersion": loader_version,
+        "profile": profile,
+        "artifactCount": str(agent_index + 1),
+        "installer": "0",
+        "mod": "1",
+        "mixin": "2",
+        "agent": str(agent_index),
+        "mixinReplaces": runtime_mixin["replaces"],
+        "0.sha256": installer["sha256"],
+        "0.size": str(installer["size"]),
+        "2.path": runtime_mixin["path"],
+        "2.sha256": runtime_mixin["sha256"],
+        "2.size": str(runtime_mixin["size"]),
+        "2.launch": "true",
+        "2.replaces": runtime_mixin["replaces"],
+    }
+    for index, artifact in enumerate(console["artifacts"], start=3):
+        module = artifact["module"]
+        expected.update({
+            f"{index}.sha256": artifact["sha256"],
+            f"{index}.launch": "true",
+            f"{index}.bootModule": "true",
+        })
+        if module in {"jline-reader", "jline-terminal"}:
+            expected[f"{index}.replaces"] = f"libraries/org/jline/{module}/3.12.1/{module}-3.12.1.jar"
+    for key, value in expected.items():
+        if properties.get(key) != value:
+            raise ValueError(f"Meldrite Forge bundle {key}: expected {value!r}, got {properties.get(key)!r}")
+    mod = read_embedded_bundle_artifact(archive, properties, 1, "meldrite.jar")
+    for index, artifact in enumerate(console["artifacts"], start=3):
+        filename = f"{artifact['module']}-{console['version']}.jar"
+        read_embedded_bundle_artifact(archive, properties, index, filename)
+    agent = read_embedded_bundle_artifact(archive, properties, agent_index, "runtime-agent.jar")
+    with zipfile.ZipFile(io.BytesIO(agent)) as agent_archive:
+        if agent_archive.testzip() is not None:
+            raise ValueError("Invalid embedded Meldrite runtime agent archive")
+        for resource in ("META-INF/MANIFEST.MF", "dev/meldrite/bootstrap/RuntimeAgent.class"):
+            if agent_archive.namelist().count(resource) != 1:
+                raise ValueError(f"Missing or duplicate runtime agent resource {resource}")
+        manifest = agent_archive.read("META-INF/MANIFEST.MF").decode("utf-8").splitlines()
+        if "Premain-Class: dev.meldrite.bootstrap.RuntimeAgent" not in manifest:
+            raise ValueError("Invalid Meldrite runtime agent entry point")
+    for resource in ("forge-runtime.properties", "forge-install.properties", "forge-install-profile.json",
+                     "unix_args.txt", "win_args.txt"):
+        if archive.namelist().count(f"META-INF/meldrite/{resource}") != 1:
+            raise ValueError(f"Missing or duplicate Forge installation resource {resource}")
+    with zipfile.ZipFile(io.BytesIO(mod)) as mod_archive:
+        if mod_archive.testzip() is not None:
+            raise ValueError("Invalid embedded Meldrite Forge Mod archive")
+        for resource in ("META-INF/mods.toml", "META-INF/accesstransformer.cfg",
+                         "meldrite-forge.mixins.json", "meldrite-forge.refmap.json"):
+            if mod_archive.namelist().count(resource) != 1:
+                raise ValueError(f"Missing or duplicate Forge Mod resource {resource}")
+        mixins = json.loads(mod_archive.read("meldrite-forge.mixins.json"))
+        if mixins.get("minVersion") != runtime_mixin["coordinate"].rsplit(":", 1)[1]:
+            raise ValueError("Forge business Mixins and the pinned runtime require different Mixin versions")
 
 
 def release_archive(entry):
@@ -216,19 +307,60 @@ def trust_loom_outputs():
     path = ROOT / "gradle/verification-metadata.xml"
     text = path.read_text()
     ns = {"v": "https://schema.gradle.org/dependency-verification"}
-    config = ET.fromstring(text).find("v:configuration", ns)
-    if config.find("v:trusted-artifacts", ns) is not None:
-        raise ValueError("Review existing trusted artifacts before changing CI verification")
+    document = ET.fromstring(text)
+    config = document.find("v:configuration", ns)
+    rules = []
+    for minecraft, variant in (("1.20.1", "merged"), ("1.21.1", "server")):
+        name = f"minecraft-{variant}-[0-9a-f]{{10}}"
+        version = re.escape(f"{minecraft}-loom.mappings.{minecraft.replace('.', '_')}.layered+hash.2198-v2")
+        rules.append({
+            "group": r"net\.minecraft", "name": name, "version": version,
+            "file": f"{name}-{version}[.](jar|pom)", "regex": "true",
+            "reason": "Local Loom output from verified Minecraft inputs",
+        })
+    # Bound remapping exemptions to checksum-pinned source modules. Loom also
+    # publishes minimal local POMs, and sources only when supplied upstream.
+    for component in document.findall("v:components/v:component", ns):
+        group, module, version = (component.get(key) for key in ("group", "name", "version"))
+        if group != "net.fabricmc.fabric-api" and (group, module) != ("me.lucko", "fabric-permissions-api"):
+            continue
+        verified = {
+            artifact.get("name") for artifact in component.findall("v:artifact", ns)
+            if any(re.fullmatch(r"[0-9a-f]{64}", checksum.get("value", ""))
+                   for checksum in artifact.findall("v:sha256", ns))
+        }
+        if f"{module}-{version}.jar" not in verified:
+            continue
+        name = re.escape(module) + "-[0-9a-f]{8}"
+        suffix = "[.](jar|pom)"
+        if f"{module}-{version}-sources.jar" in verified:
+            suffix = "([.](jar|pom)|-sources[.]jar)"
+        rules.append({
+            "group": re.escape(f"remapped.{group}"), "name": name,
+            "version": re.escape(version), "file": f"{name}-{re.escape(version)}{suffix}",
+            "regex": "true", "reason": "Local Loom remapping of separately verified Mod inputs",
+        })
+    rules.append({
+        "group": "loom", "name": "mappings", "version": "layered+hash.2198",
+        "file": "mappings-layered+hash.2198.jar",
+        "reason": "Local Loom official mapping archive from verified Minecraft mapping inputs",
+    })
+    trusted = "      <trusted-artifacts>\n" + "".join(
+        "         " + ET.tostring(ET.Element("trust", rule), encoding="unicode") + "\n"
+        for rule in rules
+    ) + "      </trusted-artifacts>\n"
+    existing = config.find("v:trusted-artifacts", ns)
+    if existing is not None:
+        expected = [(rule, 0) for rule in rules]
+        actual = [(rule.attrib, len(rule)) for rule in existing]
+        if actual != expected or any(rule.tag != f"{{{ns['v']}}}trust" for rule in existing):
+            raise ValueError("Review existing trusted artifacts before changing CI verification")
+        return
     # Locally transformed jars have nondeterministic ZIP bytes. The original
     # Minecraft/Mod inputs remain subject to the committed hash checks.
     marker = "   </configuration>"
     if text.count(marker) != 1:
         raise ValueError("Cannot locate dependency verification configuration")
-    trusted = '''      <trusted-artifacts>
-         <trust group="net[.]minecraft" name="minecraft-merged-.*" regex="true" reason="Local Loom output from verified Minecraft inputs"/>
-         <trust group="remapped[.].+" regex="true" reason="Local Loom remapping of separately verified Mod inputs"/>
-      </trusted-artifacts>
-'''
     path.write_text(text.replace(marker, trusted + marker))
 
 

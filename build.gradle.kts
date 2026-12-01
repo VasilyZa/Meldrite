@@ -1,8 +1,22 @@
 import java.util.Properties
 import java.io.ByteArrayOutputStream
 import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.LibraryElements
+import org.gradle.api.attributes.Usage
 
 plugins { base; `java-base` }
+val contractAuditDependencies = configurations.dependencyScope("contractAuditDependencies")
+val contractAuditClasspath = configurations.resolvable("contractAuditClasspath") {
+    extendsFrom(contractAuditDependencies.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+    }
+}
+dependencies { add(contractAuditDependencies.name, project(":testkit-contract")) }
 val localRepositories = Properties()
 val localRepositoryFile = file(".gradle/meldrite/local-repositories.properties")
 if (localRepositoryFile.isFile) localRepositoryFile.inputStream().use(localRepositories::load)
@@ -52,6 +66,13 @@ tasks.register("integrationTest") {
     require(providers.gradleProperty("modset").getOrElse("fixture").isNotBlank()) { "modset must be non-empty" }
     require(providers.gradleProperty("scenario").getOrElse("all").isNotBlank()) { "scenario must be non-empty" }
     dependsOn("$liveSuiteProject:test")
+}
+tasks.register("forgeProductionEvidence") {
+    group = "verification"
+    description = "Verify a frozen 1.20.1-forge business run and issue its JUnit report identity."
+    checkTargetProfile()
+    require(targetId == "1.20.1-forge") { "Forge production evidence requires -Ptarget=1.20.1-forge" }
+    dependsOn(":testkit-integration:forgeProductionEvidenceTest")
 }
 tasks.register<JavaExec>("verifyRelease") {
     group = "verification"
@@ -121,22 +142,16 @@ tasks.register<JavaExec>("contractBehaviorFingerprint") {
     mainClass.set("dev.meldrite.contract.ContractAudit")
     args("fingerprint", rootDir.absolutePath, "--target", targetId)
 }
-tasks.register<JavaExec>("verifyArchitecture") {
-    group = "verification"
-    dependsOn(subprojects.map { "${it.path}:classes" })
-    mainClass.set("dev.meldrite.contract.ArchitectureVerifier")
-    doFirst {
-        @Suppress("UNCHECKED_CAST")
-        val targetByProject = rootProject.extensions.extraProperties["meldrite.target-by-project"] as Map<String, String>
-        val projectEdges = linkedMapOf<String, List<String>>()
-        val directExternal = linkedMapOf<String, List<String>>()
-        val resolvedExternal = linkedMapOf<String, List<String>>()
-        val runtimeEdges = linkedMapOf<String, List<String>>()
-        val runtimeDirect = linkedMapOf<String, List<String>>()
-        val runtimeResolved = linkedMapOf<String, List<String>>()
-        val compileFiles = linkedMapOf<String, List<String>>()
-        val runtimeFiles = linkedMapOf<String, List<String>>()
-        rootProject.allprojects.filter { it != rootProject }.forEach { candidate ->
+val architectureProjectGraphs = subprojects.map { candidate ->
+    candidate.tasks.register("architectureProjectGraph") {
+        group = "verification"
+        dependsOn("${candidate.path}:classes")
+        val output = candidate.layout.buildDirectory.file("reports/meldrite/architecture-graph.json")
+        outputs.file(output)
+        outputs.upToDateWhen { false }
+        doLast {
+            @Suppress("UNCHECKED_CAST")
+            val targetByProject = rootProject.extensions.extraProperties["meldrite.target-by-project"] as Map<String, String>
             // Loom's nested JAR configuration is separate from the compile/runtime graphs below.
             candidate.configurations.findByName("include")?.allDependencies
                 ?.withType(org.gradle.api.artifacts.ProjectDependency::class.java)?.forEach { dependency ->
@@ -146,20 +161,20 @@ tasks.register<JavaExec>("verifyArchitecture") {
                     }
                 }
             val compile = candidate.configurations.getByName("compileClasspath")
-            projectEdges[candidate.path] = compile.allDependencies.withType(org.gradle.api.artifacts.ProjectDependency::class.java)
+            val projectEdges = compile.allDependencies.withType(org.gradle.api.artifacts.ProjectDependency::class.java)
                 .map { it.path }.sorted()
-            directExternal[candidate.path] = compile.allDependencies.withType(org.gradle.api.artifacts.ExternalModuleDependency::class.java)
+            val directExternal = compile.allDependencies.withType(org.gradle.api.artifacts.ExternalModuleDependency::class.java)
                 .map { "${it.group}:${it.name}" }.sorted()
-            resolvedExternal[candidate.path] = compile.incoming.resolutionResult.allComponents.mapNotNull { component ->
+            val resolvedExternal = compile.incoming.resolutionResult.allComponents.mapNotNull { component ->
                 val id = component.id
                 if (id is org.gradle.api.artifacts.component.ModuleComponentIdentifier) "${id.group}:${id.module}:${id.version}" else null
             }.distinct().sorted()
             val runtime = candidate.configurations.getByName("runtimeClasspath")
-            runtimeEdges[candidate.path] = runtime.allDependencies.withType(org.gradle.api.artifacts.ProjectDependency::class.java)
+            val runtimeEdges = runtime.allDependencies.withType(org.gradle.api.artifacts.ProjectDependency::class.java)
                 .map { it.path }.sorted()
-            runtimeDirect[candidate.path] = runtime.allDependencies.withType(org.gradle.api.artifacts.ExternalModuleDependency::class.java)
+            val runtimeDirect = runtime.allDependencies.withType(org.gradle.api.artifacts.ExternalModuleDependency::class.java)
                 .map { "${it.group}:${it.name}" }.sorted()
-            runtimeResolved[candidate.path] = runtime.incoming.resolutionResult.allComponents.mapNotNull { component ->
+            val runtimeResolved = runtime.incoming.resolutionResult.allComponents.mapNotNull { component ->
                 val id = component.id
                 if (id is org.gradle.api.artifacts.component.ModuleComponentIdentifier) "${id.group}:${id.module}:${id.version}" else null
             }.distinct().sorted()
@@ -168,12 +183,42 @@ tasks.register<JavaExec>("verifyArchitecture") {
                     val id = artifact.id.componentIdentifier
                     id !is org.gradle.api.artifacts.component.ModuleComponentIdentifier && id !is org.gradle.api.artifacts.component.ProjectComponentIdentifier
                 }.map { it.file.absolutePath }.distinct().sorted()
-            compileFiles[candidate.path] = fileArtifacts(compile)
-            runtimeFiles[candidate.path] = fileArtifacts(runtime)
+            val document = mapOf(
+                "project" to candidate.path,
+                "projectEdges" to projectEdges,
+                "directExternalCompileDependencies" to directExternal,
+                "resolvedExternalCompileDependencies" to resolvedExternal,
+                "runtimeProjectEdges" to runtimeEdges,
+                "directExternalRuntimeDependencies" to runtimeDirect,
+                "resolvedExternalRuntimeDependencies" to runtimeResolved,
+                "resolvedFileCompileDependencies" to fileArtifacts(compile),
+                "resolvedFileRuntimeDependencies" to fileArtifacts(runtime)
+            )
+            output.get().asFile.apply {
+                parentFile.mkdirs()
+                writeText(JsonOutput.prettyPrint(JsonOutput.toJson(document)) + "\n")
+            }
+        }
+    }
+}
+tasks.register<JavaExec>("verifyArchitecture") {
+    group = "verification"
+    // Task paths configure each owner before its graph resolves the Java lifecycle tasks.
+    dependsOn(subprojects.map { "${it.path}:architectureProjectGraph" })
+    mainClass.set("dev.meldrite.contract.ArchitectureVerifier")
+    doFirst {
+        val projectGraphs = architectureProjectGraphs.map { task ->
+            JsonSlurper().parse(task.get().outputs.files.singleFile) as Map<*, *>
+        }
+        val graph = linkedMapOf<String, Any>("schemaVersion" to 2)
+        for (key in listOf("projectEdges", "directExternalCompileDependencies", "resolvedExternalCompileDependencies",
+                "runtimeProjectEdges", "directExternalRuntimeDependencies", "resolvedExternalRuntimeDependencies",
+                "resolvedFileCompileDependencies", "resolvedFileRuntimeDependencies")) {
+            graph[key] = projectGraphs.associate { (it["project"] as String) to checkNotNull(it[key]) }
         }
         val graphFile = rootProject.layout.buildDirectory.file("reports/meldrite/verifyArchitecture/gradle-graph.json").get().asFile
         graphFile.parentFile.mkdirs()
-        graphFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf("schemaVersion" to 2,"projectEdges" to projectEdges, "directExternalCompileDependencies" to directExternal, "resolvedExternalCompileDependencies" to resolvedExternal, "runtimeProjectEdges" to runtimeEdges, "directExternalRuntimeDependencies" to runtimeDirect, "resolvedExternalRuntimeDependencies" to runtimeResolved,"resolvedFileCompileDependencies" to compileFiles,"resolvedFileRuntimeDependencies" to runtimeFiles))))
+        graphFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(graph)))
         args(rootDir.absolutePath, graphFile.absolutePath)
     }
 }
@@ -199,10 +244,7 @@ tasks.withType<JavaExec>().configureEach {
             logger.lifecycle(processOutput.trimEnd())
             if (exitCode != 0) throw GradleException("$name failed with exit code $exitCode; see ${report.resolve("process.log")}")
         }
-        classpath = files(provider {
-            project(":testkit-contract").extensions.getByType<SourceSetContainer>()
-                .getByName("main").runtimeClasspath
-        })
+        classpath = files(contractAuditClasspath)
         javaLauncher.convention(project.extensions.getByType<JavaToolchainService>().launcherFor {
             // The locked API inventory includes inherited JDK symbols. Generate and verify it
             // on the same Java 17 baseline, independent of the game's runtime Java version.

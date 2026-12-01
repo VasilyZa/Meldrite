@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.zip.ZipFile;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -27,7 +28,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.RecordComponentVisitor;
 import org.objectweb.asm.Type;
 
-/** Fails closed when compiled modules leak restricted symbols, strings, resources, or dependencies. */
+/** Audits restricted symbols, scoped name strings, resources, dependencies and shared native sources. */
 public final class ArchitectureVerifier {
     private static final ObjectMapper JSON = new ObjectMapper();
     private ArchitectureVerifier() {}
@@ -43,11 +44,27 @@ public final class ArchitectureVerifier {
 
     public static List<String> scanClassDirectory(Path directory, Set<String> forbiddenPrefixes,
             Map<String, Set<String>> allowedReferencePrefixes, int maxJavaMajor) throws IOException {
+        return scanClassDirectory(directory, forbiddenPrefixes, allowedReferencePrefixes, maxJavaMajor,
+                null, Set.of(), Map.of());
+    }
+
+    private static List<String> scanClassDirectory(Path directory, Set<String> forbiddenPrefixes,
+            Map<String, Set<String>> allowedReferencePrefixes, int maxJavaMajor, Set<String> sourceFiles,
+            Set<String> allowedOwnClassPrefixes, Map<String, Set<String>> allowedStringReferences) throws IOException {
         if (!Files.isDirectory(directory)) throw new IllegalStateException("MISSING_CLASSES: " + directory);
         List<Path> classes;
         try (var paths = Files.walk(directory)) { classes = paths.filter(p -> p.toString().endsWith(".class")).sorted().toList(); }
         if (classes.isEmpty()) throw new IllegalStateException("MISSING_CLASSES: " + directory);
+        Set<String> ownedClasses = new HashSet<>();
+        for (Path file : classes) {
+            String name = directory.relativize(file).toString().replace('\\', '/').replaceFirst("\\.class$", "");
+            if (allowedOwnClassPrefixes.stream().anyMatch(name::startsWith)) {
+                ownedClasses.add(name);
+                ownedClasses.add(name.replace('/', '.'));
+            }
+        }
         List<String> violations = new ArrayList<>();
+        Set<String> missingSources = sourceFiles == null ? new HashSet<>() : new HashSet<>(sourceFiles);
         for (Path file : classes) {
             byte[] bytes = Files.readAllBytes(file);
             if (bytes.length < 10 || bytes[0] != (byte) 0xca || bytes[1] != (byte) 0xfe || bytes[2] != (byte) 0xba || bytes[3] != (byte) 0xbe)
@@ -56,28 +73,80 @@ public final class ArchitectureVerifier {
             if (major > maxJavaMajor) throw new IllegalStateException("JAVA_TARGET: " + file + " major=" + major + " exceeds configured maximum " + maxJavaMajor);
             String relativePath = directory.relativize(file).toString().replace('\\', '/');
             Set<String> allowed = allowedReferencePrefixesFor(relativePath, allowedReferencePrefixes);
-            scanConstantPool(bytes, forbiddenPrefixes, allowed, file.toString(), violations);
+            List<String> references = new ArrayList<>();
             ClassReader reader;
             try { reader = new ClassReader(bytes); }
             catch (IllegalArgumentException malformed) { throw new IllegalStateException("INVALID_CLASSFILE: " + file, malformed); }
-            ClassVisitor visitor = new ReferenceVisitor(violations, forbiddenPrefixes, allowed, file.toString());
+            ReferenceVisitor visitor = new ReferenceVisitor(references, forbiddenPrefixes, allowed, file.toString(),
+                    ownedClasses, allowedReferencePrefixesFor(relativePath, allowedStringReferences));
             try { reader.accept(visitor, 0); }
             catch (RuntimeException malformed) { throw new IllegalStateException("INVALID_CLASSFILE: " + file, malformed); }
+            scanConstantPool(bytes, visitor);
+            if (sourceFiles != null) {
+                String className = reader.getClassName();
+                String sourcePath = className.replaceFirst("\\$[^/]*$", "") + ".java";
+                if (visitor.sourceFile != null)
+                    sourcePath = className.substring(0, className.lastIndexOf('/') + 1) + visitor.sourceFile;
+                if (!sourceFiles.contains(sourcePath)) continue;
+                missingSources.remove(sourcePath);
+            }
+            violations.addAll(references);
         }
+        if (!missingSources.isEmpty()) throw new IllegalStateException("MISSING_SHARED_CLASSES: " + directory + " sources=" + missingSources);
         return List.copyOf(violations);
+    }
+
+    private static void verifySharedNativeSources(Path root, JsonNode policy) throws IOException {
+        if (policy.isMissingNode()) return;
+        Set<String> forbidden = strings(policy.path("forbiddenPrefixes"));
+        if (forbidden.isEmpty()) throw new IllegalStateException("MISSING_REFERENCE_POLICY in sharedNativeSources");
+        JsonNode targets = JSON.readTree(root.resolve("gradle/targets.json").toFile()).path("targets");
+        if (!targets.isObject() || targets.isEmpty()) throw new IllegalStateException("INVALID_TARGET_MODEL");
+        for (var entries = targets.fields(); entries.hasNext();) {
+            var entry = entries.next();
+            JsonNode target = entry.getValue();
+            String directory = target.path("sharedNativeDirectory").asText();
+            if (directory.isBlank()) continue;
+            Path shared = root.resolve(directory);
+            if (!Files.isDirectory(shared)) throw new IllegalStateException("MISSING_SHARED_SOURCES: " + shared);
+            for (String part : List.of("bridge", "bootstrap")) {
+                Set<String> sourceSets = strings(policy.path("sourceSets").path(entry.getKey()).path(part));
+                if (!sourceSets.contains("main") || !Set.of("main", "vector").containsAll(sourceSets))
+                    throw new IllegalStateException("INVALID_SHARED_SOURCE_SETS: " + entry.getKey() + "/" + part);
+                for (String sourceSet : sourceSets) {
+                    Path sources = shared.resolve(part + "/src/" + sourceSet + "/java");
+                    if (!Files.isDirectory(sources)) continue;
+                    Set<String> sourceFiles = new HashSet<>();
+                    try (var paths = Files.walk(sources)) {
+                        paths.filter(path -> path.toString().endsWith(".java")).forEach(path ->
+                                sourceFiles.add(sources.relativize(path).toString().replace('\\', '/')));
+                    }
+                    if (sourceFiles.isEmpty()) continue;
+                    Path classes = root.resolve(target.path("versionDirectory").asText())
+                            .resolve(part + "/build/classes/java/" + sourceSet);
+                    List<String> violations = scanClassDirectory(classes, forbidden, Map.of(),
+                            target.path("javaFeature").asInt(17) + 44, sourceFiles, Set.of(), Map.of());
+                    if (!violations.isEmpty()) throw new IllegalStateException("FORBIDDEN_REFERENCE in sharedNativeSources "
+                            + entry.getKey() + "/" + part + "/" + sourceSet + ": " + String.join("; ", violations));
+                }
+            }
+        }
     }
 
     private static Set<String> allowedReferencePrefixesFor(String relativePath,
             Map<String, Set<String>> allowedReferencePrefixes) {
         Set<String> allowed = new HashSet<>();
-        for (Map.Entry<String, Set<String>> entry : allowedReferencePrefixes.entrySet())
-            if (relativePath.startsWith(entry.getKey())) allowed.addAll(entry.getValue());
+        for (Map.Entry<String, Set<String>> entry : allowedReferencePrefixes.entrySet()) {
+            String path = entry.getKey();
+            boolean matches = path.endsWith(".class")
+                    ? relativePath.equals(path) || relativePath.startsWith(path.substring(0, path.length() - 6) + "$")
+                    : relativePath.startsWith(path);
+            if (matches) allowed.addAll(entry.getValue());
+        }
         return allowed;
     }
 
-    private static void scanConstantPool(byte[] bytes, Set<String> forbidden, Set<String> allowed,
-            String source,
-            List<String> violations) throws IOException {
+    private static void scanConstantPool(byte[] bytes, ReferenceVisitor visitor) throws IOException {
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes))) {
             input.skipNBytes(8);
             int count = input.readUnsignedShort();
@@ -86,14 +155,13 @@ public final class ArchitectureVerifier {
                 switch (tag) {
                     case 1 -> {
                         String value = input.readUTF();
-                        for (String prefix : forbidden) if (!allowed.contains(prefix) && value.contains(prefix))
-                            violations.add(source + " contains restricted constant-pool reference " + prefix);
+                        visitor.reference(value, visitor.stringConstants.contains(value), "constant-pool reference");
                     }
                     case 3, 4, 9, 10, 11, 12, 17, 18 -> input.skipNBytes(4);
                     case 5, 6 -> { input.skipNBytes(8); index++; }
                     case 7, 8, 16, 19, 20 -> input.skipNBytes(2);
                     case 15 -> input.skipNBytes(3);
-                    default -> throw new IOException("INVALID_CLASSFILE: " + source + " constant-pool tag=" + tag);
+                    default -> throw new IOException("INVALID_CLASSFILE: " + visitor.source + " constant-pool tag=" + tag);
                 }
             }
         }
@@ -156,7 +224,9 @@ public final class ArchitectureVerifier {
             int maxJavaMajor = rule.path("maxJavaMajor").asInt(61);
             if (maxJavaMajor < 61) throw new IllegalStateException("INVALID_JAVA_TARGET in " + name);
             List<String> violations = new ArrayList<>(scanClassDirectory(classes, forbidden,
-                    referenceAllowances(rule.path("allowedReferencePrefixes"), name), maxJavaMajor));
+                    referenceAllowances(rule.path("allowedReferencePrefixes"), name, "/"), maxJavaMajor,
+                    null, strings(rule.path("allowedOwnClassPrefixes")),
+                    referenceAllowances(rule.path("allowedStringReferencePrefixes"), name, ".class")));
             scanResources(project.resolve("build/resources/main"), forbidden, strings(rule.path("allowedResourcePaths")), violations);
             if (!violations.isEmpty()) throw new IllegalStateException("FORBIDDEN_REFERENCE in " + name + ": " + String.join("; ", violations));
             Set<String> dependencies = new HashSet<>(strings(graphDocument.path("projectEdges").path(projectPath)));
@@ -205,9 +275,25 @@ public final class ArchitectureVerifier {
             Map<String, String> allowedFileSuffixes = new HashMap<>();
             rule.path("allowedFileDependencyHashes").fields().forEachRemaining(fileEntry ->
                     allowedFileSuffixes.put(fileEntry.getKey(), fileEntry.getValue().asText()));
+            Map<String, JsonNode> allowedArchiveEntries = new HashMap<>();
+            rule.path("allowedFileDependencyArchiveEntries").fields().forEachRemaining(fileEntry ->
+                    allowedArchiveEntries.put(fileEntry.getKey(), fileEntry.getValue()));
             for(String dependency:fileDependencies){
                 Path path=Path.of(dependency).toAbsolutePath().normalize();String expected=allowedFiles.get(path);
                 if(expected==null)for(var fileEntry:allowedFileSuffixes.entrySet())if(path.toString().endsWith(fileEntry.getKey())){expected=fileEntry.getValue();break;}
+                if (expected == null) {
+                    JsonNode archiveEntries = null;
+                    for (var fileEntry : allowedArchiveEntries.entrySet()) {
+                        if (path.toString().endsWith(fileEntry.getKey())) {
+                            archiveEntries = fileEntry.getValue();
+                            break;
+                        }
+                    }
+                    if (archiveEntries != null) {
+                        verifyArchiveEntries(path, archiveEntries);
+                        continue;
+                    }
+                }
                 if(expected==null)throw new IllegalStateException("ILLEGAL_FILE_DEPENDENCY in "+name+": "+path);
                 if(!Files.isRegularFile(path)||!LockVerifier.sha256(Files.readAllBytes(path)).equals(expected))throw new IllegalStateException("FILE_DEPENDENCY_SHA_MISMATCH in "+name+": "+path);
             }
@@ -232,6 +318,7 @@ public final class ArchitectureVerifier {
         graphDocument.path("runtimeProjectEdges").fieldNames().forEachRemaining(actualProjectPaths::add);
         if (!actualProjectPaths.equals(ruledProjectPaths)) throw new IllegalStateException("UNRULED_OR_MISSING_PROJECT: actual=" + actualProjectPaths + " rules=" + ruledProjectPaths);
         verifyDependencyGraph(graph, allowedGraph);
+        verifySharedNativeSources(root, rules.path("sharedNativeSources"));
         Path report = root.resolve("build/reports/meldrite/verifyArchitecture/report.json");
         Files.createDirectories(report.getParent());
         JSON.writerWithDefaultPrettyPrinter().writeValue(report.toFile(), Map.of("modules", modules.size(), "projectEdges", graph,
@@ -240,6 +327,29 @@ public final class ArchitectureVerifier {
                 "directExternalRuntimeDependencies", graphDocument.path("directExternalRuntimeDependencies"),
                 "resolvedExternalRuntimeDependencies", graphDocument.path("resolvedExternalRuntimeDependencies")));
         System.out.println("Architecture rules verified for " + modules.size() + " compiled modules and " + graph.size() + " Gradle projects.");
+    }
+
+    /** Pins every uncompressed entry of a locally generated archive, including its entry list. */
+    static void verifyArchiveEntries(Path path, JsonNode expectedEntries) throws IOException {
+        if (!expectedEntries.isObject() || expectedEntries.isEmpty())
+            throw new IllegalStateException("INVALID_ARCHIVE_DEPENDENCY_POLICY: " + path);
+        Map<String, String> expected = new HashMap<>();
+        expectedEntries.fields().forEachRemaining(entry -> expected.put(entry.getKey(), entry.getValue().asText()));
+        Map<String, String> actual = new HashMap<>();
+        try (ZipFile archive = new ZipFile(path.toFile())) {
+            var entries = archive.entries();
+            while (entries.hasMoreElements()) {
+                var entry = entries.nextElement();
+                String digest;
+                try (var input = archive.getInputStream(entry)) {
+                    digest = LockVerifier.sha256(input.readAllBytes());
+                }
+                if (actual.put(entry.getName(), digest) != null)
+                    throw new IllegalStateException("DUPLICATE_ARCHIVE_DEPENDENCY_ENTRY: " + path + " " + entry.getName());
+            }
+        }
+        if (!actual.equals(expected))
+            throw new IllegalStateException("FILE_DEPENDENCY_CONTENT_MISMATCH: " + path);
     }
 
     public static void main(String[] args) throws IOException {
@@ -253,13 +363,15 @@ public final class ArchitectureVerifier {
         return values;
     }
 
-    private static Map<String, Set<String>> referenceAllowances(JsonNode node, String moduleName) {
+    private static Map<String, Set<String>> referenceAllowances(JsonNode node, String moduleName, String suffix) {
         if (node == null || node.isMissingNode() || node.isNull()) return Map.of();
         if (!node.isObject()) throw new IllegalStateException("INVALID_REFERENCE_ALLOWANCE in " + moduleName);
         Map<String, Set<String>> allowances = new LinkedHashMap<>();
         node.fields().forEachRemaining(entry -> {
             String path = entry.getKey();
-            if (path.isBlank() || !path.endsWith("/") || !entry.getValue().isArray())
+            boolean validPath = path.endsWith(suffix)
+                    || (suffix.equals("/") && path.endsWith(".class"));
+            if (path.isBlank() || !validPath || !entry.getValue().isArray())
                 throw new IllegalStateException("INVALID_REFERENCE_ALLOWANCE in " + moduleName + ": " + path);
             Set<String> prefixes = strings(entry.getValue());
             if (prefixes.isEmpty())
@@ -291,17 +403,37 @@ public final class ArchitectureVerifier {
         private final Set<String> forbidden;
         private final Set<String> allowed;
         private final String source;
-        ReferenceVisitor(List<String> violations, Set<String> forbidden, Set<String> allowed, String source) {
+        private final Set<String> ownedClasses;
+        private final Set<String> allowedStrings;
+        private final Set<String> stringConstants = new HashSet<>();
+        private String sourceFile;
+        ReferenceVisitor(List<String> violations, Set<String> forbidden, Set<String> allowed, String source,
+                Set<String> ownedClasses, Set<String> allowedStrings) {
             super(Opcodes.ASM9);
             this.violations = violations;
             this.forbidden = forbidden;
             this.allowed = allowed;
             this.source = source;
+            this.ownedClasses = ownedClasses;
+            this.allowedStrings = allowedStrings;
         }
         private void text(String value) {
+            reference(value, false, "reference");
+        }
+        private void reference(String value, boolean string, String kind) {
             if (value == null) return;
-            for (String prefix : forbidden)
-                if (!allowed.contains(prefix) && value.contains(prefix)) violations.add(source + " contains restricted reference " + prefix);
+            for (String prefix : forbidden) {
+                if (allowed.contains(prefix) || string && allowedStrings.contains(prefix)) continue;
+                for (int index = value.indexOf(prefix); index >= 0; index = value.indexOf(prefix, index + 1)) {
+                    int end = index + prefix.length();
+                    while (end < value.length() && (Character.isJavaIdentifierPart(value.charAt(end))
+                            || value.charAt(end) == '/' || value.charAt(end) == '.')) end++;
+                    if (!ownedClasses.contains(value.substring(index, end))) {
+                        violations.add(source + " contains restricted " + kind + " " + prefix);
+                        break;
+                    }
+                }
+            }
         }
         private void descriptor(String value) {
             if (value == null) return;
@@ -319,7 +451,10 @@ public final class ArchitectureVerifier {
             if (value instanceof Type t) type(t);
             else if (value instanceof Handle h) { text(h.getOwner()); descriptor(h.getDesc()); }
             else if (value instanceof ConstantDynamic d) { descriptor(d.getDescriptor()); constant(d.getBootstrapMethod()); for (int i=0;i<d.getBootstrapMethodArgumentCount();i++) constant(d.getBootstrapMethodArgument(i)); }
-            else if (value instanceof String s) text(s);
+            else if (value instanceof String s) {
+                stringConstants.add(s);
+                reference(s, true, "reference");
+            }
         }
         private AnnotationVisitor annotationVisitor() {
             return new AnnotationVisitor(Opcodes.ASM9) {
@@ -332,6 +467,7 @@ public final class ArchitectureVerifier {
         @Override public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
             text(name); text(superName); if (interfaces != null) for (String value : interfaces) text(value); text(signature);
         }
+        @Override public void visitSource(String source, String debug) { this.sourceFile = source; }
         @Override public void visitOuterClass(String owner, String name, String descriptor) { text(owner); descriptor(descriptor); }
         @Override public void visitInnerClass(String name, String outerName, String innerName, int access) { text(name); text(outerName); }
         @Override public void visitNestHost(String nestHost) { text(nestHost); }
