@@ -1,39 +1,47 @@
 package dev.meldrite.distribution.mc1201.forge;
 
 import dev.meldrite.bootstrap.DependencyInstaller;
+import dev.meldrite.bootstrap.LauncherConsole;
+import dev.meldrite.bootstrap.RuntimeAgent;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.management.ManagementFactory;
 import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
 /** Portable launcher binding Meldrite's runtime dependencies to Forge's module layers. */
 public final class ServerLauncher {
+    // Keep the channel reachable after Forge hands off to the server thread. The OS releases the lock at process exit.
+    private static FileLock runningServerLock;
+
     private ServerLauncher() { }
 
-    public static void main(String[] arguments) throws Exception {
+    public static void main(String[] arguments) throws Throwable {
+        LauncherConsole.configureOptions(arguments);
+        // InetAddress may read this Forge default during dependency preparation on a fresh installation.
+        System.getProperties().putIfAbsent("java.net.preferIPv6Addresses", "system");
+        RuntimeAgent.require();
         Properties bundle = resourceProperties("bundle.properties");
         verifyIdentity(bundle);
         Path directory = Path.of("").toAbsolutePath().normalize();
         Path cache = directory.resolve("libraries/meldrite/forge/" + required(bundle, "minecraftVersion")
                 + "-" + required(bundle, "loaderVersion"));
         Files.createDirectories(cache);
-        int status;
-        try (FileChannel channel = FileChannel.open(cache.resolve("launcher.lock"),
+        FileChannel channel = FileChannel.open(cache.resolve("launcher.lock"),
                 StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-             var lock = channel.tryLock()) {
+        try {
+            FileLock lock = channel.tryLock();
             if (lock == null) throw new IOException("A Meldrite Forge launcher is already using " + directory);
             ForgeInstallation.progress("正在准备 Forge 依赖...", "Preparing Forge dependencies...");
             Path bootstrapLog = directory.resolve("logs/forge-bootstrap.log");
@@ -59,30 +67,31 @@ public final class ServerLauncher {
                     replacements, additions, bootModules);
             Path logging;
             try (InputStream input = resource("log4j2.xml")) {
-                logging = publish(cache.resolve("log4j2.xml"), new String(input.readAllBytes(), StandardCharsets.UTF_8));
+                String configured = LauncherConsole.applyEarlyLog4jConsolePattern(
+                        new String(input.readAllBytes(), StandardCharsets.UTF_8),
+                        LauncherConsole.isAnsiEnabled(),
+                        LauncherConsole.isUtf8());
+                logging = publish(cache.resolve("log4j2.xml"), configured);
             }
             installMod(artifacts.get(mod), directory.resolve("mods/meldrite.jar"));
             Files.createDirectories(directory.resolve("plugins"));
-            List<String> command = new ArrayList<>();
-            command.add(javaExecutable());
-            command.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments());
-            if (Files.isRegularFile(directory.resolve("user_jvm_args.txt"))) command.add("@user_jvm_args.txt");
-            Path agent = artifacts.get(Integer.parseInt(required(bundle, "agent")));
-            command.add("-javaagent:" + directory.relativize(agent.toAbsolutePath().normalize()));
-            command.add("-Dlog4j.configurationFile=" + logging.toUri());
+            System.setProperty("log4j.configurationFile", logging.toUri().toString());
             // TerminalConsoleAppender may still be referenced by a custom configuration or Mod.
             // Meldrite's own terminal reads meldrite.console.jline independently.
-            command.add("-Dterminal.jline=false");
-            command.add("@" + directory.relativize(launchArguments));
-            command.addAll(Arrays.asList(arguments));
-            if (Arrays.stream(arguments).noneMatch(arg -> arg.equals("nogui") || arg.equals("--nogui"))) {
-                command.add("nogui");
-            }
-            System.out.println("Starting Meldrite " + required(bundle, "meldriteVersion")
+            System.setProperty("terminal.jline", "false");
+            LauncherConsole.info("Meldrite", "Starting Meldrite " + required(bundle, "meldriteVersion")
                     + " [" + required(bundle, "target") + "] with Forge " + required(bundle, "loaderVersion"));
-            status = run(command, directory);
+            Path bootstrap = artifacts.get(Integer.parseInt(required(bundle, "bootstrap")));
+            ForgeModuleLaunch.launch(launchArguments, bootstrap, arguments);
+            runningServerLock = lock;
+        } catch (Throwable failure) {
+            try {
+                channel.close();
+            } catch (IOException cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            throw failure;
         }
-        if (status != 0) System.exit(status);
     }
 
     static Path prepareLaunchArguments(Path officialArguments, Path destination,
@@ -171,10 +180,6 @@ public final class ServerLauncher {
         } finally {
             Files.deleteIfExists(temporary);
         }
-    }
-
-    static int run(List<String> command, Path directory) throws IOException, InterruptedException {
-        return run(new ProcessBuilder(command).directory(directory.toFile()).inheritIO());
     }
 
     static int run(List<String> command, Path directory, Path log) throws IOException, InterruptedException {

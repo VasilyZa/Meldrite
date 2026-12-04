@@ -23,6 +23,7 @@ val forgeInstaller by configurations.creating {
 repositories { maven("https://maven.minecraftforge.net/") }
 dependencies {
     compileOnly(project(":bootstrap-common")) { isTransitive = false }
+    testImplementation(project(":bootstrap-common")) { isTransitive = false }
     forgeInstaller("net.minecraftforge:forge:${target.minecraftVersion}-${libs.versions.forge1201.get()}:installer@jar")
 }
 
@@ -45,13 +46,13 @@ val packageMod by tasks.registering(Copy::class) {
     rename { "meldrite.jar" }
 }
 
-val runtimeAgentJar by tasks.registering(Jar::class) {
-    from(project(":bootstrap-common").tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }) {
-        include("dev/meldrite/bootstrap/RuntimeAgent.class", "dev/meldrite/bootstrap/RuntimeAgent\$*.class")
+val forgeBootstrapJar by tasks.registering(Jar::class) {
+    from(bootstrap.tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }) {
+        include("dev/meldrite/v1201/forge/launch/**")
     }
-    destinationDirectory.set(layout.buildDirectory.dir("runtime-agent"))
-    archiveFileName.set("runtime-agent.jar")
-    manifest.attributes["Premain-Class"] = "dev.meldrite.bootstrap.RuntimeAgent"
+    destinationDirectory.set(layout.buildDirectory.dir("forge-bootstrap"))
+    archiveFileName.set("forge-bootstrap.jar")
+    manifest.attributes["Automatic-Module-Name"] = "dev.meldrite.forge.launch"
 }
 
 val consoleLockFile = rootProject.file("contracts/locks/console-3.25.1.lock.json")
@@ -67,14 +68,14 @@ val consoleJars = (consoleLock["artifacts"] as List<*>).map { entry ->
 }
 
 val bundleRuntime by tasks.registering {
-    dependsOn(packageMod, runtimeAgentJar)
+    dependsOn(packageMod, forgeBootstrapJar)
     inputs.files(forgeInstaller)
     inputs.file("distribution.json")
     inputs.file(rootProject.file("contracts/locks/forge-1.20.1.lock.json"))
     inputs.file(consoleLockFile)
     inputs.files(consoleJars.map { it.second })
     inputs.file(layout.buildDirectory.file("mods/meldrite.jar"))
-    inputs.file(runtimeAgentJar.flatMap { it.archiveFile })
+    inputs.file(forgeBootstrapJar.flatMap { it.archiveFile })
     inputs.property("version", project.version.toString())
     outputs.dir(layout.buildDirectory.dir("executable-runtime"))
     outputs.file(layout.buildDirectory.file("distribution.json"))
@@ -130,16 +131,16 @@ val bundleRuntime by tasks.registering {
                 bundle.setProperty("$index.replaces", "libraries/org/jline/$module/3.12.1/$module-3.12.1.jar")
             }
         }
-        val agentIndex = 3 + consoleJars.size
-        val agent = runtimeAgentJar.get().archiveFile.get().asFile
-        val agentHash = checksum(agent)
-        val agentResource = "META-INF/meldrite/runtime/$agentHash/${agent.name}"
-        agent.copyTo(output.resolve(agentResource).apply { parentFile.mkdirs() })
-        bundle.setProperty("$agentIndex.path", "libraries/meldrite/$agentHash/${agent.name}")
-        bundle.setProperty("$agentIndex.sha256", agentHash)
-        bundle.setProperty("$agentIndex.size", agent.length().toString())
-        bundle.setProperty("$agentIndex.resource", agentResource)
-        bundle.setProperty("agent", agentIndex.toString())
+        val bootstrapIndex = 3 + consoleJars.size
+        val bootstrapJar = forgeBootstrapJar.get().archiveFile.get().asFile
+        val bootstrapHash = checksum(bootstrapJar)
+        val bootstrapResource = "META-INF/meldrite/runtime/$bootstrapHash/${bootstrapJar.name}"
+        bootstrapJar.copyTo(output.resolve(bootstrapResource).apply { parentFile.mkdirs() })
+        bundle.setProperty("$bootstrapIndex.path", "libraries/meldrite/$bootstrapHash/${bootstrapJar.name}")
+        bundle.setProperty("$bootstrapIndex.sha256", bootstrapHash)
+        bundle.setProperty("$bootstrapIndex.size", bootstrapJar.length().toString())
+        bundle.setProperty("$bootstrapIndex.resource", bootstrapResource)
+        bundle.setProperty("bootstrap", bootstrapIndex.toString())
         val descriptor = (JsonSlurper().parse(file("distribution.json")) as Map<*, *>).entries
             .associate { it.key.toString() to it.value }.toMutableMap()
         for (key in listOf("target", "loader", "loaderVersion", "minecraftVersion", "profile", "javaFeature")) {
@@ -261,12 +262,15 @@ val executableServerJar by tasks.registering(Jar::class) {
     dependsOn(bundleRuntime, tasks.named("classes"))
     from(sourceSets.main.get().output)
     from(project(":bootstrap-common").tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }) {
-        include("dev/meldrite/bootstrap/DependencyInstaller.class", "dev/meldrite/bootstrap/DependencyInstaller\$*.class")
+        include("dev/meldrite/bootstrap/DependencyInstaller.class", "dev/meldrite/bootstrap/DependencyInstaller\$*.class",
+            "dev/meldrite/bootstrap/LauncherConsole.class",
+            "dev/meldrite/bootstrap/RuntimeAgent.class", "dev/meldrite/bootstrap/RuntimeAgent\$*.class")
     }
     from(layout.buildDirectory.dir("executable-runtime"))
     destinationDirectory.set(layout.buildDirectory.dir("server"))
     archiveFileName.set("meldrite-${target.id}.jar")
     manifest.attributes["Main-Class"] = "dev.meldrite.distribution.mc1201.forge.ServerLauncher"
+    manifest.attributes["Launcher-Agent-Class"] = "dev.meldrite.bootstrap.RuntimeAgent"
     val versionedJar = layout.buildDirectory.file("server/meldrite-${project.version}.jar")
     outputs.file(versionedJar)
     doLast { archiveFile.get().asFile.copyTo(versionedJar.get().asFile, overwrite = true) }

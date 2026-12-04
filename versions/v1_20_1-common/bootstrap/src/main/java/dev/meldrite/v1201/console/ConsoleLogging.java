@@ -44,6 +44,7 @@ public final class ConsoleLogging {
 
     public static synchronized void install() {
         if (context != null) return;
+        initializeTerminal();
         // Knot's caller loader can create a separate context from Minecraft's shared logging backend.
         context = (LoggerContext) LogManager.getContext(LogManager.class.getClassLoader(), false);
         reconfigure = event -> {
@@ -113,6 +114,13 @@ public final class ConsoleLogging {
         finally { current.setContextClassLoader(previous); }
         return terminal;
     }
+    public static synchronized void disableTerminal() {
+        if (reader != null) return;
+        var current = terminal;
+        terminal = null;
+        if (current != null) try { current.close(); } catch (IOException ignored) { }
+    }
+
     public static void setReader(LineReader value) { reader = value; }
 
     public static synchronized void close() {
@@ -182,22 +190,50 @@ public final class ConsoleLogging {
 
     private static final class TerminalAppender extends AbstractAppender {
         private final PatternLayout timestamp;
+        private final PatternLayout message;
+        private final PatternLayout throwable;
 
         TerminalAppender(Configuration configuration) {
             super(APPENDER, null, PatternLayout.newBuilder().withConfiguration(configuration)
-                    .withPattern(" [%t/%level]: %msg%n%xEx").build(), true, Property.EMPTY_ARRAY);
-            timestamp = PatternLayout.newBuilder().withConfiguration(configuration).withPattern("[%d{HH:mm:ss}]")
+                    .withPattern("%msg%n%xEx").build(), true, Property.EMPTY_ARRAY);
+            timestamp = PatternLayout.newBuilder().withConfiguration(configuration).withPattern("%d{HH:mm:ss}")
                     .withAlwaysWriteExceptions(false).build();
+            message = PatternLayout.newBuilder().withConfiguration(configuration).withPattern("%msg")
+                    .withAlwaysWriteExceptions(false).build();
+            throwable = PatternLayout.newBuilder().withConfiguration(configuration).withPattern("%xEx")
+                    .withAlwaysWriteExceptions(true).build();
         }
         @Override public void append(LogEvent event) {
             var currentTerminal = terminal;
-            boolean ansi = currentTerminal != null && !"false".equalsIgnoreCase(System.getProperty("terminal.ansi"));
-            String text = getLayout().toSerializable(event).toString();
-            if (ansi && event.getLevel().isMoreSpecificThan(org.apache.logging.log4j.Level.WARN))
-                text = (event.getLevel().isMoreSpecificThan(org.apache.logging.log4j.Level.ERROR) ? "§c" : "§e") + text;
+            String colorMode = System.getProperty("meldrite.console.color");
+            boolean ansi = ConsoleText.isAnsiEnabled(
+                    currentTerminal != null,
+                    System.getProperty("terminal.ansi"),
+                    colorMode,
+                    System.getenv("NO_COLOR"));
+            boolean trueColor = ansi && ConsoleText.detectTrueColor(
+                    colorMode,
+                    System.getenv("COLORTERM"),
+                    System.getenv("TERM"),
+                    System.getenv("TERM_PROGRAM"),
+                    System.getenv("WT_SESSION"));
+            boolean utf8 = currentTerminal != null
+                    ? StandardCharsets.UTF_8.equals(currentTerminal.encoding())
+                    : StandardCharsets.UTF_8.equals(java.nio.charset.Charset.defaultCharset());
             String time = timestamp.toSerializable(event);
-            text = (ansi ? "§7" + time + "§r" : time) + text;
-            text = ConsoleText.format(text, ansi);
+            String msg = message.toSerializable(event);
+            String thrown = (event.getThrown() != null || event.getThrownProxy() != null)
+                    ? throwable.toSerializable(event) : null;
+            String text = ConsoleText.formatEvent(
+                    time,
+                    event.getLevel().name(),
+                    event.getThreadName(),
+                    event.getLoggerName(),
+                    msg,
+                    thrown,
+                    ansi,
+                    trueColor,
+                    utf8);
             var currentReader = reader;
             if (currentReader != null) currentReader.printAbove(text);
             else if (currentTerminal != null) { currentTerminal.writer().print(text); currentTerminal.flush(); }

@@ -255,6 +255,8 @@ tasks.named<ProcessResources>("processResources") {
     filesMatching("META-INF/mods.toml") { expand("version" to project.version.toString()) }
 }
 tasks.named<Jar>("jar") {
+    // The launcher helper belongs to its own parent module, outside the transformed game layer.
+    exclude("dev/meldrite/v1201/forge/launch/**")
     dependsOn(project(target.adapterProject).tasks.named("projectPaperApi"))
     from(projectedPaperApi.map { zipTree(it) }) {
         exclude("META-INF/MANIFEST.MF", "module-info.class", "META-INF/versions/**/module-info.class")
@@ -265,5 +267,6 @@ tasks.named<Jar>("jar") {
     embeddedModules.forEach { path ->
         from(project(path).extensions.getByType<SourceSetContainer>().named("main").map { it.output })
     }
+    from(project(target.adapterProject).extensions.getByType<SourceSetContainer>().named("vector").map { it.output })
 }
 tasks.named("assemble") { dependsOn("renameJar") }

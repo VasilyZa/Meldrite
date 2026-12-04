@@ -38,6 +38,13 @@ java -Xms2G -Xmx4G -jar meldrite.jar nogui
 
 Fabric 和 Forge 的依赖准备均由 Meldrite 启动器执行，下载的依赖保存在 `libraries/`，后续启动复用本地缓存
 
+Forge 的游戏服务端与启动器在同一 JVM 中运行，堆配置、GC、JDWP 与 JVM 日志参数直接作用于该进程，首次准备运行库时启动器单独运行官方安装器并等待安装完成
+使用 `user_jvm_args.txt` 时，将它作为 Java 参数文件传入
+
+```bash
+java @user_jvm_args.txt -jar meldrite.jar nogui
+```
+
 ### 添加 Mod 与插件
 
 - 将对应 Minecraft 版本和 Loader 的服务端 Mod 放入 `mods/`
@@ -70,6 +77,8 @@ Forge 依赖准备日志保存在 `logs/forge-bootstrap.log`，安装详情保�
 | `nogui` | 使用命令行启动 |
 | `--nojline` | 使用普通终端输入 |
 | `--noconsole` | 关闭控制台输入 |
+
+可在 `-jar` 前使用 `-Dmeldrite.console.color=auto|truecolor|ansi16|plain` 指定控制台配色模式（默认 `auto`，亦遵守 `NO_COLOR` 环境变量）
 
 参数放在 JAR 文件名之后
 

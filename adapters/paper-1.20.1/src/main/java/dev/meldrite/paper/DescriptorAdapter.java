@@ -5,6 +5,7 @@ import dev.meldrite.plugin.spi.*;
 import java.io.StringReader;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.regex.Pattern;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.InvalidDescriptionException;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -15,11 +16,21 @@ import org.yaml.snakeyaml.error.MarkedYAMLException;
 /** Syntax and metadata semantics for the pinned profile only; no lifecycle execution occurs here. */
 public final class DescriptorAdapter implements DescriptorReader {
     private static final Gson JSON=new Gson();
-    private static final Set<String> SUPPORTED_API_VERSIONS = Set.of(
-            "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20");
+    private static final Pattern API_VERSION = Pattern.compile(
+            "(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:\\.(0|[1-9][0-9]*))?");
 
     public static boolean isSupportedApiVersion(String version) {
-        return version != null && SUPPORTED_API_VERSIONS.contains(version);
+        if (version == null) return false;
+        var matcher = API_VERSION.matcher(version);
+        if (!matcher.matches()) return false;
+        try {
+            int major = Integer.parseInt(matcher.group(1));
+            int minor = Integer.parseInt(matcher.group(2));
+            int patch = matcher.group(3) == null ? 0 : Integer.parseInt(matcher.group(3));
+            return major == 1 && minor >= 13 && (minor < 20 || minor == 20 && patch <= 1);
+        } catch (NumberFormatException invalid) {
+            return false;
+        }
     }
     @Override public List<String> descriptorNames(){return List.of("paper-plugin.yml","plugin.yml");}
     @Override public PluginDescriptor read(Path source,Map<String,String> documents,int discoveryIndex){
@@ -69,7 +80,7 @@ public final class DescriptorAdapter implements DescriptorReader {
     private PluginDescriptor paper(Map<String,Object> values,String origin,int index){
         String name=string(values,"name",true),main=className(string(values,"main",true)),version=string(values,"version",true),api=string(values,"api-version",true);
         if(!name.matches("[A-Za-z0-9_.-]+")||Set.of("bukkit","minecraft","mojang","spigot","paper").contains(name.toLowerCase(Locale.ROOT)))throw new IllegalArgumentException("Invalid/reserved plugin name: "+name);
-        if(!Set.of("1.19","1.20").contains(api))throw new IllegalArgumentException("Unsupported api-version for this profile: "+api);
+        if(!isSupportedApiVersion(api))throw new IllegalArgumentException("Unsupported api-version for this profile: "+api);
         List<DependencyEdge> edges=new ArrayList<>();Object declaration=values.get("dependencies");
         Map<String,Object> phases=declaration instanceof Map<?,?>?map(declaration,"dependencies"):Map.of();
         for(var phase:phases.entrySet()){

@@ -15,7 +15,8 @@
           "main"
         ],
         "bootstrap": [
-          "main"
+          "main",
+          "vector"
         ]
       }
     },

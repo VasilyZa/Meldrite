@@ -269,6 +269,7 @@ val executableServerJar by tasks.registering(Jar::class) {
     from(sourceSets.main.get().output)
     from(project(":bootstrap-common").tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }) {
         include("dev/meldrite/bootstrap/DependencyInstaller.class", "dev/meldrite/bootstrap/DependencyInstaller\$*.class",
+            "dev/meldrite/bootstrap/LauncherConsole.class",
             "dev/meldrite/bootstrap/RuntimeAgent.class", "dev/meldrite/bootstrap/RuntimeAgent\$*.class")
     }
     from(layout.buildDirectory.dir("executable-runtime"))

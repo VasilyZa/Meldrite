@@ -1,6 +1,7 @@
 package dev.meldrite.distribution.mc1201;
 
 import dev.meldrite.bootstrap.DependencyInstaller;
+import dev.meldrite.bootstrap.LauncherConsole;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,6 +19,7 @@ public final class ServerLauncher {
     private ServerLauncher() {}
 
     public static void main(String[] args) throws Exception {
+        LauncherConsole.configureOptions(args);
         Properties bundle = new Properties();
         try (InputStream input = resource("META-INF/meldrite/bundle.properties")) {
             bundle.load(input);
@@ -44,6 +46,7 @@ public final class ServerLauncher {
         System.setProperty("fabric.addMods", mods);
         var classpath = select(bundle, "classpath", artifacts);
         classpath = RuntimeClasspath.install(classpath);
+        LauncherConsole.installFabricLog4jConfig(directory);
         // Fabric's discovery reads this property as well as the actual class loader.
         System.setProperty("java.class.path", joinPaths(classpath));
         Thread.currentThread().setContextClassLoader(ClassLoader.getSystemClassLoader());
@@ -51,7 +54,7 @@ public final class ServerLauncher {
         if (Arrays.stream(args).noneMatch(arg -> arg.equals("nogui") || arg.equals("--nogui"))) {
             arguments.add("nogui");
         }
-        System.out.println("Starting Meldrite " + required(bundle, "meldriteVersion")
+        LauncherConsole.info("Meldrite", "Starting Meldrite " + required(bundle, "meldriteVersion")
                 + " [" + required(bundle, "target") + "] with Fabric Loader " + required(bundle, "loaderVersion"));
         try {
             Class.forName(required(bundle, "mainClass"), true, ClassLoader.getSystemClassLoader())

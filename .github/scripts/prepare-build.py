@@ -175,7 +175,7 @@ def verify_forge_bundle(archive, version, minecraft, profile, loader_version):
     properties = read_bundle_properties(archive)
     installer = json.loads((ROOT / f"contracts/locks/forge-{minecraft}.lock.json").read_text())
     console = json.loads((ROOT / "contracts/locks/console-3.25.1.lock.json").read_text())
-    agent_index = 3 + len(console["artifacts"])
+    bootstrap_index = 3 + len(console["artifacts"])
     runtime_mixin = installer["runtimeMixin"]
     expected = {
         "meldriteVersion": version,
@@ -184,11 +184,11 @@ def verify_forge_bundle(archive, version, minecraft, profile, loader_version):
         "loader": "forge",
         "loaderVersion": loader_version,
         "profile": profile,
-        "artifactCount": str(agent_index + 1),
+        "artifactCount": str(bootstrap_index + 1),
         "installer": "0",
         "mod": "1",
         "mixin": "2",
-        "agent": str(agent_index),
+        "bootstrap": str(bootstrap_index),
         "mixinReplaces": runtime_mixin["replaces"],
         "0.sha256": installer["sha256"],
         "0.size": str(installer["size"]),
@@ -214,16 +214,25 @@ def verify_forge_bundle(archive, version, minecraft, profile, loader_version):
     for index, artifact in enumerate(console["artifacts"], start=3):
         filename = f"{artifact['module']}-{console['version']}.jar"
         read_embedded_bundle_artifact(archive, properties, index, filename)
-    agent = read_embedded_bundle_artifact(archive, properties, agent_index, "runtime-agent.jar")
-    with zipfile.ZipFile(io.BytesIO(agent)) as agent_archive:
-        if agent_archive.testzip() is not None:
-            raise ValueError("Invalid embedded Meldrite runtime agent archive")
-        for resource in ("META-INF/MANIFEST.MF", "dev/meldrite/bootstrap/RuntimeAgent.class"):
-            if agent_archive.namelist().count(resource) != 1:
-                raise ValueError(f"Missing or duplicate runtime agent resource {resource}")
-        manifest = agent_archive.read("META-INF/MANIFEST.MF").decode("utf-8").splitlines()
-        if "Premain-Class: dev.meldrite.bootstrap.RuntimeAgent" not in manifest:
-            raise ValueError("Invalid Meldrite runtime agent entry point")
+    bootstrap = read_embedded_bundle_artifact(archive, properties, bootstrap_index, "forge-bootstrap.jar")
+    with zipfile.ZipFile(io.BytesIO(bootstrap)) as bootstrap_archive:
+        if bootstrap_archive.testzip() is not None:
+            raise ValueError("Invalid embedded Meldrite Forge bootstrap archive")
+        for resource in ("META-INF/MANIFEST.MF", "dev/meldrite/v1201/forge/launch/ForgeBootstrap.class"):
+            if bootstrap_archive.namelist().count(resource) != 1:
+                raise ValueError(f"Missing or duplicate Forge bootstrap resource {resource}")
+        manifest = bootstrap_archive.read("META-INF/MANIFEST.MF").decode("utf-8").splitlines()
+        if "Automatic-Module-Name: dev.meldrite.forge.launch" not in manifest:
+            raise ValueError("Invalid Meldrite Forge bootstrap module")
+    for resource in ("dev/meldrite/bootstrap/RuntimeAgent.class", "dev/meldrite/bootstrap/RuntimeAgent$AgentBridge.class",
+                     "dev/meldrite/bootstrap/RuntimeAgent$AgentBridgeMBean.class"):
+        if archive.namelist().count(resource) != 1:
+            raise ValueError(f"Missing or duplicate launcher agent resource {resource}")
+    manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8").splitlines()
+    if "Main-Class: dev.meldrite.distribution.mc1201.forge.ServerLauncher" not in manifest:
+        raise ValueError("Invalid Meldrite Forge launcher entry point")
+    if "Launcher-Agent-Class: dev.meldrite.bootstrap.RuntimeAgent" not in manifest:
+        raise ValueError("Invalid Meldrite launcher agent entry point")
     for resource in ("forge-runtime.properties", "forge-install.properties", "forge-install-profile.json",
                      "unix_args.txt", "win_args.txt"):
         if archive.namelist().count(f"META-INF/meldrite/{resource}") != 1:
@@ -232,9 +241,14 @@ def verify_forge_bundle(archive, version, minecraft, profile, loader_version):
         if mod_archive.testzip() is not None:
             raise ValueError("Invalid embedded Meldrite Forge Mod archive")
         for resource in ("META-INF/mods.toml", "META-INF/accesstransformer.cfg",
-                         "meldrite-forge.mixins.json", "meldrite-forge.refmap.json"):
+                         "meldrite-forge.mixins.json", "meldrite-forge.refmap.json",
+                         "dev/meldrite/paper/map/VectorMapColorConverter.class",
+                         "dev/meldrite/v1201/perf/VectorCollisionKernel.class",
+                         "dev/meldrite/v1201/perf/VectorDistanceKernel.class"):
             if mod_archive.namelist().count(resource) != 1:
                 raise ValueError(f"Missing or duplicate Forge Mod resource {resource}")
+        if any(name.startswith("dev/meldrite/v1201/forge/launch/") for name in mod_archive.namelist()):
+            raise ValueError("Forge launcher helper must be owned by its parent module")
         mixins = json.loads(mod_archive.read("meldrite-forge.mixins.json"))
         if mixins.get("minVersion") != runtime_mixin["coordinate"].rsplit(":", 1)[1]:
             raise ValueError("Forge business Mixins and the pinned runtime require different Mixin versions")

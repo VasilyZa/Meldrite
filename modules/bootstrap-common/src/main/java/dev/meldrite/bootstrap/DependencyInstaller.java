@@ -12,8 +12,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -28,7 +26,6 @@ import java.util.function.Consumer;
 /** Keeps downloaded and embedded artifacts in the same content-addressed cache. */
 public final class DependencyInstaller {
     private static final boolean CHINESE = Locale.getDefault(Locale.Category.DISPLAY).getLanguage().equals("zh");
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private DependencyInstaller() { }
 
@@ -190,6 +187,6 @@ public final class DependencyInstaller {
     }
 
     private static void log(String message) {
-        System.out.println("[" + LocalTime.now().format(TIME) + "] [Meldrite Launcher/INFO]: " + message);
+        LauncherConsole.info("Meldrite.Launcher", message);
     }
 }

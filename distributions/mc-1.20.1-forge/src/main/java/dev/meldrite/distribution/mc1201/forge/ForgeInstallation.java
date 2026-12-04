@@ -1,5 +1,7 @@
 package dev.meldrite.distribution.mc1201.forge;
 
+import dev.meldrite.bootstrap.LauncherConsole;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -139,7 +141,7 @@ final class ForgeInstallation {
 
     static void progress(String chinese, String english) {
         boolean useChinese = Locale.getDefault(Locale.Category.DISPLAY).getLanguage().equals("zh");
-        System.out.println("[Meldrite Launcher] " + (useChinese ? chinese : english));
+        LauncherConsole.info("Meldrite.Launcher", useChinese ? chinese : english);
     }
 
     private void verifyOfficialArtifacts(Path installationDirectory) throws Exception {

@@ -1,7 +1,6 @@
 package dev.meldrite.v1201.forge.hook;
 
-import dev.meldrite.v1201.compat.NativeLegacyNmsApiTransform;
-import dev.meldrite.v1201.compat.NativeMaterialApiTransform;
+import dev.meldrite.v1201.compat.NativeMixinPluginSupport;
 import dev.meldrite.v1201.forge.bootstrap.ForgeRuntimeMappings;
 import dev.meldrite.v1201.forge.compat.ForgeItemStackAccessTransform;
 import java.util.List;
@@ -14,6 +13,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class MeldriteMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
+        dev.meldrite.v1201.console.ConsoleText.registerLoaderPrefixes(
+                new String[]{"ModLauncher", "net.minecraftforge.", "cpw.mods.", "org.spongepowered."},
+                new String[]{"cpw.mods.", "net.minecraftforge.eventbus.", "net.minecraftforge.fml.", "org.spongepowered.asm."});
         dev.meldrite.v1201.console.ConsoleLogging.install();
         var metadata = net.minecraftforge.fml.loading.LoadingModList.get().getModFileById("meldrite")
                 .getMods().stream().filter(mod -> mod.getModId().equals("meldrite")).findFirst().orElseThrow();
@@ -43,23 +45,7 @@ public final class MeldriteMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        if (mixinClassName.endsWith(".NativeMaterialMixin")) {
-            NativeMaterialApiTransform.apply(targetClass);
-        }
-        if (mixinClassName.endsWith(".NativeEntityTypeMixin")
-                || mixinClassName.endsWith(".NativeAttributeMixin")
-                || mixinClassName.endsWith(".NativeVillagerProfessionMixin")
-                || mixinClassName.endsWith(".NativeBiomeMixin")
-                || mixinClassName.endsWith(".NativeEnchantmentTargetMixin")
-                || mixinClassName.endsWith(".NativeItemRarityMixin")
-                || mixinClassName.endsWith(".NativeCreativeCategoryMixin")
-                || mixinClassName.endsWith(".NativeEntityTypeRegistryMixin")) {
-            dev.meldrite.v1201.compat.NativeRegistryApiTransform.apply(targetClass);
-        }
-        if (mixinClassName.endsWith(".PlayerListOrderApiMixin")) {
-            dev.meldrite.v1201.compat.NativePlayerListApiTransform.apply(targetClass);
-        }
-        NativeLegacyNmsApiTransform.apply(targetClass, mixinClassName, ForgeRuntimeMappings::current);
+        NativeMixinPluginSupport.preApply(targetClass, mixinClassName, ForgeRuntimeMappings::current);
     }
 
     @Override

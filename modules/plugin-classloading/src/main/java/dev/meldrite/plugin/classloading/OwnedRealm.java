@@ -9,10 +9,12 @@ import java.util.jar.*;
 /** JAR definition preserves certificates, CodeSource and package sealing. No implicit host fallback. */
 abstract class OwnedRealm extends URLClassLoader {
     static { registerAsParallelCapable(); }
+    private static final String RETAIN_DEFINITION_BYTES_PROPERTY = "meldrite.classloading.retain-definition-bytes";
     final ApiAuthority authority;
     final TransformContext context;
     private final ClassTransform transform;
-    private final Map<String,byte[]> definitions=new HashMap<>();
+    private final boolean retainDefinitionBytes = Boolean.getBoolean(RETAIN_DEFINITION_BYTES_PROPERTY);
+    private final Map<String,byte[]> definitions = retainDefinitionBytes ? new HashMap<>() : Map.of();
     private final Set<String> validatedUrls=new HashSet<>();
     volatile boolean closed;
     OwnedRealm(List<Path> jars,ApiAuthority authority,TransformContext context,ClassTransform transform)throws IOException {
@@ -98,7 +100,12 @@ abstract class OwnedRealm extends URLClassLoader {
             if(certificates!=null&&!Arrays.equals(source,bytes))throw new SecurityException("Signed class transformation requires an explicit signature policy: "+name);
             int dot=name.lastIndexOf('.');if(dot>=0)ensurePackage(name.substring(0,dot),manifest,location);
             Class<?> defined=defineClass(name,bytes,0,bytes.length,new CodeSource(location,certificates));
-            synchronized(definitions){definitions.put(name,bytes.clone());}return defined;
+            if (retainDefinitionBytes) {
+                synchronized (definitions) {
+                    if (!closed) definitions.put(name, bytes.clone());
+                }
+            }
+            return defined;
         }catch(Exception failure){throw new ClassNotFoundException("CLASS_DEFINITION_FAILED: "+context.pluginId()+" "+name,failure);}
     }
     private synchronized void ensurePackage(String name,Manifest manifest,URL location){
@@ -108,7 +115,26 @@ abstract class OwnedRealm extends URLClassLoader {
         if(existing==null){if(manifest==null)definePackage(name,null,null,null,null,null,null,null);else definePackage(name,manifest,location);}
         else if(existing.isSealed()?!existing.isSealed(location):"true".equalsIgnoreCase(sealed))throw new SecurityException("Package sealing violation: "+name);
     }
-    public byte[] definitionBytes(String name){synchronized(definitions){byte[] bytes=definitions.get(name);if(bytes==null)throw new IllegalArgumentException("Class not defined here: "+name);return bytes.clone();}}
+    /** Diagnostic snapshots require -Dmeldrite.classloading.retain-definition-bytes=true at realm construction. */
+    public byte[] definitionBytes(String name) {
+        if (!retainDefinitionBytes) {
+            throw new IllegalStateException("DEFINITION_BYTES_NOT_RETAINED: enable -D"
+                    + RETAIN_DEFINITION_BYTES_PROPERTY + "=true before creating the realm");
+        }
+        synchronized (definitions) {
+            byte[] bytes = definitions.get(name);
+            if (bytes == null) throw new IllegalArgumentException("Class not defined here: " + name);
+            return bytes.clone();
+        }
+    }
     final List<URL> ownResources(String name)throws IOException{return closed?List.of():Collections.list(findResources(name));}
-    @Override public void close()throws IOException {closed=true;synchronized(definitions){definitions.clear();}super.close();}
+    @Override public void close() throws IOException {
+        closed = true;
+        if (retainDefinitionBytes) {
+            synchronized (definitions) {
+                definitions.clear();
+            }
+        }
+        super.close();
+    }
 }
