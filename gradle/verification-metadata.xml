@@ -2803,7 +2803,9 @@
             <sha256 value="a60f4e219abc6ae5ab5c9c0458741fbb8aba15deaf444810ff61bf3e94e907f4" origin="Locked official Forge 47.4.29 installer"/>
          </artifact>
          <artifact name="forge-1.20.1-47.4.29-metadata.zip">
-            <sha256 value="f8bbf45d516e85ad69c35209e1291283b5343f72f79d1b165e304077312a7b8c" origin="Reproducible Mavenizer 0.5.21 archive with stored entries"/>
+            <sha256 value="8d1fe08f0fc86a895efa7dde11712f05a9dec9a7f87ffc029856ec4046f330e1" origin="Reproducible Mavenizer 0.5.21 archive with stored entries (Mojang 1.20.1 manifest 2026-12-03)">
+               <also-trust value="f8bbf45d516e85ad69c35209e1291283b5343f72f79d1b165e304077312a7b8c"/>
+            </sha256>
          </artifact>
          <artifact name="forge-1.20.1-47.4.29-sources.jar">
             <sha256 value="3a5918ff5273a5a62063e2a417b1b6f242a51883b6d2f360e9f837bc3d404094" origin="Reproducible Mavenizer 0.5.21 archive with stored entries"/>
@@ -2812,7 +2814,9 @@
             <sha256 value="d955b4abf3e0865918800f56efa331abb62d0e658e92c6cf42a29b9920e3e304" origin="Reproducible Mavenizer 0.5.21 output with shared Mojmap access rules"/>
          </artifact>
          <artifact name="forge-1.20.1-47.4.29.module">
-            <sha256 value="217cc08201628611ca429131a5e286bb1dc6b688bb9f662c2ab2273ac5cdb9c4" origin="Reproducible Mavenizer 0.5.21 output with shared Mojmap access rules"/>
+            <sha256 value="72f2b0d8fd23436feca3d0559ac8f24a9d85d2cdff53f9364cea09473752083e" origin="Reproducible Mavenizer 0.5.21 output with shared Mojmap access rules (Mojang 1.20.1 manifest 2026-12-03)">
+               <also-trust value="217cc08201628611ca429131a5e286bb1dc6b688bb9f662c2ab2273ac5cdb9c4"/>
+            </sha256>
          </artifact>
          <artifact name="forge-1.20.1-47.4.29.pom">
             <sha256 value="b3d38af4debc77ba47adcfe680a0267b62cb3a0e75310a6a7cddc181b5499847" origin="Verified against official Forge Maven repository"/>
