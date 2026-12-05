@@ -91,8 +91,19 @@ java -Xms2G -Xmx4G -jar meldrite.jar nogui --nojline
 | `meldrite version` | 查看 Meldrite、Minecraft、Loader 和 Java 版本 |
 | `meldrite workers` | 查看后台任务与计算线程状态 |
 | `meldrite audit` | 检查原生 ABI 结构并写入 `reports/meldrite/native-abi.json` |
+| `meldrite clear` | 清除终端屏幕和回滚记录，仅服务端控制台可用 |
 
 游戏内执行命令时加上 `/`，`meldrite workers` 和 `meldrite audit` 需要原生命令权限等级 2
+
+控制台可输入 `meldrite clear` 或 `/meldrite clear`，JLine 会重绘当前提示符和编辑内容，清屏成功后无回执
+
+清屏需要支持清屏控制序列的终端，输出重定向或 `dumb` 终端会提示无法清屏；支持回滚缓冲的终端会一并清除回滚记录，其他支持清屏的终端仅清除可见屏幕
+
+`NO_COLOR` 和 `-Dmeldrite.console.color=plain` 只关闭配色，`-Dterminal.ansi=false` 保留 JLine 编辑并关闭配色与清屏
+
+`-Dmeldrite.console.color=ansi16` / `truecolor` 或 `-Dterminal.ansi=true` 可在面板等无交互终端环境下强制开启日志上色
+
+聊天消息在控制台显示时间、等级和正文，磁盘日志沿用标准格式
 
 ### 优化参数与 worker 配置
 

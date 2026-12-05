@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_17",
   "server": [
     "CommandSourceBukkitMixin",
+    "ConsoleChatLoggingMixin",
     "CommandBlockOutputMixin",
     "CommandTreeEventsMixin",
     "CommandSuggestionsEventsMixin",

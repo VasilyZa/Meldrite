@@ -1,12 +1,20 @@
 package dev.meldrite.v1201.bootstrap;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.meldrite.v1201.compat.NativeRuntimeAbiAudit;
 import dev.meldrite.v1201.compat.NativeAbiAuditExecutor;
+import dev.meldrite.v1201.console.ConsoleLogging;
+import dev.meldrite.v1201.console.NativeCommandOutput;
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.dedicated.DedicatedServer;
 
 import static net.minecraft.commands.Commands.literal;
 
@@ -17,11 +25,12 @@ public final class MeldriteCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, Supplier<String> workerStatus,
                          Supplier<NativeAbiAuditExecutor> audits) {
-        dispatcher.register(literal("meldrite")
+        var root = literal("meldrite")
                 .executes(context -> {
                     var source = context.getSource();
                     String usage = "用法：/meldrite version"
-                            + (source.hasPermission(2) ? " | /meldrite workers | /meldrite audit" : "");
+                            + (source.hasPermission(2) ? " | /meldrite workers | /meldrite audit" : "")
+                            + (isConsole(source) ? " | /meldrite clear" : "");
                     source.sendSuccess(() -> Component.literal(usage), false);
                     return 1;
                 })
@@ -43,7 +52,30 @@ public final class MeldriteCommands {
                         }))
                 .then(literal("audit")
                         .requires(source -> source.hasPermission(2))
-                        .executes(context -> audit(context.getSource(), audits.get()))));
+                        .executes(context -> audit(context.getSource(), audits.get()))).build();
+        root.addChild(new LiteralCommandNode<>("clear", context -> clear(context.getSource()),
+                MeldriteCommands::isConsole, null, null, false) {
+            @Override public CompletableFuture<Suggestions> listSuggestions(CommandContext<CommandSourceStack> context,
+                    SuggestionsBuilder builder) {
+                // Brigadier's raw completion skips requirements and keeps the original source through redirects.
+                if (context.getChild() != null || !canUse(context.getSource())) return Suggestions.empty();
+                return super.listSuggestions(context, builder);
+            }
+        });
+        dispatcher.getRoot().addChild(root);
+    }
+
+    private static boolean isConsole(CommandSourceStack source) {
+        return source.getServer() instanceof DedicatedServer && source.getEntity() == null
+                && source instanceof NativeCommandOutput output && output.meldrite$commandOutput() == source.getServer();
+    }
+
+    private static int clear(CommandSourceStack source) {
+        // Redirects can replace the entity after Brigadier checked the node's requirement.
+        if (!isConsole(source)) return 0;
+        if (ConsoleLogging.clearScreen()) return 1;
+        source.sendFailure(Component.literal("无法清屏：当前控制台不支持终端清屏控制"));
+        return 0;
     }
 
     private static int audit(CommandSourceStack source, NativeAbiAuditExecutor executor) {

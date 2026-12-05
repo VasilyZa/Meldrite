@@ -65,7 +65,6 @@ public final class DedicatedConsole implements AutoCloseable {
         closed = true;
         Runnable task;
         while ((task = tasks.poll()) != null) if (task instanceof Future<?> pending) pending.cancel(false);
-        ConsoleLogging.setReader(null);
         // Interrupt before restoring terminal attributes: a restored TTY can block native reads.
         // The input thread owns history saving; the server never writes that list concurrently.
         if (inputThread != null && inputThread != Thread.currentThread()) {

@@ -152,11 +152,16 @@ public final class ConsoleText {
 
     public static String formatEvent(String time, String level, String thread, String loggerName,
                                      String message, String throwable, boolean ansi, boolean trueColor, boolean utf8) {
+        return formatEvent(time, level, thread, loggerName, message, throwable, ansi, trueColor, utf8, false);
+    }
+
+    public static String formatEvent(String time, String level, String thread, String loggerName,
+                                     String message, String throwable, boolean ansi, boolean trueColor, boolean utf8, boolean chat) {
         String safeTime = time == null ? "" : time;
         String rawLevel = (level == null || level.isBlank()) ? "INFO" : level.trim().toUpperCase(Locale.ROOT);
-        String paddedLevel = padLevel(rawLevel);
-        String safeThread = thread == null ? "" : thread.trim();
-        String rawSource = loggerName == null ? "" : loggerName.trim();
+        String paddedLevel = chat && !utf8 ? rawLevel : padLevel(rawLevel);
+        String safeThread = chat || thread == null ? "" : thread.trim();
+        String rawSource = chat || loggerName == null ? "" : loggerName.trim();
         if (rawSource.equals("ROOT")) rawSource = "";
         boolean hasThread = !safeThread.isEmpty();
         boolean hasSource = !rawSource.isEmpty();

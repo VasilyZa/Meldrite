@@ -104,7 +104,7 @@ public final class LauncherConsole {
         if (property.equals("false")) return false;
         if (property.equals("true") || mode.equals("truecolor") || mode.equals("ansi16")) return true;
         if (noColorEnv != null && !noColorEnv.isEmpty()) return false;
-        if (!interactive || !hasConsole) return false;
+        if (!interactive || !hasConsole || normalize(term).startsWith("dumb")) return false;
         if (isWindows && isBlank(wtSession) && isBlank(term) && isBlank(termProgram) && isBlank(colorTerm)) {
             return false;
         }

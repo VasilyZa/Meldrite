@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.ConsoleHandler;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.*;
@@ -23,14 +24,26 @@ import org.bukkit.craftbukkit.util.ForwardLogHandler;
 import org.jline.reader.LineReader;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
+import org.jline.terminal.impl.AbstractWindowsTerminal;
+import org.jline.terminal.impl.exec.ExecTerminalProvider;
+import org.jline.terminal.spi.SystemStream;
+import org.jline.terminal.spi.TerminalExt;
+import org.jline.utils.Curses;
+import org.jline.utils.InfoCmp.Capability;
+import org.jline.utils.OSUtils;
 
 /** Adapts the existing logging configuration and leaves file/GUI appenders in place. */
 public final class ConsoleLogging {
     // Borrow the descriptor: vanilla may already have wrapped System.out in its own logger.
     private static final PrintStream OUTPUT = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
     private static final String APPENDER = "MeldriteTerminal", ASYNC = "MeldriteAsyncConsole";
+    public static final String CHAT_MARKER = "MELDRITE_CHAT";
+    private static final String CLEAR_SCROLLBACK = "\u001b[3J";
+    private static final String CLEAR_SCREEN = "\u001b[H\u001b[2J";
+    private static final ReentrantLock OUTPUT_LOCK = new ReentrantLock();
+    private static final org.slf4j.Marker CHAT = org.slf4j.MarkerFactory.getMarker(CHAT_MARKER);
     private static volatile Terminal terminal;
-    private static volatile LineReader reader;
+    private static LineReader reader;
     private static LoggerContext context;
     private static Configuration configured;
     private static AsyncAppender async;
@@ -41,6 +54,8 @@ public final class ConsoleLogging {
     private static PropertyChangeListener reconfigure;
     private static StatusListener status;
     private ConsoleLogging() {}
+
+    public static org.slf4j.Marker chatMarker() { return CHAT; }
 
     public static synchronized void install() {
         if (context != null) return;
@@ -108,25 +123,131 @@ public final class ConsoleLogging {
         try {
             // JLine discovers providers through the context loader, which can be a separate Mod layer.
             current.setContextClassLoader(TerminalBuilder.class.getClassLoader());
-            terminal = TerminalBuilder.builder().name("Meldrite").system(true).dumb(false).build();
-            if (terminal.getType().startsWith("dumb")) { terminal.close(); terminal = null; }
-        } catch (IOException | IllegalStateException unavailable) { terminal = null; }
+            var opened = TerminalBuilder.builder().name("Meldrite").system(true)
+                    .systemOutput(TerminalBuilder.SystemOutput.SysOut).dumb(false).build();
+            if (opened.getType().startsWith("dumb")) opened.close();
+            else terminal = opened;
+        } catch (IOException | IllegalStateException unavailable) { }
         finally { current.setContextClassLoader(previous); }
         return terminal;
     }
     public static synchronized void disableTerminal() {
-        if (reader != null) return;
+        OUTPUT_LOCK.lock();
+        try {
+            if (reader == null) closeTerminal();
+        } finally {
+            OUTPUT_LOCK.unlock();
+        }
+    }
+
+    public static void setReader(LineReader value) {
+        OUTPUT_LOCK.lock();
+        try { reader = value; }
+        finally { OUTPUT_LOCK.unlock(); }
+    }
+
+    public static boolean clearScreen() {
+        if (!ConsoleOptions.enabled() || !ConsoleOptions.controlSequencesEnabled()) return false;
+        try {
+            if (!OUTPUT_LOCK.tryLock(250, TimeUnit.MILLISECONDS)) return false;
+            try {
+                var current = terminal;
+                if (current != null) {
+                    if (!(current instanceof TerminalExt system) || system.getSystemStream() != SystemStream.Output
+                            || system.getProvider() == null
+                            || !system.getProvider().isSystemStream(SystemStream.Output)
+                            || (current instanceof AbstractWindowsTerminal<?> && !WindowsConsoleMode.hasVirtualTerminalOutput())) {
+                        return false;
+                    }
+                    String type = current.getType();
+                    String screen = current.getStringCapability(Capability.clear_screen);
+                    if (screen == null || (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("dumb"))) {
+                        return false;
+                    }
+                    String clearSequence = Curses.tputs(screen);
+                    String sequence = supportsScrollbackClear(type) ? clearSequence + CLEAR_SCROLLBACK : clearSequence;
+                    if (reader instanceof ConsoleLineReader interactive) return interactive.clearScreenAndScrollback(sequence);
+                    if (reader != null) return false;
+                    var writer = current.writer();
+                    writer.print(sequence);
+                    writer.flush();
+                    return !writer.checkError();
+                }
+                String sequence = plainClearSequence();
+                if (sequence == null) return false;
+                OUTPUT.print(sequence);
+                OUTPUT.flush();
+                return !OUTPUT.checkError();
+            } finally {
+                OUTPUT_LOCK.unlock();
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (RuntimeException | IOError | LinkageError unavailable) {
+            return false;
+        }
+    }
+
+    private static String plainClearSequence() {
+        String type = System.getProperty(TerminalBuilder.PROP_TYPE, System.getenv("TERM"));
+        if (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("dumb")) return null;
+        if (OSUtils.IS_WINDOWS) {
+            return WindowsConsoleMode.hasVirtualTerminalOutput() ? CLEAR_SCREEN + CLEAR_SCROLLBACK : null;
+        }
+        var provider = new ExecTerminalProvider();
+        if (!provider.isSystemStream(SystemStream.Input) || !provider.isSystemStream(SystemStream.Output)) return null;
+        if (supportsScrollbackClear(type)) return CLEAR_SCREEN + CLEAR_SCROLLBACK;
+        return supportsVisibleClearOnly(type) ? CLEAR_SCREEN : null;
+    }
+
+    private static boolean supportsScrollbackClear(String type) {
+        if (type == null) return false;
+        // JLine's bundled terminfo only exposes the visible-screen capability. These families also implement CSI 3 J.
+        String family = type.split("[-.]", 2)[0].toLowerCase(java.util.Locale.ROOT);
+        return switch (family) {
+            case "xterm", "linux", "tmux", "rxvt", "alacritty", "foot", "kitty", "wezterm", "windows",
+                    "konsole", "vte", "gnome", "st", "putty", "ghostty", "rio", "contour",
+                    "mintty", "cygwin", "msys", "mlterm" -> true;
+            case "screen" -> {
+                String tmux = System.getenv("TMUX");
+                yield tmux != null && !tmux.isEmpty();
+            }
+            default -> false;
+        };
+    }
+
+    private static boolean supportsVisibleClearOnly(String type) {
+        if (type == null) return false;
+        String family = type.split("[-.]", 2)[0].toLowerCase(java.util.Locale.ROOT);
+        return switch (family) {
+            case "screen", "ansi", "vt100", "vt102", "vt220" -> true;
+            default -> false;
+        };
+    }
+
+    // Loaded only on Windows. The provider can emulate ANSI on a legacy console, but cannot erase its scrollback.
+    private static final class WindowsConsoleMode {
+        static boolean hasVirtualTerminalOutput() {
+            var kernel = com.sun.jna.platform.win32.Kernel32.INSTANCE;
+            var inputMode = new com.sun.jna.ptr.IntByReference();
+            var outputMode = new com.sun.jna.ptr.IntByReference();
+            return kernel.GetConsoleMode(kernel.GetStdHandle(com.sun.jna.platform.win32.Wincon.STD_INPUT_HANDLE), inputMode)
+                    && kernel.GetConsoleMode(kernel.GetStdHandle(com.sun.jna.platform.win32.Wincon.STD_OUTPUT_HANDLE), outputMode)
+                    && (outputMode.getValue() & com.sun.jna.platform.win32.Wincon.ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0;
+        }
+    }
+
+    private static void closeTerminal() {
         var current = terminal;
         terminal = null;
         if (current != null) try { current.close(); } catch (IOException ignored) { }
     }
 
-    public static void setReader(LineReader value) { reader = value; }
-
     public static synchronized void close() {
         if (context == null) return;
         context.removePropertyChangeListener(reconfigure);
-        reader = null;
+        setReader(null);
         System.out.close(); System.err.close();
         // Keep late shutdown output functional while flushing/stopping the async worker.
         for (var entry : consoleRoutes.entrySet()) {
@@ -136,8 +257,9 @@ public final class ConsoleLogging {
         }
         context.updateLoggers();
         if (async != null) async.stop(2, TimeUnit.SECONDS);
-        var current = terminal; terminal = null;
-        if (current != null) try { current.close(); } catch (IOException ignored) { }
+        OUTPUT_LOCK.lock();
+        try { closeTerminal(); }
+        finally { OUTPUT_LOCK.unlock(); }
         System.setOut(previousOut); System.setErr(previousErr);
         StatusLogger.getLogger().removeListener(status);
         status = null;
@@ -204,40 +326,29 @@ public final class ConsoleLogging {
                     .withAlwaysWriteExceptions(true).build();
         }
         @Override public void append(LogEvent event) {
-            var currentTerminal = terminal;
-            String colorMode = System.getProperty("meldrite.console.color");
-            boolean ansi = ConsoleText.isAnsiEnabled(
-                    currentTerminal != null,
-                    System.getProperty("terminal.ansi"),
-                    colorMode,
-                    System.getenv("NO_COLOR"));
-            boolean trueColor = ansi && ConsoleText.detectTrueColor(
-                    colorMode,
-                    System.getenv("COLORTERM"),
-                    System.getenv("TERM"),
-                    System.getenv("TERM_PROGRAM"),
-                    System.getenv("WT_SESSION"));
-            boolean utf8 = currentTerminal != null
-                    ? StandardCharsets.UTF_8.equals(currentTerminal.encoding())
-                    : StandardCharsets.UTF_8.equals(java.nio.charset.Charset.defaultCharset());
             String time = timestamp.toSerializable(event);
             String msg = message.toSerializable(event);
             String thrown = (event.getThrown() != null || event.getThrownProxy() != null)
                     ? throwable.toSerializable(event) : null;
-            String text = ConsoleText.formatEvent(
-                    time,
-                    event.getLevel().name(),
-                    event.getThreadName(),
-                    event.getLoggerName(),
-                    msg,
-                    thrown,
-                    ansi,
-                    trueColor,
-                    utf8);
-            var currentReader = reader;
-            if (currentReader != null) currentReader.printAbove(text);
-            else if (currentTerminal != null) { currentTerminal.writer().print(text); currentTerminal.flush(); }
-            else OUTPUT.print(text);
+            boolean chat = event.getMarker() != null && event.getMarker().getName().equals(CHAT_MARKER);
+            OUTPUT_LOCK.lock();
+            try {
+                var currentTerminal = terminal;
+                String colorMode = System.getProperty("meldrite.console.color");
+                boolean ansi = ConsoleText.isAnsiEnabled(
+                        currentTerminal != null, System.getProperty("terminal.ansi"), colorMode, System.getenv("NO_COLOR"));
+                boolean trueColor = ansi && ConsoleText.detectTrueColor(colorMode, System.getenv("COLORTERM"),
+                        System.getenv("TERM"), System.getenv("TERM_PROGRAM"), System.getenv("WT_SESSION"));
+                boolean utf8 = StandardCharsets.UTF_8.equals(currentTerminal != null
+                        ? currentTerminal.encoding() : java.nio.charset.Charset.defaultCharset());
+                String text = ConsoleText.formatEvent(time, event.getLevel().name(), event.getThreadName(),
+                        event.getLoggerName(), msg, thrown, ansi, trueColor, utf8, chat);
+                if (reader != null) reader.printAbove(text);
+                else if (currentTerminal != null) { currentTerminal.writer().print(text); currentTerminal.flush(); }
+                else OUTPUT.print(text);
+            } finally {
+                OUTPUT_LOCK.unlock();
+            }
         }
     }
 

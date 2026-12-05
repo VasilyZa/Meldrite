@@ -23,4 +23,7 @@ public final class ConsoleOptions {
     }
     public static boolean enabled() { return Boolean.parseBoolean(System.getProperty("meldrite.console.enabled", "true")); }
     public static boolean interactive() { return enabled() && Boolean.parseBoolean(System.getProperty("meldrite.console.jline", "true")); }
+    public static boolean controlSequencesEnabled() {
+        return !"false".equalsIgnoreCase(System.getProperty("terminal.ansi", "").trim());
+    }
 }

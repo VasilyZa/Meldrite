@@ -3,6 +3,9 @@ import java.lang.reflect.Proxy;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
+import net.kyori.adventure.audience.MessageType;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.conversations.Conversation;
@@ -166,6 +169,12 @@ public class ServerAdapter implements org.bukkit.Server {
     var handler = (java.lang.reflect.InvocationHandler) (proxy, method, args) -> {
       String name = method.getName();
       Object[] actual = args == null ? new Object[0] : args;
+      // CommandSender's Adventure default serializes the component and drops its message type.
+      if (name.equals("sendMessage") && actual.length == 3 && actual[2] == MessageType.CHAT
+          && actual[1] instanceof Component message) {
+        logConsoleChat(LegacyComponentSerializer.legacySection().serialize(message));
+        return null;
+      }
       if (method.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, actual);
       switch (name) {
         case "getServer" -> { return this; }
@@ -217,6 +226,10 @@ public class ServerAdapter implements org.bukkit.Server {
     Object message = args[args.length - 1];
     if (message instanceof String text) context.info().logger().info(text);
     else if (message instanceof String[] texts) for (var text : texts) context.info().logger().info(text);
+  }
+
+  protected void logConsoleChat(String message) {
+    context.info().logger().info(message);
   }
 
   private static Object defaultValue(Class<?> type) {

@@ -61,6 +61,7 @@
     "PaperLivingEntityExtensionsMixin",
     "PaperPlayerExtensionsMixin",
     "CommandSourceBukkitMixin",
+    "ConsoleChatLoggingMixin",
     "CommandBlockOutputMixin",
     "CommandTreeEventsMixin",
     "CommandSuggestionsEventsMixin",

@@ -7,6 +7,7 @@ import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.conversations.Conversation;
 import org.bukkit.conversations.ConversationAbandonedEvent;
 import org.bukkit.craftbukkit.conversations.ConversationTracker;
+import org.bukkit.craftbukkit.util.ForwardLogHandler;
 
 /** Console command sender backed by the process logger. */
 public class CraftConsoleCommandSender extends ServerCommandSender implements ConsoleCommandSender {
@@ -25,7 +26,13 @@ public class CraftConsoleCommandSender extends ServerCommandSender implements Co
     @Override public void acceptConversationInput(String input) { conversationTracker.acceptConversationInput(input); }
     @Override public boolean isConversing() { return conversationTracker.isConversing(); }
     @Override public void sendMessage(net.kyori.adventure.identity.Identity identity, net.kyori.adventure.text.Component message, net.kyori.adventure.audience.MessageType type) {
-        sendMessage(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(message));
+        String text = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(message);
+        if (type == net.kyori.adventure.audience.MessageType.CHAT) {
+            var logger = Logger.getLogger("Minecraft");
+            for (String line : text.split("\\n", -1)) ForwardLogHandler.logChat(logger, ChatColor.stripColor(line));
+        } else {
+            sendMessage(text);
+        }
     }
     @Override public boolean hasPermission(String name) { return true; }
     @Override public boolean hasPermission(org.bukkit.permissions.Permission permission) { return true; }

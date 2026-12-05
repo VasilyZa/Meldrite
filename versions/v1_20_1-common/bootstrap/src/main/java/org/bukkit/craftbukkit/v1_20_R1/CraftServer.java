@@ -13,6 +13,7 @@ import org.bukkit.inventory.Recipe;
 import org.bukkit.NamespacedKey;
 import org.bukkit.help.HelpMap;
 import org.bukkit.craftbukkit.help.SimpleHelpMap;
+import org.bukkit.craftbukkit.util.ForwardLogHandler;
 
 /** CraftBukkit's native server ABI and the profile's Bukkit services share one server. */
 public class CraftServer extends org.bukkit.craftbukkit.CraftServerBase {
@@ -58,6 +59,9 @@ public class CraftServer extends org.bukkit.craftbukkit.CraftServerBase {
         commandMap.synchronizeNativeCommands(console.getCommands(), bukkitCommandTree::isBukkitOrigin);
     }
     public DedicatedServer getServer() { return console; }
+    @Override protected void logConsoleChat(String message) {
+        ForwardLogHandler.logChat(getLogger(), message);
+    }
     public void bindWorldLifecycle(dev.meldrite.v1201.compat.NativeWorldLifecycle lifecycle) {
         if (worldLifecycle != null) throw new IllegalStateException("WORLD_LIFECYCLE_ALREADY_BOUND");
         worldLifecycle = java.util.Objects.requireNonNull(lifecycle, "lifecycle");
