@@ -150,7 +150,7 @@ Forge 使用 `-Dmeldrite.performance.experimental=true` 显式开启上述实验
 
 ## 从源码构建
 
-构建环境包含 Java 21、Java 17 工具链、Python 3 和 Git，Gradle 9.8.0 由仓库的 Wrapper 提供
+构建环境包含 Java 21、Java 17 工具链（构建 `1.20.1-forge` 另需 Java 25 工具链供 ForgeGradle Mavenizer 使用）、Python 3 和 Git，Gradle 9.8.0 由仓库的 Wrapper 提供
 
 获取源码后，在仓库根目录准备锁定的构建依赖
 

@@ -319,10 +319,45 @@ def ensure_extra(entry, check_only):
 
 def trust_loom_outputs():
     path = ROOT / "gradle/verification-metadata.xml"
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     ns = {"v": "https://schema.gradle.org/dependency-verification"}
     document = ET.fromstring(text)
     config = document.find("v:configuration", ns)
+    if config is None:
+        raise ValueError("Missing dependency verification configuration")
+    verify_signatures = config.find("v:verify-signatures", ns)
+    if verify_signatures is None or (verify_signatures.text or "").strip() != "true":
+        raise ValueError("Dependency verification must enable PGP signature checks")
+    keyring_format = config.find("v:keyring-format", ns)
+    if keyring_format is None or (keyring_format.text or "").strip() != "armored":
+        raise ValueError("Dependency verification must use armored verification-keyring.keys")
+    key_servers = config.find("v:key-servers", ns)
+    if key_servers is None or key_servers.get("enabled") != "false":
+        raise ValueError("Dependency verification must disable external key servers (<key-servers enabled=\"false\"/>)")
+    keyring_path = ROOT / "gradle/verification-keyring.keys"
+    if not keyring_path.is_file() or keyring_path.stat().st_size == 0:
+        raise ValueError("Missing offline verification keyring: gradle/verification-keyring.keys")
+    if (ROOT / "gradle/verification-keyring.gpg").exists():
+        raise ValueError("Binary gradle/verification-keyring.gpg must not exist when using armored keyring")
+    keyring_text = keyring_path.read_text(encoding="utf-8", errors="replace")
+    if "-----BEGIN PGP PUBLIC KEY BLOCK-----" not in keyring_text or "pub    11B891CFE51C003E" not in keyring_text:
+        raise ValueError("Offline verification keyring does not contain the FabricMC public key")
+
+    fabric_key_id = "9E2B2198D20DC6E4B02C703111B891CFE51C003E"
+    fabric_group_trusted = False
+    for trusted_key in config.findall("v:trusted-keys/v:trusted-key", ns):
+        if trusted_key.get("id") != fabric_key_id:
+            continue
+        scopes = [child.attrib for child in trusted_key] or [
+            {k: v for k, v in trusted_key.attrib.items() if k != "id"}
+        ]
+        for scope in scopes:
+            if (scope.get("group") == "net.fabricmc.fabric-api"
+                    and "name" not in scope and "version" not in scope and scope.get("regex") != "true"):
+                fabric_group_trusted = True
+    if not fabric_group_trusted:
+        raise ValueError(f"Expected trusted-key {fabric_key_id} scoped to group net.fabricmc.fabric-api")
+
     rules = []
     for minecraft, variant in (("1.20.1", "merged"), ("1.21.1", "server")):
         name = f"minecraft-{variant}-[0-9a-f]{{10}}"
@@ -332,17 +367,20 @@ def trust_loom_outputs():
             "file": f"{name}-{version}[.](jar|pom)", "regex": "true",
             "reason": "Local Loom output from verified Minecraft inputs",
         })
-    # Bound remapping exemptions to checksum-pinned source modules. Loom also
-    # publishes minimal local POMs, and sources only when supplied upstream.
+    # Bound remapping exemptions to checksum-pinned or PGP-verified inputs.
+    forge_verified = set()
     for component in document.findall("v:components/v:component", ns):
         group, module, version = (component.get(key) for key in ("group", "name", "version"))
-        if group != "net.fabricmc.fabric-api" and (group, module) != ("me.lucko", "fabric-permissions-api"):
-            continue
         verified = {
             artifact.get("name") for artifact in component.findall("v:artifact", ns)
             if any(re.fullmatch(r"[0-9a-f]{64}", checksum.get("value", ""))
                    for checksum in artifact.findall("v:sha256", ns))
         }
+        if (group, module, version) == ("net.minecraftforge", "forge", "1.20.1-47.4.29"):
+            forge_verified = verified
+            continue
+        if (group, module) != ("me.lucko", "fabric-permissions-api"):
+            continue
         if f"{module}-{version}.jar" not in verified:
             continue
         name = re.escape(module) + "-[0-9a-f]{8}"
@@ -354,28 +392,93 @@ def trust_loom_outputs():
             "version": re.escape(version), "file": f"{name}-{re.escape(version)}{suffix}",
             "regex": "true", "reason": "Local Loom remapping of separately verified Mod inputs",
         })
+
+    required_forge = {
+        "forge-1.20.1-47.4.29-installer.jar",
+        "forge-1.20.1-47.4.29.jar",
+        "forge-1.20.1-47.4.29-sources.jar",
+        "forge-1.20.1-47.4.29.pom",
+    }
+    if not required_forge.issubset(forge_verified):
+        missing = sorted(required_forge - forge_verified)
+        raise ValueError(f"Missing SHA-256 verification entries for net.minecraftforge:forge:1.20.1-47.4.29: {missing}")
+
+    targets_doc = json.loads((ROOT / "gradle/targets.json").read_text(encoding="utf-8"))["targets"]
+    fabric_api_pairs = set()
+    for spec in targets_doc.values():
+        if spec.get("loader") != "fabric":
+            continue
+        version_dir = ROOT / spec["versionDirectory"]
+        for part in ("bridge", "bootstrap"):
+            lockfile = version_dir / part / "gradle.lockfile"
+            if not lockfile.is_file():
+                continue
+            raw_modules = set()
+            remapped_modules = set()
+            for line in lockfile.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or line.startswith("empty="):
+                    continue
+                coord = line.split("=", 1)[0]
+                parts = coord.split(":", 2)
+                if len(parts) != 3:
+                    continue
+                dep_group, dep_name, dep_version = parts
+                if dep_group == "net.fabricmc.fabric-api":
+                    raw_modules.add((dep_name, dep_version))
+                elif dep_group == "remapped.net.fabricmc.fabric-api":
+                    match = re.fullmatch(r"(.+)-[0-9a-f]{8}", dep_name)
+                    if match:
+                        remapped_modules.add((match.group(1), dep_version))
+            fabric_api_pairs |= (raw_modules & remapped_modules)
+
+    for module, version in sorted(fabric_api_pairs):
+        name = re.escape(module) + "-[0-9a-f]{8}"
+        ver_escaped = re.escape(version)
+        rules.append({
+            "group": re.escape("remapped.net.fabricmc.fabric-api"), "name": name,
+            "version": ver_escaped, "file": f"{name}-{ver_escaped}([.](jar|pom)|-sources[.]jar)",
+            "regex": "true", "reason": "Local Loom remapping of separately PGP-verified Fabric API inputs",
+        })
+
     rules.append({
         "group": "loom", "name": "mappings", "version": "layered+hash.2198",
         "file": "mappings-layered+hash.2198.jar",
         "reason": "Local Loom official mapping archive from verified Minecraft mapping inputs",
     })
+    rules.append({
+        "group": "net.minecraftforge", "name": "forge", "version": "1.20.1-47.4.29",
+        "file": "forge-1.20.1-47.4.29-metadata.zip",
+        "reason": "Local Mavenizer metadata referencing upstream Mojang assetIndex; Forge JAR and inputs remain SHA-256 verified",
+    })
+    rules.append({
+        "group": "net.minecraftforge", "name": "forge", "version": "1.20.1-47.4.29",
+        "file": "forge-1.20.1-47.4.29.module",
+        "reason": "Local Mavenizer Gradle module metadata referencing metadata.zip; Forge JAR and inputs remain SHA-256 verified",
+    })
+
+    existing = config.find("v:trusted-artifacts", ns)
+    if existing is not None:
+        if len(existing) != len(rules) or any(rule.tag != f"{{{ns['v']}}}trust" or len(rule) != 0 for rule in existing):
+            raise ValueError("Review existing trusted artifacts before changing CI verification")
+        actual_set = sorted(tuple(sorted(rule.attrib.items())) for rule in existing)
+        expected_set = sorted(tuple(sorted(rule.items())) for rule in rules)
+        if actual_set != expected_set:
+            raise ValueError("Review existing trusted artifacts before changing CI verification")
+        return
     trusted = "      <trusted-artifacts>\n" + "".join(
         "         " + ET.tostring(ET.Element("trust", rule), encoding="unicode") + "\n"
         for rule in rules
     ) + "      </trusted-artifacts>\n"
-    existing = config.find("v:trusted-artifacts", ns)
-    if existing is not None:
-        expected = [(rule, 0) for rule in rules]
-        actual = [(rule.attrib, len(rule)) for rule in existing]
-        if actual != expected or any(rule.tag != f"{{{ns['v']}}}trust" for rule in existing):
-            raise ValueError("Review existing trusted artifacts before changing CI verification")
-        return
     # Locally transformed jars have nondeterministic ZIP bytes. The original
-    # Minecraft/Mod inputs remain subject to the committed hash checks.
-    marker = "   </configuration>"
-    if text.count(marker) != 1:
-        raise ValueError("Cannot locate dependency verification configuration")
-    path.write_text(text.replace(marker, trusted + marker))
+    # Minecraft/Mod inputs remain subject to the committed hash or PGP checks.
+    for marker in ("      <ignored-keys>", "      <trusted-keys>", "   </configuration>"):
+        if marker in text:
+            if text.count(marker) != 1:
+                raise ValueError("Cannot locate unique dependency verification insertion point")
+            path.write_text(text.replace(marker, trusted + marker), encoding="utf-8")
+            return
+    raise ValueError("Cannot locate dependency verification configuration")
 
 
 def main():

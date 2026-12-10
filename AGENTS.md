@@ -32,10 +32,10 @@
 
 ### 环境与依赖
 
-- 使用仓库的 Gradle Wrapper。Gradle daemon 使用 Java 21，通用 Java 编译约定以 Java 17 为目标，CI 同时安装 17 和 21 工具链；具体模块以自身配置为准，不能统一改写语言级别。
+- 使用仓库的 Gradle Wrapper。Gradle daemon 使用 Java 21，通用 Java 编译约定以 Java 17 为目标，CI 同时安装 17 和 21 工具链（构建 `1.20.1-forge` 时 ForgeGradle `minecraft-mavenizer` 另需 Java 25 工具链）；具体模块以自身配置为准，不能统一改写语言级别。
 - 依赖版本、来源和校验信息见 [gradle/](gradle/)、[contracts/locks/](contracts/locks/) 和 [.github/build-dependencies.lock.json](.github/build-dependencies.lock.json)。项目缓存位于 `.gradle/meldrite/artifacts/`，部分依赖还使用用户 Gradle 缓存。
 - 新环境通常需要先准备锁定缓存。依赖缺失时先诊断缓存、来源和工具链；只有任务涉及依赖调整时才更新相关锁和校验记录，不用跳过校验或随意升级依赖代替修复。
-- `.github/scripts/prepare-build.py` 的 `--trust-loom-outputs` 会修改 `gradle/verification-metadata.xml`，是 CI 使用的选项；本地使用前应明确其作用，提交时按任务审阅该文件。
+- `.github/scripts/prepare-build.py` 的 `--trust-loom-outputs` 会校验签名与离线密钥环配置并在缺失时为 `gradle/verification-metadata.xml` 写入 `<trusted-artifacts>`，是 CI 使用的选项；本地使用前应明确其作用，提交时按任务审阅该文件。
 - Profile 的 API 锁和清单保留在 `contracts/locks/`、`contracts/profiles/`；实现绑定、能力、批次、行为证据及报告按 Target 放在 `contracts/targets/<target>/`。旧本地生成表显式迁移，仍保持 Git 忽略；不得用 `generateContracts` 覆盖已有绑定，也不得直接刷新旧 `PASS` 哈希来替代重新运行场景。
 
 ### 测试源码保持忽略
@@ -100,7 +100,7 @@
 | [MeldriteProperties.kt](build-logic/src/main/kotlin/MeldriteProperties.kt) | 双端发行 properties 的固定排序、转义及无时间戳写入 |
 | `architectureProjectGraph`、`contractAuditClasspath`，见 [根构建配置](build.gradle.kts) | 所属项目分别解析架构依赖图，根任务汇总审计；根项目解析自身审计工具类路径 |
 | `distributionLibraries`，见 [Fabric bootstrap 构建配置](versions/v1_20_1-fabric/bootstrap/build.gradle.kts) | 在依赖所属项目导出带 SHA-256 的运行库清单，发行模块读取核验，支持 Gradle 9 并行构建 |
-| [gradle/](gradle/) | Wrapper、工具链约束、版本目录与依赖验证元数据；各模块另有 `gradle.lockfile` |
+| [gradle/](gradle/) | Wrapper、工具链约束、版本目录、依赖验证元数据与离线 PGP 密钥环（`verification-keyring.keys`，`<key-servers enabled="false"/>`）；各模块另有 `gradle.lockfile` |
 | [contracts/architecture-rules.json](contracts/architecture-rules.json) | 模块依赖、外部依赖和符号引用边界 |
 | [contracts/locks/](contracts/locks/) | Paper、工具和控制台依赖锁 |
 | [contracts/profiles/paper-1.20.1/runtime-providers.json](contracts/profiles/paper-1.20.1/runtime-providers.json) | Paper 服务端提供给插件的运行库版本、来源和 SHA-256；由依赖准备脚本恢复，1.20.1 bootstrap 接入共享 authority，发行构建提供校验下载 |

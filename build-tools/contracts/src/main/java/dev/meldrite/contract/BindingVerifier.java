@@ -150,7 +150,8 @@ public final class BindingVerifier {
             });
         }
         for (String file : List.of("settings.gradle.kts", "build.gradle.kts", "gradle/libs.versions.toml",
-                "gradle/verification-metadata.xml", "contracts/locks/" + target.profile() + ".lock.json",
+                "gradle/verification-metadata.xml", "gradle/verification-keyring.keys",
+                "contracts/locks/" + target.profile() + ".lock.json",
                 target.profileDirectory() + "/api-index.json", target.profileDirectory() + "/lifecycle.json")) {
             Path path=root.resolve(file);if(Files.isRegularFile(path))hashes.put(file,LockVerifier.sha256(Files.readAllBytes(path)));
         }
