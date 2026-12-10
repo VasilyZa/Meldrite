@@ -96,11 +96,8 @@
          <trusted-key id="0EBCB16A237726FFB2892E7AA5B7381AF8CBB702" group="org.vineflower" name="vineflower" version="1.12.0" />
          <trusted-key id="16FFFF8AD10219BC78B42B18243FBB4D5814C621" group="net.jodah" name="typetools" version="0.6.3" />
          <trusted-key id="176E27B72061F21D6FE6286241CB03A1BB3BAD60" group="io.netty" />
-         <trusted-key id="19BEAB2D799C020F17C69126B16698A4ADF4D638">
-            <trusting group="org.checkerframework" name="checker-qual" version="3.12.0" />
-            <trusting group="org.checkerframework" name="checker-qual" version="3.41.0" />
-         </trusted-key>
-         <trusted-key id="1BD97A6A154E7810EE0BC832E2F38302C8075E3D" group="org.gradle.kotlin" name="gradle-kotlin-dsl-plugins" version="6.7.6" />
+         <trusted-key id="19BEAB2D799C020F17C69126B16698A4ADF4D638" group="org.checkerframework" name="checker-qual" />
+         <trusted-key id="1BD97A6A154E7810EE0BC832E2F38302C8075E3D" group="org.gradle.kotlin" />
          <trusted-key id="28118C070CB22A0175A2E8D43D12CA2AC19F3181" group="^com[.]fasterxml($|([.].*))" regex="true" />
          <trusted-key id="2AB7444A58DA93C195CFEC2236F61598F39F67B0" group="org.cadixdev" />
          <trusted-key id="2DB4F1EF0FA761ECC4EA935C86FDC7E2A11262CB">
@@ -116,16 +113,10 @@
          <trusted-key id="55ABBEF06CF6277A23B1D3A21993B355097C8B5A" group="org.lz4" name="lz4-java" version="1.8.0" />
          <trusted-key id="60200AC4AE761F1614D6C46766D68DAA073BE985" group="org.slf4j" />
          <trusted-key id="6A814B1F869C2BBEAB7CB7271A2A1C94BDE89688" group="org.apache.maven" />
-         <trusted-key id="6F538074CCEBF35F28AF9B066A0975F8B1127B83">
-            <trusting group="org.jetbrains.kotlin" />
-            <trusting group="org.jetbrains.kotlin" name="kotlin-metadata-jvm" version="2.3.20" />
-         </trusted-key>
+         <trusted-key id="6F538074CCEBF35F28AF9B066A0975F8B1127B83" group="org.jetbrains.kotlin" />
          <trusted-key id="70DAD7074E509CFAC21D0FF04C5854FEFA80DC1E" group="org.lwjgl" />
          <trusted-key id="7616EB882DAF57A11477AAF559A252FB1199D873" group="com.google.code.findbugs" name="jsr305" version="3.0.2" />
-         <trusted-key id="770C1E5BAE8F97D68FF924A01BE7CD2BF81D20FC">
-            <trusting group="io.github.llamalad7" />
-            <trusting group="io.github.llamalad7" name="mixinextras-fabric" version="0.5.5" />
-         </trusted-key>
+         <trusted-key id="770C1E5BAE8F97D68FF924A01BE7CD2BF81D20FC" group="io.github.llamalad7" />
          <trusted-key id="7E22D50A7EBD9D2CD269B2D4056ACA74D46000BF" group="io.netty" />
          <trusted-key id="831A96525D05E93E844A1A77437A3C9A63058D2F" group="me.lucko" name="fabric-permissions-api" version="0.3.1" />
          <trusted-key id="842AFB86375D805422835BFD82B5574242C20D6F" group="org.antlr" />
@@ -143,13 +134,14 @@
          <trusted-key id="BC00AB2ED7B8D85346FBD6BB213F83F6CA5F26F6" group="org.joml" name="joml" version="1.10.5" />
          <trusted-key id="BC87A3FD0A54480F0BADBEBD21939FF0CA2A6567" group="commons-codec" name="commons-codec" version="1.15" />
          <trusted-key id="BDB5FA4FE719D787FB3D3197F6D4A1D411E9D1AE" group="com.google.guava" />
-         <trusted-key id="CB3190CA7842439E57F3712E44CE7BF2825EA2CD" group="com.ibm.icu" name="icu4j" version="71.1" />
+         <trusted-key id="CB3190CA7842439E57F3712E44CE7BF2825EA2CD" group="com.ibm.icu" name="icu4j" />
          <trusted-key id="CE8075A251547BEE249BC151A2115AE15F6B8B72" group="org.apache.commons" name="commons-compress" version="1.21" />
          <trusted-key id="D54A395B5CF3F86EB45F6E426B1B008864323B92" group="org.antlr" />
          <trusted-key id="D6F1BC78607808EC8E9F69437A8860944FAD5F62" group="org.apache.commons" name="commons-parent" version="34" />
          <trusted-key id="D790F72EA8FD39551012B62DCF9F3090CE4CB752" group="org.abego.treelayout" name="org.abego.treelayout.core" version="1.0.3" />
          <trusted-key id="E77417AC194160A3FABD04969A259C7EE636C5ED" group="com.google.errorprone" />
-         <trusted-key id="E7DC75FC24FB3C8DFE8086AD3D5839A2262CBBFB" group="org.jetbrains.kotlinx" name="kotlinx-coroutines-core-jvm" version="1.8.0" />
+         <trusted-key id="E7DC75FC24FB3C8DFE8086AD3D5839A2262CBBFB" group="org.jetbrains.kotlinx" />
+         <trusted-key id="E82D2EAF2E83830CE1F7F6BE571A5291E827E1C7" group="net.java" name="jvnet-parent" version="3" />
          <trusted-key id="E9DF915C7C77DCAE449B9C03CCC6888A328EF406" group="com.machinezoo.noexception" name="noexception" version="1.7.1" />
          <trusted-key id="EA23DB1360D9029481E7F2EFECDFEA3CB4493B94" group="org.jline" />
          <trusted-key id="EB1B3DE71713C9EC2E87CC26EE92349AD86DE446" group="com.google.j2objc" name="j2objc-annotations" version="2.8" />
@@ -157,6 +149,7 @@
          <trusted-key id="F254B35617DC255D9344BCFA873A8E86B4372146" group="org.apache" name="apache" version="13" />
          <trusted-key id="FA77DCFEF2EE6EB2DEBEDD2C012579464D01C06A">
             <trusting group="org.apache" name="apache" />
+            <trusting group="org.apache.maven" />
             <trusting group="org.codehaus.plexus" />
          </trusted-key>
          <trusted-key id="FA7929F83AD44C4590F6CC6815C71C0A4E0B8EDD" group="net.java.dev.jna" />
