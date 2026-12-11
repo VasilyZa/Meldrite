@@ -46,13 +46,14 @@ public final class ConsoleLogging {
     private static LineReader reader;
     private static LoggerContext context;
     private static Configuration configured;
-    private static AsyncAppender async;
+    private static volatile AsyncAppender async;
     private static TerminalAppender destination;
     private static final Map<LoggerConfig, ConsoleRoute> consoleRoutes = new LinkedHashMap<>();
     private static ForwardLogHandler jul;
     private static PrintStream previousOut, previousErr;
     private static PropertyChangeListener reconfigure;
     private static StatusListener status;
+    private static Thread shutdownHook;
     private ConsoleLogging() {}
 
     public static org.slf4j.Marker chatMarker() { return CHAT; }
@@ -80,6 +81,17 @@ public final class ConsoleLogging {
         previousOut = System.out; previousErr = System.err;
         System.setOut(new PrintStream(new LogOutput(false), true, StandardCharsets.UTF_8));
         System.setErr(new PrintStream(new LogOutput(true), true, StandardCharsets.UTF_8));
+        if (shutdownHook == null) {
+            Thread hook = new Thread(() -> {
+                try {
+                    close();
+                } catch (Throwable ignored) { }
+            }, "meldrite-console-shutdown");
+            try {
+                Runtime.getRuntime().addShutdownHook(hook);
+                shutdownHook = hook;
+            } catch (IllegalStateException ignored) { }
+        }
     }
 
     private static synchronized void route(Configuration configuration) {
@@ -144,6 +156,28 @@ public final class ConsoleLogging {
         OUTPUT_LOCK.lock();
         try { reader = value; }
         finally { OUTPUT_LOCK.unlock(); }
+    }
+
+    static void flushPending() {
+        var queue = async;
+        if (queue != null) {
+            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(250);
+            while (queue.getQueueSize() > 0 && System.nanoTime() < deadline) {
+                try {
+                    Thread.sleep(5);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        try {
+            if (OUTPUT_LOCK.tryLock(250, TimeUnit.MILLISECONDS)) {
+                OUTPUT_LOCK.unlock();
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public static boolean clearScreen() {
@@ -246,6 +280,13 @@ public final class ConsoleLogging {
 
     public static synchronized void close() {
         if (context == null) return;
+        Thread hook = shutdownHook;
+        shutdownHook = null;
+        if (hook != null && Thread.currentThread() != hook) {
+            try {
+                Runtime.getRuntime().removeShutdownHook(hook);
+            } catch (IllegalStateException ignored) { }
+        }
         context.removePropertyChangeListener(reconfigure);
         setReader(null);
         System.out.close(); System.err.close();
@@ -263,6 +304,8 @@ public final class ConsoleLogging {
         System.setOut(previousOut); System.setErr(previousErr);
         StatusLogger.getLogger().removeListener(status);
         status = null;
+        async = null;
+        destination = null;
         // JUL routing outlives stdin/TTY: plugin shutdown hooks can still log here.
         context = null;
         configured = null;

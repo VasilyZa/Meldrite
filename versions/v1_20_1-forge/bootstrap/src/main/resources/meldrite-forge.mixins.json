@@ -7,6 +7,8 @@
   "refmap": "meldrite-forge.refmap.json",
   "server": [
     "MainConsoleOptionsMixin",
+    "EulaPathAccess",
+    "MainEulaPromptMixin",
     "DedicatedConsoleMixin",
     "ServerLifecycleMixin",
     "WorldLifecycleMixin",

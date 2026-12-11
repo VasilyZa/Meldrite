@@ -42,6 +42,8 @@
     "ChunkStatusWorldGenerationMixin",
     "ChunkSourcePopulationMixin",
     "MainConsoleOptionsMixin",
+    "EulaPathAccess",
+    "MainEulaPromptMixin",
     "DedicatedConsoleMixin",
     "ServerSingletonMixin",
     "ServerBrandMixin",
