@@ -185,22 +185,17 @@ jobs:
           if-no-files-found: ignore
 
   publish:
-    name: 发布 ${{ matrix.target }}
+    name: 发布 1.20.1
     needs: build
     if: github.event_name == 'workflow_dispatch' && inputs.channel != 'dev'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [1.20.1-fabric, 1.20.1-forge]
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       BUILD_CHANNEL: ${{ inputs.channel }}
-      BUILD_TARGET: ${{ matrix.target }}
       RELEASE_NOTES: ${{ inputs.release_notes }}
     steps:
       - name: 检出本次构建的源码提交
@@ -211,49 +206,68 @@ jobs:
       - name: 下载本次构建产物
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
-          pattern: meldrite-*-${{ matrix.target }}-${{ inputs.channel }}-${{ github.run_id }}-${{ github.run_attempt }}
+          pattern: meldrite-*-${{ inputs.channel }}-${{ github.run_id }}-${{ github.run_attempt }}
           merge-multiple: true
           path: artifacts
 
-      - name: 读取该 Target 的构建版本
+      - name: 读取并校验统一发布版本
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
           import re
 
-          jars = list(Path('artifacts').glob('*.jar'))
-          if len(jars) != 1:
-              raise ValueError('Expected exactly one server JAR for ' + os.environ['BUILD_TARGET'])
-          version = jars[0].name.removeprefix('meldrite-').removesuffix('.jar')
-          suffix = f"-{os.environ['BUILD_TARGET']}-{os.environ['BUILD_CHANNEL']}"
-          if not re.fullmatch(r'[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+' + re.escape(suffix), version):
-              raise ValueError('Unexpected server version: ' + version)
+          channel = os.environ['BUILD_CHANNEL']
+          targets = ('1.20.1-fabric', '1.20.1-forge')
+          jars = sorted(Path('artifacts').glob('*.jar'))
+          if len(jars) != len(targets):
+              raise ValueError(f'Expected {len(targets)} server JARs, got {len(jars)}')
+          prefixes = set()
+          ordered_jars = []
+          for target in targets:
+              suffix = f'-{target}-{channel}'
+              pattern = re.compile(r'([0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+)' + re.escape(suffix))
+              matches = []
+              for jar in jars:
+                  version = jar.name.removeprefix('meldrite-').removesuffix('.jar')
+                  match = pattern.fullmatch(version)
+                  if jar.name.startswith('meldrite-') and match:
+                      matches.append((jar, match.group(1)))
+              if len(matches) != 1:
+                  raise ValueError(f'Expected exactly one server JAR for {target} ({channel})')
+              jar, prefix = matches[0]
+              prefixes.add(prefix)
+              ordered_jars.append(jar.name)
+          if len(prefixes) != 1:
+              raise ValueError(f'Mismatched build prefixes across targets: {sorted(prefixes)}')
+          release_version = f"{next(iter(prefixes))}-1.20.1-{channel}"
           with open(os.environ['GITHUB_ENV'], 'a') as output:
-              output.write(f'BUILD_VERSION={version}\n')
+              output.write(f"RELEASE_VERSION={release_version}\n")
+              output.write(f"RELEASE_JARS={' '.join(ordered_jars)}\n")
           PY
 
       - name: 校验产物并创建 Release
         run: |
           cd artifacts
-          jar="meldrite-$BUILD_VERSION.jar"
-          # Bind the checksum to the exact JAR passed to gh release create.
-          calculated=$(sha256sum "$jar")
-          recorded=$(cat "$jar.sha256")
-          if [[ "$calculated" != "$recorded" ]]; then
-            echo "::error::Checksum does not match $jar"
-            exit 1
-          fi
-          existing_tag=$(git ls-remote origin "refs/tags/$BUILD_VERSION")
+          release_files=()
+          read -r -a jars <<< "$RELEASE_JARS"
+          for jar in "${jars[@]}"; do
+            # Bind the checksum to the exact JAR passed to gh release create.
+            calculated=$(sha256sum "$jar")
+            recorded=$(cat "$jar.sha256")
+            if [[ "$calculated" != "$recorded" ]]; then
+              echo "::error::Checksum does not match $jar"
+              exit 1
+            fi
+            release_files+=("$jar" "$jar.sha256")
+          done
+          existing_tag=$(git ls-remote origin "refs/tags/$RELEASE_VERSION")
           if [[ -n "$existing_tag" ]]; then
-            echo "::error::Tag $BUILD_VERSION already exists; existing releases are preserved."
+            echo "::error::Tag $RELEASE_VERSION already exists; existing releases are preserved."
             exit 1
           fi
           # Dependency recovery currently reads the latest Fabric release archive.
-          release_flags=(--latest=false)
-          if [[ "$BUILD_TARGET" == '1.20.1-fabric' ]]; then
-            release_flags=(--latest)
-          fi
+          release_flags=(--latest)
           if [[ "$BUILD_CHANNEL" == 'pre-release' ]]; then
             release_flags=(--prerelease --latest=false)
           fi
@@ -263,9 +277,9 @@ jobs:
             printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
             notes_flags=(--notes-file "$notes_file")
           fi
-          gh release create "$BUILD_VERSION" \
-            "$jar" "$jar.sha256" \
+          gh release create "$RELEASE_VERSION" \
+            "${release_files[@]}" \
             --target "$GITHUB_SHA" \
-            --title "Meldrite $BUILD_VERSION" \
+            --title "Meldrite $RELEASE_VERSION" \
             "${notes_flags[@]}" \
             "${release_flags[@]}"
