@@ -101,6 +101,14 @@ jobs:
       - name: 准备并校验锁定的构建依赖
         run: python3 .github/scripts/prepare-build.py --trust-loom-outputs
 
+      - name: 构建 Linux x86-64 Rust 原生库
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+          python3 tools/build-rust-map.py --java-home "$JAVA_HOME_21_X64"
+
       - name: 构建可执行服务端 JAR
         env:
           BUILD_DATE: ${{ steps.version.outputs.date }}
@@ -145,6 +153,9 @@ jobs:
           with zipfile.ZipFile(jar) as archive:
               if archive.testzip() is not None:
                   raise ValueError('Invalid JAR archive')
+              native_entry = 'META-INF/meldrite/native/linux-x86_64/libmeldrite_map_colors.so'
+              if native_entry not in archive.namelist():
+                  raise ValueError(f'Missing Linux Rust native library: {native_entry}')
               if spec['loader'] == 'fabric':
                   bundle_checks['verify_fabric_bundle'](archive, version, spec['minecraftVersion'], spec['profile'])
               elif spec['loader'] == 'forge':
