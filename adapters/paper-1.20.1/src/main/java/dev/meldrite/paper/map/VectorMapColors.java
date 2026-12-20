@@ -22,6 +22,7 @@ public final class VectorMapColors {
     static final class PaletteSnapshot {
         final Color[] entries;
         final int[] red, green, blue;
+        private int[] packed;
 
         PaletteSnapshot(Color[] entries, boolean standard) {
             this.entries = entries;
@@ -31,6 +32,16 @@ public final class VectorMapColors {
                 int rgb = entries[i].getRGB();
                 red[i] = (rgb >>> 16) & 255; green[i] = (rgb >>> 8) & 255; blue[i] = rgb & 255;
             }
+        }
+
+        /** Only called under the Rust backend's batch lock. */
+        int[] packedColors() {
+            if (packed == null) {
+                packed = new int[entries.length];
+                for (int i = 4; i < packed.length; i++)
+                    packed[i] = (red[i] << 16) | (green[i] << 8) | blue[i];
+            }
+            return packed;
         }
 
         boolean matches(Color[] palette) {
@@ -87,16 +98,23 @@ public final class VectorMapColors {
 
     public static synchronized void configureWorkers(WorkerSettings settings) {
         ComputeService.configure(settings);
+        RustMapColors.configure(settings.computeThreads());
     }
-    public static void closeWorkers() { ComputeService.close(); }
+    public static synchronized void closeWorkers() {
+        RustMapColors.close();
+        ComputeService.close();
+    }
+    public static String rustWorkerStatus() { return RustMapColors.status(); }
     public static ParallelRangeExecutor.Statistics workerStatistics() { return ComputeService.statistics(); }
 
     /** Null tells the API projection to use its original scalar implementation. */
     public static byte[] imageToBytes(Image image, Color[] palette) {
         int minimumBatch = ComputeService.minimumBatch();
         int width = image.getWidth(null), height = image.getHeight(null);
-        if (!enabled() && (ComputeService.statistics().parallelism() == 1
-                || (long) width * height < 2L * minimumBatch)) return null;
+        long size = (long) width * height;
+        boolean rustCandidate = width > 0 && height > 0 && RustMapColors.eligible(size);
+        if (!rustCandidate && !enabled() && (ComputeService.statistics().parallelism() == 1
+                || size < 2L * minimumBatch)) return null;
         // Image/Graphics access stays on the caller; workers only see this finished snapshot.
         var temporary = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         var graphics = temporary.createGraphics();
@@ -105,6 +123,7 @@ public final class VectorMapColors {
         int[] pixels = temporary.getRGB(0, 0, width, height, null, 0, width);
         byte[] result = new byte[pixels.length];
         Color[] colors = palette.clone();
+        if (rustCandidate && RustMapColors.convert(pixels, paletteSnapshot(colors), result)) return result;
         Converter converter = enabled() ? CONVERTER : SCALAR;
         ComputeService.forEach(pixels.length, minimumBatch,
                 (from, to) -> converter.convert(pixels, colors, result, from, to));

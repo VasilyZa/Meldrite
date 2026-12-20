@@ -36,7 +36,7 @@ public final class VersionComposition implements AutoCloseable {
         NativeRoute route;
         try {
             String namespace = FMLLoader.getNaming();
-            var expected = new DistributionVerifier.Manifest("mc-" + TARGET.id(), "1.20.1", PROFILE, 17,
+            var expected = new DistributionVerifier.Manifest("mc-" + TARGET.id(), "1.20.1", PROFILE, 21,
                     FMLLoader.isProduction() ? "srg" : "mcp",
                     Set.of("execution.primary", "server.lifecycle.start-stop"),
                     Set.of("execution", "serverLifecycle"));

@@ -18,6 +18,7 @@ val apiIndex = JsonSlurper().parse(rootProject.file("contracts/profiles/${fixtur
 val apiJars = (apiIndex["artifacts"] as List<*>).map { rootProject.file((it as Map<*, *>)["cachePath"] as String) }
 tasks.test {
     check(project.selectedMeldriteTarget == fixtureTarget) { "The live integration suite requires -Ptarget=${fixtureTarget.id}" }
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(fixtureTarget.javaFeature)) })
     dependsOn("${fixtureTarget.distributionProject}:assemble")
     dependsOn("${fixtureTarget.bootstrapProject}:remapNativeProbeJar")
     dependsOn("bootstrapSTARTUPFixtureJar", "bootstrapPOSTWORLDFixtureJar", "protectionFixtureJar")
@@ -42,7 +43,11 @@ tasks.test {
     providers.gradleProperty("meldrite.eulaFile").orNull?.let { systemProperty("meldrite.eulaFile",it) }
     providers.gradleProperty("eulaFile").orNull?.let { systemProperty("meldrite.eulaFile",it) }
     providers.gradleProperty("java17Home").orNull?.let { systemProperty("meldrite.java17Home",it) }
-    providers.gradleProperty("meldrite.serverJavaHome").orNull?.let { systemProperty("meldrite.serverJavaHome", it) }
+    val serverJavaHome = providers.gradleProperty("meldrite.serverJavaHome")
+        .orElse(providers.gradleProperty("java21Home"))
+        .orElse(javaLauncher.map { it.metadata.installationPath.asFile.absolutePath })
+    inputs.property("serverJavaHome", serverJavaHome)
+    doFirst { systemProperty("meldrite.serverJavaHome", serverJavaHome.get()) }
     providers.gradleProperty("java11Home").orNull?.let { systemProperty("meldrite.java11Home",it) }
     providers.gradleProperty("java21Home").orNull?.let { systemProperty("meldrite.java21Home",it) }
     providers.gradleProperty("fabricModsDir").orNull?.let { systemProperty("meldrite.fabricModsDir", it) }

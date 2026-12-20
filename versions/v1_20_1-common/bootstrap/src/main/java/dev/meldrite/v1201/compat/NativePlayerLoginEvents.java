@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,6 +29,7 @@ import org.bukkit.event.player.PlayerPreLoginEvent;
 
 /** Owns bounded pre-login callbacks separately from plugin task and pure-computation workers. */
 public final class NativePlayerLoginEvents implements AutoCloseable {
+    private static final boolean FAST_PATH = !Boolean.getBoolean("meldrite.login.prelogin-fast-path.disabled");
     private static volatile NativePlayerLoginEvents binding;
     private static final ThreadLocal<List<Runnable>> DUPLICATE_DISCONNECTS = new ThreadLocal<>();
     private final MinecraftServer server;
@@ -85,12 +87,24 @@ public final class NativePlayerLoginEvents implements AutoCloseable {
         return service;
     }
 
-    public static FutureTask<AsyncPlayerPreLoginEvent> submit(MinecraftServer server, Connection connection,
-                                                              GameProfile profile, String hostname) {
+    /** Read the live handler lists for every new connection so plugin reloads take effect. */
+    static boolean canSkipPreLogin() {
+        return FAST_PATH && AsyncPlayerPreLoginEvent.getHandlerList().getRegisteredListeners().length == 0
+                && PlayerPreLoginEvent.getHandlerList().getRegisteredListeners().length == 0;
+    }
+
+    /** An empty result means there were no pre-login callbacks and native admission can continue now. */
+    public static Optional<FutureTask<AsyncPlayerPreLoginEvent>> beginPreLogin(MinecraftServer server,
+                                                                             Connection connection,
+                                                                             GameProfile profile, String hostname) {
         var service = binding;
         if (service == null || service.server != server) throw new IllegalStateException("PLAYER_LOGIN_UNBOUND");
         InetAddress address = address(connection.getRemoteAddress());
         InetAddress rawAddress = rawAddress(connection);
+        if (canSkipPreLogin()) {
+            if (!profile.isComplete()) throw new IllegalStateException("PLAYER_LOGIN_PROFILE_INCOMPLETE");
+            return Optional.empty();
+        }
         GameProfile copy = PlayerProfileAdapter.copy(profile);
         var task = new FutureTask<AsyncPlayerPreLoginEvent>(() -> {
             var event = new AsyncPlayerPreLoginEvent(copy.getName(), address, rawAddress, copy.getId(),
@@ -107,7 +121,7 @@ public final class NativePlayerLoginEvents implements AutoCloseable {
             task.cancel(false);
             throw failure;
         }
-        return task;
+        return Optional.of(task);
     }
 
     public static void cancel(FutureTask<AsyncPlayerPreLoginEvent> task) {

@@ -412,7 +412,8 @@ public final class ProfileBootstrap implements AutoCloseable {
                 + " | Compute: lanes=" + compute.parallelism() + ", active=" + compute.active()
                 + ", queued=" + compute.queued() + "/" + compute.queueCapacity()
                 + ", completed=" + compute.completed() + ", caller fallbacks=" + compute.callerFallbacks()
-                + ", vector=" + dev.meldrite.paper.map.VectorMapColors.vectorBits() + " bits";
+                + ", vector=" + dev.meldrite.paper.map.VectorMapColors.vectorBits() + " bits"
+                + ", Rust map=" + dev.meldrite.paper.map.VectorMapColors.rustWorkerStatus();
     }
     public int remapCalls() { return remaps.get(); }
     public long enabledPlugins() { primary(); return plan.serverOrder().stream().filter(id -> controller.state(id) == PluginState.ENABLED).count(); }

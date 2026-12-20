@@ -25,6 +25,7 @@ tasks.test {
     // These mapping fixtures execute with a Fabric target identity.
     // Only issue report identities for the target this suite actually exercises.
     if (project.selectedMeldriteTarget == fixtureTarget) {
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(fixtureTarget.javaFeature)) })
         dependsOn(":contractBehaviorFingerprint")
         val fingerprint = rootProject.layout.buildDirectory.file(
             "reports/meldrite/contractBehaviorFingerprint/${fixtureTarget.id}/process.log")

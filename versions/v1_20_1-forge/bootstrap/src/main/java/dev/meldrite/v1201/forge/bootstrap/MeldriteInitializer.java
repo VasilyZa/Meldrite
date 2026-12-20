@@ -24,6 +24,7 @@ public final class MeldriteInitializer {
     private static volatile NativeAbiAuditExecutor abiAudits;
 
     public MeldriteInitializer() {
+        if (Runtime.version().feature() < 21) throw new IllegalStateException("Meldrite Forge requires Java 21 or newer");
         dev.meldrite.v1201.console.ConsoleLogging.install();
         dev.meldrite.v1201.compat.NativeBiomeValues.bindDownfallReader(biome -> biome.getModifiedClimateSettings().downfall());
         dev.meldrite.v1201.compat.NativeServerStatus.bindResponseFactory((original, description, players, version, favicon) ->

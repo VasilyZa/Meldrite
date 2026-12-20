@@ -2,6 +2,7 @@ package dev.meldrite.distribution.mc1201.forge;
 
 import dev.meldrite.bootstrap.DependencyInstaller;
 import dev.meldrite.bootstrap.LauncherConsole;
+import dev.meldrite.bootstrap.NativeRuntimeOptions;
 import dev.meldrite.bootstrap.RuntimeAgent;
 
 import java.io.IOException;
@@ -35,6 +36,7 @@ public final class ServerLauncher {
         Properties bundle = resourceProperties("bundle.properties");
         verifyIdentity(bundle);
         Path directory = Path.of("").toAbsolutePath().normalize();
+        arguments = NativeRuntimeOptions.configure(arguments, directory);
         Path cache = directory.resolve("libraries/meldrite/forge/" + required(bundle, "minecraftVersion")
                 + "-" + required(bundle, "loaderVersion"));
         Files.createDirectories(cache);
@@ -75,6 +77,7 @@ public final class ServerLauncher {
             }
             installMod(artifacts.get(mod), directory.resolve("mods/meldrite.jar"));
             Files.createDirectories(directory.resolve("plugins"));
+            NativeRuntimeOptions.warmupServerJars(directory, List.of(artifacts.get(mod)));
             System.setProperty("log4j.configurationFile", logging.toUri().toString());
             // TerminalConsoleAppender may still be referenced by a custom configuration or Mod.
             // Meldrite's own terminal reads meldrite.console.jline independently.

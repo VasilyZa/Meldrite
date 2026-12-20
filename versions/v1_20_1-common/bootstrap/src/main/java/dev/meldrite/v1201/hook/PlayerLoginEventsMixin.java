@@ -54,7 +54,13 @@ public abstract class PlayerLoginEventsMixin implements NativePlayerLoginEvents.
         try {
             if (meldrite$preLogin == null) {
                 if (!gameProfile.isComplete()) gameProfile = createFakeProfile(gameProfile);
-                meldrite$preLogin = NativePlayerLoginEvents.submit(server, connection, gameProfile, meldrite$hostname);
+                var submission = NativePlayerLoginEvents.beginPreLogin(server, connection, gameProfile, meldrite$hostname);
+                if (submission.isEmpty()) {
+                    // No callback to run: proceed in this tick. Native admission and PlayerLoginEvent still run.
+                    meldrite$preLoginAccepted = true;
+                    return;
+                }
+                meldrite$preLogin = submission.get();
             }
             if (!meldrite$preLogin.isDone()) {
                 callback.cancel();

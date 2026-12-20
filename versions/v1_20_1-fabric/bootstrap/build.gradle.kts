@@ -276,10 +276,12 @@ tasks.register<RemapJarTask>("remapCommandProbeJar") {
     addNestedDependencies.set(false)
 }
 tasks.named<JavaExec>("runServer") {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(target.javaFeature)) })
     providers.gradleProperty("meldrite.gameJavaHome").orNull?.let { setExecutable("$it/bin/java") }
     jvmArgs("-Xmx1G", "-XX:ActiveProcessorCount=4")
 }
 tasks.register<JavaExec>("nativeMixinLinkageProbe") {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(target.javaFeature)) })
     dependsOn(tasks.named("testClasses"))
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("dev.meldrite.v1201.compat.NativeMixinLinkageProbe")

@@ -86,3 +86,6 @@ __pycache__/
 *.zip
 *.tar
 *.tar.gz
+
+# Rust build output
+**/target/

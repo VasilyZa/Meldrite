@@ -247,7 +247,7 @@ def query_offline_login(host, port, timeout=5, commands=False, interaction_repor
     username = b"MeldriteProbe"
     login = b"\x00" + varint(len(username)) + username + b"\x00"
     compressed = False
-    logged_in = False
+    login_succeeded = None
     result = {"queryCount": 0}
     command_tree = False
     completion = 0
@@ -480,11 +480,14 @@ def query_offline_login(host, port, timeout=5, commands=False, interaction_repor
                         raise AssertionError("Invalid compressed Minecraft frame")
                 data = io.BytesIO(frame)
                 packet = read_varint(data)
-                if logged_in:
+                if login_succeeded is not None:
                     packet_count += 1
                     if packet == 0x28:  # Native 1.20.1 GameJoinS2CPacket.
-                        result.update({"joined": True, "entityId": struct.unpack(">i", read_exact(data, 4))[0],
-                                       "totalMs": round((time.monotonic() - started) * 1000, 3)})
+                        entity_id = struct.unpack(">i", read_exact(data, 4))[0]
+                        joined = time.monotonic()
+                        result.update({"joined": True, "entityId": entity_id,
+                                       "gameJoinAfterLoginMs": round((joined - login_succeeded) * 1000, 3),
+                                       "totalMs": round((joined - started) * 1000, 3)})
                         if not commands and not interaction_enabled:
                             return result
                     elif (commands or interaction_enabled) and packet == 0x10:  # CommandTreeS2CPacket.
@@ -562,12 +565,24 @@ def query_offline_login(host, port, timeout=5, commands=False, interaction_repor
                     returned_name = read_exact(data, read_varint(data))
                     if returned_name != username:
                         raise AssertionError("Login returned an unexpected player name")
-                    logged_in = True
+                    login_succeeded = time.monotonic()
+                    result["loginSuccessMs"] = round((login_succeeded - started) * 1000, 3)
                 elif packet == 0:
                     raise AssertionError("Minecraft login rejected: " + data.read().decode("utf-8", "replace"))
                 else:
                     raise AssertionError(f"Unexpected Minecraft login packet: {packet}")
     raise AssertionError("Minecraft login did not reach Game Join")
+
+
+def mmtk_observation(lines, threads):
+    # These are HotSpot unified logs from MMTk's OpenJDK binding, not
+    # messages emitted by the server or evidence inferred from JVM options.
+    return {
+        "selected": any(re.fullmatch(r"\[info\s*\]\[gc\s*\]\s+Using MMTk\s*", line) for line in lines),
+        "requestedGcThreads": threads,
+        "collectionsReachedResume": sum(bool(re.fullmatch(
+            r"\[debug\s*\]\[gc\s*\]\s+Incremented start_the_world counter to \d+\.\s*", line)) for line in lines),
+    }
 
 
 def boot(args, directory, phase):
@@ -580,8 +595,15 @@ def boot(args, directory, phase):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    command = [str(args.java), "-Xms1G", "-Xmx6G", "-XX:ActiveProcessorCount=2",
-               "-Djava.awt.headless=true", "-jar", "server test.jar", "nogui", "--port", str(port)]
+    command = [str(args.java), "-Xms1G", "-Xmx6G", "-XX:ActiveProcessorCount=2", "-Djava.awt.headless=true"]
+    if args.mmtk_gc_threads is not None:
+        # Trigger earlier collections in this isolated run, not in normal server launches.
+        command.extend(("-XX:+UseThirdPartyHeap",
+                        f"-XX:ThirdPartyHeapOptions=plan=Immix,threads={args.mmtk_gc_threads},stress_factor=134217728",
+                        "-Xlog:gc=debug:stderr:level,tags"))
+    if args.prelogin_baseline:
+        command.append("-Dmeldrite.login.prelogin-fast-path.disabled=true")
+    command.extend(("-jar", "server test.jar", "nogui", "--port", str(port)))
     (directory / f"{phase}-command.json").write_text(json.dumps(command, indent=2))
     ready = threading.Event()
     observations = []
@@ -589,13 +611,17 @@ def boot(args, directory, phase):
     # The relocated artifact must not need this checkout or a build-time cache.
     environment.pop("CLASSPATH", None)
     environment.pop("MELDRITE_RUNTIME_NAMESPACE", None)
+    if args.mmtk_gc_threads is not None:
+        for key in tuple(environment):
+            if key.startswith("MMTK_") or key in ("JDK_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS"):
+                del environment[key]
     process = subprocess.Popen(command, cwd=directory, env=environment, stdin=subprocess.PIPE,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                encoding="utf-8", errors="replace", start_new_session=True)
 
     def collect():
-        with (directory / f"{phase}-stdout.log").open("w", encoding="utf-8") as output:
-            for line in process.stdout:
+        with process.stdout as stdout, (directory / f"{phase}-stdout.log").open("w", encoding="utf-8") as output:
+            for line in stdout:
                 output.write(line)
                 output.flush()
                 observations.append(line)
@@ -650,7 +676,10 @@ def boot(args, directory, phase):
         if process.poll() is None:
             os.killpg(process.pid, 9)
             process.wait()
-        reader.join(timeout=10)
+        try:
+            process.stdin.close()
+        finally:
+            reader.join(timeout=10)
     output = "".join(observations)
     errors = [line.strip() for line in observations if re.search(r"/ERROR\]", line)]
     result = {"ready": ready.is_set(), "stopSent": stopped, "exitCode": code,
@@ -672,8 +701,16 @@ def boot(args, directory, phase):
         event = meldrite_log_event(line)
         if event and event.get("meldrite") == "runtime":
             result["runtime"] = event
+    if args.mmtk_gc_threads is not None:
+        result["mmtk"] = mmtk_observation(observations, args.mmtk_gc_threads)
     (directory / f"{phase}-result.json").write_text(json.dumps(result, indent=2))
     print(phase, result, flush=True)
+    if args.mmtk_gc_threads is not None:
+        if not result["mmtk"]["selected"]:
+            raise AssertionError(f"VM did not report 'Using MMTk'; use the MMTk OpenJDK 21 build; see {directory}")
+        runtime = result["runtime"] or {}
+        if runtime.get("target") != "1.20.1-fabric" or runtime.get("javaFeature") != 21:
+            raise AssertionError(f"MMTk experiment requires a running 1.20.1-fabric server on Java 21; see {directory}")
     if args.eula is None:
         if code != 0 or result["ready"] or not result["eulaRequested"]:
             raise AssertionError(f"Expected vanilla EULA request; see {directory}")
@@ -703,12 +740,23 @@ def main():
     parser.add_argument("--network-timeout", type=float, default=5)
     parser.add_argument("--login-probe", action="store_true",
                         help="Verify offline Login Success and Game Join in the copied test world")
+    parser.add_argument("--prelogin-baseline", action="store_true",
+                        help="Use the original queued pre-login path for a --login-probe latency comparison")
     parser.add_argument("--command-probe", action="store_true",
                         help="Wait for the test-only Bukkit/native command fixtures and verify their report")
     parser.add_argument("--interaction-probe", action="store_true",
                         help="Send real 1.20.1 left/right block interaction packets and verify Bukkit cancellation")
+    parser.add_argument("--mmtk-gc-threads", type=int, metavar="N",
+                        help="Verify MMTk Immix on 1.20.1-fabric using MMTk OpenJDK 21 and N GC workers (1–64)")
     parser.add_argument("--report", type=Path, default=ROOT / "build/reports/meldrite/executable-server")
     args = parser.parse_args()
+    if args.prelogin_baseline and (not args.login_probe or args.eula is None):
+        parser.error("--prelogin-baseline requires --login-probe and an existing accepted --eula file")
+    if args.mmtk_gc_threads is not None:
+        if not 1 <= args.mmtk_gc_threads <= 64:
+            parser.error("--mmtk-gc-threads must be between 1 and 64")
+        if args.eula is None:
+            parser.error("--mmtk-gc-threads requires an existing accepted --eula file to boot and restart the server")
     for name in ("jar", "java", "eula", "mods", "plugins", "report"):
         value = getattr(args, name)
         if value is not None:
@@ -750,8 +798,13 @@ def main():
         if configuration_after != configuration_before:
             raise AssertionError("Restart changed the server configuration:\n" + "\n".join(
                 difflib.unified_diff(configuration_before, configuration_after)))
+    if args.mmtk_gc_threads is not None and not any(
+            phase["mmtk"]["collectionsReachedResume"] for phase in results.values()):
+        raise AssertionError(f"MMTk was selected but no GC reached the mutator-resume stage; see {directory}")
     report = {"jar": str(args.jar), "sha256": hashlib.sha256(args.jar.read_bytes()).hexdigest(),
               "serverDirectory": str(directory), "phases": results}
+    if args.login_probe:
+        report["preloginBaselineRequested"] = args.prelogin_baseline
     (directory / "result.json").write_text(json.dumps(report, indent=2))
     print("Verified:", directory / "result.json", flush=True)
 

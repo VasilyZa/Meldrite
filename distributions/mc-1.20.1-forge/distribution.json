@@ -6,7 +6,7 @@
   "loader": "forge",
   "loaderVersion": "47.4.29",
   "profile": "paper-1.20.1",
-  "javaFeature": 17,
+  "javaFeature": 21,
   "mappingNamespace": "srg",
   "eulaPath": "eula.txt",
   "implementationStage": "native-bootstrap",

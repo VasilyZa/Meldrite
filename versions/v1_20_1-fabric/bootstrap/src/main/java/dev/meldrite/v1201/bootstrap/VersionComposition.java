@@ -39,7 +39,7 @@ public final class VersionComposition implements AutoCloseable {
                 loader.getModContainer("fabricloader").orElseThrow().getMetadata().getVersion().getFriendlyString(),
                 loader.getModContainer("fabric-api").orElseThrow().getMetadata().getVersion().getFriendlyString());
         var verifier = new DistributionVerifier.Manifest("mc-" + TARGET.id(), TARGET.minecraftVersion(), PROFILE,
-                17, loader.isDevelopmentEnvironment() ? "named" : "intermediary",
+                21, loader.isDevelopmentEnvironment() ? "named" : "intermediary",
                 Set.of("execution.primary", "server.lifecycle.start-stop", "events.block-break", "hook.block-break.pre-commit"),
                 Set.of("execution", "serverLifecycle", "eventIngress", "world", "entity"));
         var environment = environment(bridges.bundle(), server, namespace);
@@ -79,7 +79,7 @@ public final class VersionComposition implements AutoCloseable {
         if (bundle.entity().isPresent()) ports.add("entity");
         if (bundle.serverLifecycle().isPresent()) ports.add("serverLifecycle");
         return new DistributionVerifier.Environment(server.getServerVersion(), configured(PROFILE, "MELDRITE_PROFILE"),
-                runtimeJava(), namespace, duplicateSharedApis(), capabilities, ports);
+                Runtime.version().feature(), namespace, duplicateSharedApis(), capabilities, ports);
     }
 
     private static Set<String> duplicateSharedApis() {
@@ -102,14 +102,6 @@ public final class VersionComposition implements AutoCloseable {
         if (property != null && !property.isBlank()) return property;
         String environment = System.getenv(environmentName);
         return environment == null || environment.isBlank() ? fallback : environment;
-    }
-
-    private static int runtimeJava() {
-        String version = System.getProperty("java.specification.version", "17");
-        if (version.startsWith("1.")) version = version.substring(2);
-        int separator = version.indexOf('.');
-        if (separator >= 0) version = version.substring(0, separator);
-        return Integer.parseInt(version);
     }
 
     private static NativeRoute nativeRoute(FabricLoader loader) throws IOException {

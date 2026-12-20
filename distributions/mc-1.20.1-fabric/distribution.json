@@ -5,7 +5,7 @@
   "minecraftVersion": "1.20.1",
   "loader": "fabric",
   "profile": "paper-1.20.1",
-  "javaFeature": 17,
+  "javaFeature": 21,
   "mappingNamespace": "intermediary",
   "eulaPath": "eula.txt",
   "artifact": {

@@ -6,8 +6,8 @@
 
 | Target | Loader | API Profile | 游戏运行 Java | 实现范围 |
 | --- | --- | --- | --- | --- |
-| `1.20.1-fabric`（默认） | Fabric | `paper-1.20.1` | 17+（`javaFeature=17`） | 主要实现，有可执行服务端打包和独立的运行集成套件 |
-| `1.20.1-forge` | Forge 47.4.29 | `paper-1.20.1` | 17+（`javaFeature=17`） | 同版本共享 Mojmap 源码，独立编译与生产重映射，接入共享 Paper 宿主、原生端口、业务 Mixin 和 Forge 平台差异 |
+| `1.20.1-fabric`（默认） | Fabric | `paper-1.20.1` | 21+（`javaFeature=21`） | 主要实现，有可执行服务端打包和独立的运行集成套件 |
+| `1.20.1-forge` | Forge 47.4.29 | `paper-1.20.1` | 21+（`javaFeature=21`） | 同版本共享 Mojmap 源码，独立编译与生产重映射，接入共享 Paper 宿主、原生端口、业务 Mixin 和 Forge 平台差异 |
 | `1.21.1-fabric` | Fabric | `paper-1.21.1` | 21+（`javaFeature=21`） | Fabric 生命周期入口、bridge/adapter 骨架、remap Mod 与发行清单；无单 JAR 启动器或同等行为覆盖 |
 
 注册表按实际源码和构建入口登记组合。1.20.1 Fabric 与 Forge 共享同版本原生主体，各自管理 Loader 入口、运行命名空间、加载域和发行。功能契约及行为证据按 Target 维护。1.21.1 Fabric 提供独立的入口、适配与发行骨架。
@@ -49,7 +49,7 @@
 
 ## 不随目录改名的运行时边界
 
-- **Java**：Gradle daemon 仍为 Java 21，通用代码仍以 Java 17 为默认编译目标；1.20.1 保持 Java 17 基线，1.21.1 的 bootstrap、bridge 和 Paper adapter 保留 Java 21 目标。目录后缀不改 Java 包名，例如原生实现继续用 `dev.meldrite.v1201.*`、`dev.meldrite.v1211.*`，现有发行类仍用 `dev.meldrite.distribution.mc1201.*`、`dev.meldrite.distribution.mc1211.*`。
+- **Java**：Gradle daemon 仍为 Java 21，通用代码仍以 Java 17 为默认编译目标；1.20.1 的运行下限为 Java 21，现有 Java 17 编译和契约审计基线保留，1.21.1 的 bootstrap、bridge 和 Paper adapter 保留 Java 21 目标。目录后缀不改 Java 包名，例如原生实现继续用 `dev.meldrite.v1201.*`、`dev.meldrite.v1211.*`，现有发行类仍用 `dev.meldrite.distribution.mc1201.*`、`dev.meldrite.distribution.mc1211.*`。
 - **Craft**：不因 Target 改名而迁移 Java 类或成员描述符。1.20.1 canonical 前缀仍为 `org.bukkit.craftbukkit.v1_20_R1`，既有别名与例外见 [craft-aliases.json](../../versions/v1_20_1-fabric/mappings/craft-aliases.json)。1.21.1 的 `craft-abi.json` 是声明，不是门面实现或 ABI 等价证据。
 - **Fabric** 的 Mod ID 为 `meldrite`，`fabric.mod.json` 的入口是各自包内的 `MeldriteInitializer`，Mixin 和访问放宽资源由 Fabric Target 配置。1.20.1 开发源码使用 Mojmap，Fabric 发行 Mod 使用 intermediary。1.20.1 单 JAR 使用 `dev.meldrite.distribution.mc1201.ServerLauncher` 与 `dev.meldrite.distribution.mc1201.RuntimeClasspath`，短文件名为 `meldrite-1.20.1-fabric.jar`，发行版本后缀纳入 Target。
 - 映射与反射的同版本共享资源及生成器位于 [common/mappings](../../versions/v1_20_1-common/mappings/README.md)。Paper adapter 直接从该目录打包 `/meldrite/mappings/1.20.1/` 下的 `legacy-names.bin.gz` 和 `reflection-names.tiny.gz`。intermediary 是这些已校验插件表的中立存储规范，开发源码使用 Mojmap。Fabric 的 MappingResolver 与 Forge 的 `ForgeRuntimeMappings` 分别注入 `LegacyMappings.RuntimeNamespace`，转换插件和 NMS 反射到实际运行符号。Forge 生产原生命名空间为 SRG，开发为 mcp。共享 `NativeReflectionMappings` 生成 `META-INF/mappings/reobf.tiny`，Tiny 的目标列名为 `spigot`，其值由实际运行命名空间决定。现有 Fabric 专属 namespace graph、mapping lock 与 Craft 别名位于 Fabric Target 目录。

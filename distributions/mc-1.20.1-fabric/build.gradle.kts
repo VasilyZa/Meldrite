@@ -12,6 +12,14 @@ evaluationDependsOn(bootstrap.path)
 evaluationDependsOn(":bootstrap-common")
 val distributionLibraries = bootstrap.tasks.named("distributionLibraries")
 val distributionLibrariesFile = bootstrap.layout.buildDirectory.file("distribution/libraries.json")
+val rustNativeLibraries = mapOf(
+    "windows-x86_64" to rootProject.file("build/rust-map-colors/x86_64-pc-windows-msvc/meldrite_map_colors.dll"),
+    "windows-aarch64" to rootProject.file("build/rust-map-colors/aarch64-pc-windows-msvc/meldrite_map_colors.dll"),
+    "linux-x86_64" to rootProject.file("build/rust-map-colors/x86_64-unknown-linux-gnu/libmeldrite_map_colors.so"),
+    "linux-aarch64" to rootProject.file("build/rust-map-colors/aarch64-unknown-linux-gnu/libmeldrite_map_colors.so"),
+    "macos-x86_64" to rootProject.file("build/rust-map-colors/x86_64-apple-darwin/libmeldrite_map_colors.dylib"),
+    "macos-aarch64" to rootProject.file("build/rust-map-colors/aarch64-apple-darwin/libmeldrite_map_colors.dylib")
+)
 
 dependencies {
     compileOnly(project(":bootstrap-common")) { isTransitive = false }
@@ -199,12 +207,20 @@ val bundleRuntime by tasks.registering {
     dependsOn(distributionManifest)
     inputs.file(layout.buildDirectory.file("distribution.json"))
     outputs.dir(layout.buildDirectory.dir("executable-runtime"))
+    inputs.files(rustNativeLibraries.values)
     doLast {
         val document = JsonSlurper().parse(layout.buildDirectory.file("distribution.json").get().asFile) as Map<*, *>
         val runtime = document["runtime"] as Map<*, *>
         val output = layout.buildDirectory.dir("executable-runtime").get().asFile
         output.deleteRecursively()
         output.mkdirs()
+        rustNativeLibraries.forEach { (platform, source) ->
+            if (source.isFile) {
+                source.copyTo(output.resolve("META-INF/meldrite/native/$platform/${source.name}").apply { parentFile.mkdirs() }, overwrite = true)
+            } else {
+                logger.lifecycle("Rust native library not embedded for $platform: $source")
+            }
+        }
         val properties = Properties()
         val embedded = linkedMapOf<String, Int>()
         fun stage(entry: Map<*, *>): Int {
@@ -270,7 +286,8 @@ val executableServerJar by tasks.registering(Jar::class) {
     from(project(":bootstrap-common").tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }) {
         include("dev/meldrite/bootstrap/DependencyInstaller.class", "dev/meldrite/bootstrap/DependencyInstaller\$*.class",
             "dev/meldrite/bootstrap/LauncherConsole.class",
-            "dev/meldrite/bootstrap/RuntimeAgent.class", "dev/meldrite/bootstrap/RuntimeAgent\$*.class")
+            "dev/meldrite/bootstrap/RuntimeAgent.class", "dev/meldrite/bootstrap/RuntimeAgent\$*.class",
+            "dev/meldrite/bootstrap/NativeRuntimeOptions.class", "dev/meldrite/bootstrap/NativeRuntimeOptions\$*.class")
     }
     from(layout.buildDirectory.dir("executable-runtime"))
     destinationDirectory.set(layout.buildDirectory.dir("server"))

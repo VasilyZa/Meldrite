@@ -2,6 +2,7 @@ package dev.meldrite.distribution.mc1201;
 
 import dev.meldrite.bootstrap.DependencyInstaller;
 import dev.meldrite.bootstrap.LauncherConsole;
+import dev.meldrite.bootstrap.NativeRuntimeOptions;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,9 +36,11 @@ public final class ServerLauncher {
             throw new IllegalStateException("Meldrite requires Java " + requiredJava + " or newer");
         }
         Path directory = Path.of("").toAbsolutePath().normalize();
+        String[] configuredArguments = NativeRuntimeOptions.configure(args, directory);
         List<Path> artifacts = DependencyInstaller.install(bundle, directory);
         Files.createDirectories(directory.resolve("mods"));
         Files.createDirectories(directory.resolve("plugins"));
+        NativeRuntimeOptions.warmupServerJars(directory, select(bundle, "mods", artifacts));
 
         System.setProperty("fabric.gameJarPath", artifacts.get(Integer.parseInt(required(bundle, "minecraft"))).toString());
         String mods = joinPaths(select(bundle, "mods", artifacts));
@@ -50,8 +53,8 @@ public final class ServerLauncher {
         // Fabric's discovery reads this property as well as the actual class loader.
         System.setProperty("java.class.path", joinPaths(classpath));
         Thread.currentThread().setContextClassLoader(ClassLoader.getSystemClassLoader());
-        List<String> arguments = new ArrayList<>(Arrays.asList(args));
-        if (Arrays.stream(args).noneMatch(arg -> arg.equals("nogui") || arg.equals("--nogui"))) {
+        List<String> arguments = new ArrayList<>(Arrays.asList(configuredArguments));
+        if (Arrays.stream(configuredArguments).noneMatch(arg -> arg.equals("nogui") || arg.equals("--nogui"))) {
             arguments.add("nogui");
         }
         LauncherConsole.info("Meldrite", "Starting Meldrite " + required(bundle, "meldriteVersion")
