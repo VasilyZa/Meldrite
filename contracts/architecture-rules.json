@@ -737,7 +737,7 @@
         "org.lwjgl:": "Minecraft 1.20.1 native runtime.",
         "org.ow2.asm:": "Fabric loader bytecode runtime.",
         "org.slf4j:": "Fabric/Minecraft logging runtime.",
-        "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.12 runtime."
+        "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.13 runtime."
       },
       "forbiddenPrefixes": [
         "org.spongepowered.",
@@ -1000,7 +1000,7 @@
         "org.lwjgl:": "Minecraft 1.20.1 native runtime.",
         "org.ow2.asm:": "Fabric loader bytecode runtime.",
         "org.slf4j:": "Fabric/Minecraft logging runtime.",
-        "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.12 runtime.",
+        "remapped.net.fabricmc.fabric-api:": "Locked Fabric API 0.92.13 runtime.",
         "remapped.me.lucko:fabric-permissions-api-c2d2b86c": "Compile the existing FabricPermissionBridge against verified Fabric Permissions API 0.3.1 remapped to the official development namespace."
       },
       "allowedFileDependencyHashes": {

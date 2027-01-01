@@ -347,8 +347,8 @@ dependencies {
     testImplementation(files(rootProject.file(".gradle/meldrite/artifacts/net.md-5/bungeecord-chat/1.20-R0.1-deprecated+build.14/bungeecord-chat-1.20-R0.1-deprecated+build.14.jar")))
     minecraft("com.mojang:minecraft:1.20.1")
     mappings(loom.officialMojangMappings())
-    modImplementation("net.fabricmc:fabric-loader:0.19.5")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:0.92.12+1.20.1")
+    modImplementation("net.fabricmc:fabric-loader:0.20.1")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:0.92.13+1.20.1")
     implementation(project(path = target.bridgeProject, configuration = "namedElements")) { isTransitive = false }
     implementation(project(":bridge-spi"))
     implementation(project(target.adapterProject))

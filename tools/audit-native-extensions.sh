@@ -116,14 +116,14 @@ fi
 task_cached_artifacts=$(find .gradle/meldrite/artifacts -name '*.jar' -not -name '*sources*' -printf '%p:' | tr -d '\n')
 task_cp="$task_asm$task_roots:versions/v1_20_1-common/mappings/resources:$task_cached_artifacts"
 
-task_fabric_api=$(find "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/0.92.12+1.20.1" \
+task_fabric_api=$(find "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/0.92.13+1.20.1" \
     -name '*.jar' -not -name '*sources*' -print -quit 2>/dev/null || true)
 if [[ -z "$task_fabric_api" ]]; then
     task_fabric_api=$(find versions/v1_20_1-fabric/bootstrap/build/loom-cache/remapped_working \
         -name '*fabric-api-base*.jar' -not -name '*sources*' -print -quit 2>/dev/null || true)
 fi
 if [[ -z "$task_fabric_api" ]]; then
-    echo "Fabric API 0.92.12+1.20.1 or its remapped base module is required to index mixin targets" >&2
+    echo "Fabric API 0.92.13+1.20.1 or its remapped base module is required to index mixin targets" >&2
     exit 2
 fi
 task_paper=.gradle/meldrite/artifacts/io.papermc.paper/paper-api/1.20.1-R0.1-SNAPSHOT/paper-api-1.20.1-R0.1-20230921.165944-178.jar

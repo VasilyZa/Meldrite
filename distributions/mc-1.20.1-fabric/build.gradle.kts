@@ -78,11 +78,11 @@ val distributionManifest by tasks.registering {
         }
         val modLibraries = libraryFiles("modLibraries")
         val loader = modLibraries
-                .firstOrNull { it.name == "fabric-loader-0.19.5.jar" }
-                ?: error("fabric-loader-0.19.5.jar was not resolved")
+                .firstOrNull { it.name == "fabric-loader-0.20.1.jar" }
+                ?: error("fabric-loader-0.20.1.jar was not resolved")
         val fabricApi = modLibraries
-                .firstOrNull { it.name == "fabric-api-0.92.12+1.20.1.jar" }
-                ?: error("fabric-api-0.92.12+1.20.1.jar was not resolved")
+                .firstOrNull { it.name == "fabric-api-0.92.13+1.20.1.jar" }
+                ?: error("fabric-api-0.92.13+1.20.1.jar was not resolved")
         val serverJar = gradleCache.resolve("fabric-loom/1.20.1/minecraft-server.jar")
         check(serverJar.isFile) { "Loom server jar is not available: $serverJar" }
         check(productionMappings.isFile) { "Intermediary mappings are not available: $productionMappings" }
@@ -183,7 +183,7 @@ val distributionManifest by tasks.registering {
                 "modJars" to listOf(runtimeEntry(fabricApi))
             ),
             "toolchain" to mapOf(
-                "loom" to "1.17.21", "loader" to "0.19.5", "fabricApi" to "0.92.12+1.20.1",
+                "loom" to "1.17.21", "loader" to "0.20.1", "fabricApi" to "0.92.13+1.20.1",
                 "mappings" to "mojang-official-${target.minecraftVersion}"
             ),
             "apiProjection" to mapOf("sourcePath" to path(paperApiFile), "sourceSha256" to sha256(paperApiFile),

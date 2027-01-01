@@ -29,14 +29,14 @@
       "source": "https://maven.fabricmc.net/net/fabricmc/intermediary/1.20.1/intermediary-1.20.1-v2.jar"
     },
     {
-      "coordinate": "net.fabricmc:fabric-loader:0.19.5",
-      "sha256": "93044e4dd46de5d8136701292f05e868da096d2c9fddb4793e4fdbcc63efc695",
-      "source": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.19.5/fabric-loader-0.19.5.jar"
+      "coordinate": "net.fabricmc:fabric-loader:0.20.1",
+      "sha256": "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad",
+      "source": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar"
     },
     {
-      "coordinate": "net.fabricmc.fabric-api:fabric-api:0.92.12+1.20.1",
-      "sha256": "4197ff4fbdac13cffccd267c1bc59e9fbabb2b5683a9d5f8023f4b5ea16a1c1e",
-      "source": "https://maven.fabricmc.net/net/fabricmc/fabric-api/0.92.12+1.20.1/fabric-api-0.92.12+1.20.1.jar"
+      "coordinate": "net.fabricmc.fabric-api:fabric-api:0.92.13+1.20.1",
+      "sha256": "a3800ddf4f17e659702a3dd3df7cf8422d7362be257bbe56770b530487f682ca",
+      "source": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.92.13+1.20.1/fabric-api-0.92.13+1.20.1.jar"
     }
   ]
 }
