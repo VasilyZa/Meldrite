@@ -2,9 +2,16 @@ package org.bukkit.craftbukkit.v1_20_R1;
 
 import dev.meldrite.paper.bootstrap.ProfileBootstrap;
 import dev.meldrite.paper.facade.FacadeContext;
+import dev.meldrite.v1201.compat.NativeEntityExtensions;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.server.dedicated.DedicatedPlayerList;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.players.PlayerList;
+import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.plugin.PluginManager;
@@ -22,6 +29,13 @@ public class CraftServer extends org.bukkit.craftbukkit.CraftServerBase {
     // Fabric creates this facade before the native player manager. The native
     // setPlayerManager hook publishes the actual manager once setup reaches it.
     protected volatile DedicatedPlayerList playerList;
+    // Publish both views together so reads retain the same Bukkit session through respawn.
+    private record PlayerRoster(Map<UUID, Player> byUuid, List<Player> ordered) {
+        private PlayerRoster(Map<UUID, Player> players) {
+            this(Collections.unmodifiableMap(players), List.copyOf(players.values()));
+        }
+    }
+    private volatile PlayerRoster onlinePlayers = new PlayerRoster(Map.of());
     /** CraftBukkit's reflective command ABI owns the same map used by the profile. */
     private final org.bukkit.craftbukkit.command.CraftCommandMap commandMap = new org.bukkit.craftbukkit.command.CraftCommandMap(this);
     private final java.util.Map<java.util.UUID, CraftOfflinePlayer> offlinePlayers = new java.util.HashMap<>();
@@ -129,7 +143,15 @@ public class CraftServer extends org.bukkit.craftbukkit.CraftServerBase {
         if (manager != null && !(manager instanceof DedicatedPlayerList)) {
             throw new IllegalStateException("CRAFT_SERVER_REQUIRES_DEDICATED_PLAYER_MANAGER");
         }
+        if (playerList == manager) return;
+        var roster = new LinkedHashMap<UUID, Player>();
+        if (manager != null) {
+            for (var player : manager.getPlayers()) {
+                roster.put(player.getUUID(), (Player) NativeEntityExtensions.bukkit(player));
+            }
+        }
         playerList = (DedicatedPlayerList) manager;
+        onlinePlayers = new PlayerRoster(roster);
     }
     /** Null only while native setup has not installed a player manager, or after its explicit removal. */
     public DedicatedPlayerList getHandle() {
@@ -137,32 +159,38 @@ public class CraftServer extends org.bukkit.craftbukkit.CraftServerBase {
         if (current != console.getPlayerList()) throw new IllegalStateException("CRAFT_SERVER_PLAYER_MANAGER_MISMATCH");
         return current;
     }
-    @Override public org.bukkit.entity.Player getPlayer(java.util.UUID uuid) {
-        java.util.Objects.requireNonNull(uuid, "uuid");
-        var manager = getHandle(); if (manager == null) return null;
+    /** Called after a native UUID entry changes. Readers never project an entity on a plugin worker. */
+    public void meldrite$publishPlayer(PlayerList manager, UUID uuid) {
+        requireServerThread();
+        if (manager != getHandle()) return;
         var player = manager.getPlayer(uuid);
-        return player == null ? null : (org.bukkit.entity.Player) dev.meldrite.v1201.compat.NativeEntityExtensions.bukkit(player);
+        var roster = new LinkedHashMap<>(onlinePlayers.byUuid());
+        // Vanilla also moves a respawned player to the end of its ordered list.
+        roster.remove(uuid);
+        if (player != null) roster.put(uuid, (Player) NativeEntityExtensions.bukkit(player));
+        onlinePlayers = new PlayerRoster(roster);
     }
-    @Override public org.bukkit.entity.Player getPlayerExact(String name) {
+    @Override public Player getPlayer(UUID uuid) {
+        return onlinePlayers.byUuid().get(java.util.Objects.requireNonNull(uuid, "uuid"));
+    }
+    @Override public Player getPlayerExact(String name) {
         java.util.Objects.requireNonNull(name, "name");
-        var manager = getHandle(); if (manager == null) return null;
-        for (var player : manager.getPlayers()) if (player.getGameProfile().getName().equalsIgnoreCase(name)) return (org.bukkit.entity.Player) dev.meldrite.v1201.compat.NativeEntityExtensions.bukkit(player);
+        for (var player : onlinePlayers.ordered()) if (player.getName().equalsIgnoreCase(name)) return player;
         return null;
     }
-    @Override public org.bukkit.entity.Player getPlayer(String name) {
+    @Override public Player getPlayer(String name) {
         java.util.Objects.requireNonNull(name, "name");
-        var exact = getPlayerExact(name); if (exact != null) return exact;
-        org.bukkit.entity.Player closest = null; int delta = Integer.MAX_VALUE;
+        Player closest = null; int delta = Integer.MAX_VALUE;
         String lower = name.toLowerCase(java.util.Locale.ROOT);
-        for (var player : getOnlinePlayers()) {
+        for (var player : onlinePlayers.ordered()) {
             String candidate = player.getName();
+            if (candidate.equalsIgnoreCase(name)) return player;
             if (candidate.toLowerCase(java.util.Locale.ROOT).startsWith(lower) && candidate.length() - name.length() < delta) { closest = player; delta = candidate.length() - name.length(); }
         }
         return closest;
     }
-    @Override public java.util.Collection<? extends org.bukkit.entity.Player> getOnlinePlayers() {
-        var manager = getHandle();
-        return manager == null ? java.util.List.of() : manager.getPlayers().stream().map(player -> (org.bukkit.entity.Player) dev.meldrite.v1201.compat.NativeEntityExtensions.bukkit(player)).toList();
+    @Override public java.util.Collection<? extends Player> getOnlinePlayers() {
+        return onlinePlayers.ordered();
     }
     @Override public org.bukkit.OfflinePlayer getOfflinePlayer(java.util.UUID uuid) {
         java.util.Objects.requireNonNull(uuid, "uuid");

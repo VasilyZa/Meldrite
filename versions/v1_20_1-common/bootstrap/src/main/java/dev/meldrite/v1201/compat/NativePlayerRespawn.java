@@ -1,5 +1,6 @@
 package dev.meldrite.v1201.compat;
 
+import dev.meldrite.v1201.hook.PlayerManagerDataAccess;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -90,6 +91,12 @@ public final class NativePlayerRespawn {
         if (!current.previous.getUUID().equals(replacement.getUUID())) throw new IllegalStateException("NATIVE_RESPAWN_IDENTITY_CHANGED");
         NativeEntityExtensions.rebind(current.facade, current.previous, replacement);
         replacement.connection.player = replacement;
+        // Vanilla normally updates the UUID index after inserting the replacement. A disconnect
+        // in the event below skips that insertion and remove() only accepts the indexed instance.
+        var index = ((PlayerManagerDataAccess) replacement.server.getPlayerList()).meldrite$playersByUuid();
+        if (index.get(replacement.getUUID()) == current.previous) {
+            index.put(replacement.getUUID(), replacement);
+        }
         Location location = current.request != null && current.request.location() != null
                 ? current.request.location().clone() : current.facade.getLocation();
         var spawnPoint = current.previous.getRespawnPosition();

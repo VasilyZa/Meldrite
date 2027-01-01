@@ -114,7 +114,7 @@ private int titleFadeOut = 20;
     public com.mojang.authlib.GameProfile getProfile() { return getHandle().getGameProfile(); }
     @Override public String getName() { return getProfile().getName(); }
     @Override public int getPing() { return getHandle().latency; }
-    @Override public boolean isOnline() { return getHandle().server.getPlayerList().getPlayer(getUniqueId()) != null; }
+    @Override public boolean isOnline() { return getServer().getPlayer(getUniqueId()) != null; }
     private dev.meldrite.v1201.compat.NativePlayerState playerState() {
         return ((dev.meldrite.v1201.compat.PaperPlayerAccess) getHandle()).meldrite$playerState();
     }
