@@ -7,13 +7,18 @@ public final class WorldService {
     private final WorldPort worlds;
     private final ExecutionPort execution;
     private final Map<WorldKey,Reference> active=new LinkedHashMap<>();
+    private List<Reference> snapshot;
     private long generation;
     public WorldService(WorldPort worlds,ExecutionPort execution){this.worlds=Objects.requireNonNull(worlds);this.execution=Objects.requireNonNull(execution);}
-    public synchronized Reference bind(WorldKey key,UUID uid,String name){requirePrimary();if(active.containsKey(key))throw new IllegalStateException("WORLD_ALREADY_BOUND: "+key);Reference reference=new Reference(key,++generation,uid,name);active.put(key,reference);return reference;}
+    public synchronized Reference bind(WorldKey key,UUID uid,String name){requirePrimary();if(active.containsKey(key))throw new IllegalStateException("WORLD_ALREADY_BOUND: "+key);Reference reference=new Reference(key,++generation,uid,name);active.put(key,reference);snapshot=null;return reference;}
     public synchronized boolean valid(Reference reference){return reference.equals(active.get(reference.key()))&&worlds.isLoaded(reference.key());}
     public synchronized Reference reference(WorldKey key){Reference reference=active.get(key);if(reference==null)throw new IllegalStateException("STALE_HANDLE: "+key);return reference;}
-    public synchronized List<Reference> worlds(){return List.copyOf(active.values());}
-    public synchronized void unbind(Reference reference){requirePrimary();active.remove(reference.key(),reference);}
+    /** The immutable snapshot is shared until the set of bound world generations changes. */
+    public synchronized List<Reference> worlds(){
+        if(snapshot==null)snapshot=List.copyOf(active.values());
+        return snapshot;
+    }
+    public synchronized void unbind(Reference reference){requirePrimary();if(active.remove(reference.key(),reference))snapshot=null;}
     public void requireWritable(Reference reference){requirePrimary();if(!valid(reference))throw new IllegalStateException("STALE_HANDLE: "+reference.key());}
     public void save(Reference reference){requireWritable(reference);worlds.save(reference.key());}
     private void requireReadable(Reference reference){if(!valid(reference))throw new IllegalStateException("STALE_HANDLE: "+reference.key());}

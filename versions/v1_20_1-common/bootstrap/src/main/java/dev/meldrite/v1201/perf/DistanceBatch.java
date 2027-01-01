@@ -1,8 +1,7 @@
 package dev.meldrite.v1201.perf;
 
 import dev.meldrite.scheduler.ComputeService;
-import java.util.HashMap;
-import java.util.Map;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 /** Workers query an immutable player grid over primitive snapshots. */
 public final class DistanceBatch {
@@ -43,7 +42,7 @@ public final class DistanceBatch {
             });
             return result;
         }
-        Map<Long, Cell> grid = new HashMap<>();
+        var grid = new Long2ObjectOpenHashMap<Cell>(playerX.length);
         long[] cells = new long[playerX.length];
         for (int player = 0; player < playerX.length; player++) {
             cells[player] = key((int) Math.floor(playerX[player] / CELL), (int) Math.floor(playerZ[player] / CELL));

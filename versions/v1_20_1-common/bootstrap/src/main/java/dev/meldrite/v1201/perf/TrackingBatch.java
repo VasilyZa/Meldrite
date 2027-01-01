@@ -14,11 +14,15 @@ import net.minecraft.world.phys.Vec3;
 /** A tick-scoped broad phase; native tracking and packets remain on the server thread. */
 public final class TrackingBatch {
     private static final long MAX_SNAPSHOT_PAIRS = 4_194_304L;
-    private static final ThreadLocal<TrackingBatch> CURRENT = new ThreadLocal<>();
+    private static final ThreadLocal<Tick> CURRENT = new ThreadLocal<>();
+    private static final class Tick {
+        boolean attempted;
+        TrackingBatch batch;
+    }
     private record Tracked(Entity entity, Vec3 position, Object world, int range, boolean[] nearby) { }
     private final ChunkMap storage;
-    private final Map<Object, Tracked> tracked = new IdentityHashMap<>();
-    private final Map<ServerPlayer, Integer> players = new IdentityHashMap<>();
+    private final Map<Object, Tracked> tracked;
+    private final Map<ServerPlayer, Integer> players;
     private final Vec3[] playerPositions;
     private final Object[] playerWorlds;
     private final int[] views;
@@ -26,6 +30,8 @@ public final class TrackingBatch {
     private TrackingBatch(ChunkMap storage, List<ServerPlayer> viewers,
                           TrackingSnapshotSource[] sources) {
         this.storage = storage;
+        tracked = new IdentityHashMap<>(sources.length);
+        players = new IdentityHashMap<>(viewers.size());
         playerPositions = new Vec3[viewers.size()];
         playerWorlds = new Object[viewers.size()];
         views = new int[viewers.size()];
@@ -61,13 +67,15 @@ public final class TrackingBatch {
         }
     }
 
-    public static void run(ChunkMap storage, List<ServerPlayer> viewers, Runnable operation) {
-        TrackingBatch previous = CURRENT.get();
+    public static void run(Runnable operation) {
+        if (!PerformanceSettings.TRACKING) {
+            operation.run();
+            return;
+        }
+        Tick previous = CURRENT.get();
         // A nested native fallback must never consume its caller's batch.
-        CURRENT.remove();
+        CURRENT.set(new Tick());
         try {
-            TrackingBatch batch = snapshot(storage, viewers);
-            if (batch != null) CURRENT.set(batch);
             operation.run();
         } finally {
             if (previous == null) CURRENT.remove();
@@ -75,10 +83,19 @@ public final class TrackingBatch {
         }
     }
 
+    /** The second pass supplies the same roster to every tracker. Even a failed preparation runs once. */
+    public static void prepare(ChunkMap storage, List<ServerPlayer> moved) {
+        Tick tick = CURRENT.get();
+        if (tick == null || tick.attempted) return;
+        tick.attempted = true;
+        tick.batch = snapshot(storage, moved);
+    }
+
     private static TrackingBatch snapshot(ChunkMap storage, List<ServerPlayer> viewers) {
-        if (!PerformanceSettings.TRACKING || viewers.size() < 16
+        if (viewers.size() < 16
                 || !(storage instanceof PlayerEntityTrackersAccess access)
-                || !access.meldrite$trackingLevel().getServer().isSameThread()) return null;
+                || !access.meldrite$trackingLevel().getServer().isSameThread()
+                || viewers == access.meldrite$trackingLevel().players()) return null;
         var sources = access.meldrite$entityTrackers();
         // Snapshot/dispatch overhead dominates small rosters; retain their original path.
         long pairs = (long) sources.size() * viewers.size();
@@ -94,8 +111,9 @@ public final class TrackingBatch {
 
     /** Only the already untracked, provably out-of-range no-op can be skipped. */
     public static boolean outside(Object tracker, ServerPlayer player) {
-        TrackingBatch batch = CURRENT.get();
-        if (batch == null) return false;
+        Tick tick = CURRENT.get();
+        if (tick == null || tick.batch == null) return false;
+        TrackingBatch batch = tick.batch;
         Tracked target = batch.tracked.get(tracker);
         Integer index = batch.players.get(player);
         if (target == null || index == null || target.nearby[index]) return false;
@@ -106,7 +124,8 @@ public final class TrackingBatch {
         // A callback can teleport, change passengers/range, or change a player's view in this tick.
         // Such changes invalidate the snapshot immediately and use the native method.
         return source.meldrite$canSnapshotTrackingRange()
-                && batch.matches(target, entity, player, index);
+                && batch.matches(target, entity, player, index)
+                && !source.meldrite$hasTrackingListener(player);
     }
 
     private boolean matches(Tracked target, Entity entity, ServerPlayer player, int index) {

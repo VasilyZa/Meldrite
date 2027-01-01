@@ -1,6 +1,8 @@
 package dev.meldrite.paper.compat;
 
 import dev.meldrite.plugin.spi.ClassTransform;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import dev.meldrite.plugin.spi.TransformContext;
 import org.objectweb.asm.ClassReader;
@@ -409,6 +411,44 @@ public final class LegacyNameTransform implements ClassTransform {
             }
         }, 0);
         return writer.toByteArray();
+    }
+
+    // Retain only raw declarations until the complete plugin + library hierarchy
+    // has selected each class's source namespace. Do not retain the class bytes.
+    static final class Declarations {
+        private record Member(boolean method, String name, String descriptor, int access) {}
+        private final String owner, parent;
+        private final String[] interfaces;
+        private final int access;
+        private final List<Member> members = new ArrayList<>();
+
+        Declarations(ClassReader reader) {
+            owner = reader.getClassName();
+            parent = reader.getSuperName();
+            interfaces = reader.getInterfaces();
+            access = reader.getAccess();
+        }
+
+        String owner() { return owner; }
+        List<String> parents() {
+            var parents = new ArrayList<>(List.of(interfaces));
+            if (parent != null) parents.add(parent);
+            return parents;
+        }
+
+        void add(boolean method, String name, String descriptor, int access) {
+            members.add(new Member(method, name, descriptor, access));
+        }
+
+        void index(String pluginId, LegacyMappings.SourceNamespace namespace) {
+            LegacyMappings.registerSourceNamespace(pluginId, owner, namespace);
+            LegacyMappings.registerHierarchy(pluginId, owner, parent, interfaces, access);
+            LegacyMappings.replaceDeclarations(pluginId, owner);
+            for (Member member : members) {
+                LegacyMappings.registerDeclaration(pluginId, member.method, owner, member.name,
+                        LegacyMappings.canonicalDescriptor(member.descriptor, namespace), member.access);
+            }
+        }
     }
 
     static void index(ClassReader reader, String pluginId) {

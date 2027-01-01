@@ -102,25 +102,29 @@ public final class InternalAccessDetector {
         index(ownerId, scan(library, hierarchy), hierarchy, false);
     }
 
-    private record MappingArtifact(Path path, String declaredNamespace, Map<String, NamespaceDetector> detectors) {}
+    private record MappingArtifact(Path path, String declaredNamespace, Map<String, NamespaceDetector> detectors,
+                                   List<LegacyNameTransform.Declarations> declarations) {}
 
     private static MappingArtifact scan(Path path, Map<String, List<String>> hierarchy) throws IOException {
         try (JarFile jar = new JarFile(path.toFile())) {
-            var entries = jar.stream().filter(entry -> !entry.isDirectory() && entry.getName().endsWith(".class")).toList();
             Map<String, NamespaceDetector> detectors = new HashMap<>();
-            for (var entry : entries) {
+            var declarations = new ArrayList<LegacyNameTransform.Declarations>();
+            var entries = jar.entries();
+            while (entries.hasMoreElements()) {
+                var entry = entries.nextElement();
+                if (entry.isDirectory() || !entry.getName().endsWith(".class")) continue;
                 try (var input = jar.getInputStream(entry)) {
                     ClassReader reader = new ClassReader(input);
-                    var parents = new ArrayList<>(List.of(reader.getInterfaces()));
-                    if (reader.getSuperName() != null) parents.add(reader.getSuperName());
-                    hierarchy.put(reader.getClassName(), parents);
-                    detectors.put(reader.getClassName(), namespaceDetector(reader));
+                    var type = new LegacyNameTransform.Declarations(reader);
+                    hierarchy.put(type.owner(), type.parents());
+                    detectors.put(type.owner(), namespaceDetector(reader, type));
+                    declarations.add(type);
                 }
             }
             var manifest = jar.getManifest();
             String declared = manifest == null ? null
                     : manifest.getMainAttributes().getValue("paperweight-mappings-namespace");
-            return new MappingArtifact(path, declared, detectors);
+            return new MappingArtifact(path, declared, detectors, declarations);
         }
     }
 
@@ -131,43 +135,41 @@ public final class InternalAccessDetector {
             LegacyMappings.SourceNamespace source = entry.getValue().sourceNamespace(entry.getKey(), hierarchy);
             if (source != null) sources.put(entry.getKey(), source);
         }
-        try (JarFile jar = new JarFile(artifact.path().toFile())) {
-            String declared = artifact.declaredNamespace();
-            LegacyMappings.SourceNamespace fallback;
-            if (declared == null) {
-                fallback = sources.containsValue(LegacyMappings.SourceNamespace.MOJANG)
-                        ? LegacyMappings.SourceNamespace.MOJANG : LegacyMappings.SourceNamespace.LEGACY;
-            } else if (declared.equalsIgnoreCase("mojang")) {
-                fallback = LegacyMappings.SourceNamespace.MOJANG;
-            } else if (declared.equalsIgnoreCase("spigot")) {
-                fallback = LegacyMappings.SourceNamespace.LEGACY;
-            } else {
-                throw new IOException("PLUGIN_MAPPING_NAMESPACE_UNSUPPORTED: " + declared + " in " + artifact.path());
-            }
-            if (plugin) LegacyMappings.registerDefaultNamespace(pluginId, fallback);
-            var entries = jar.stream().filter(entry -> !entry.isDirectory() && entry.getName().endsWith(".class")).toList();
-            for (var entry : entries) {
-                try (var input = jar.getInputStream(entry)) {
-                    ClassReader reader = new ClassReader(input);
-                    LegacyMappings.registerSourceNamespace(pluginId, reader.getClassName(),
-                            sources.getOrDefault(reader.getClassName(), fallback));
-                    LegacyNameTransform.index(reader, pluginId);
-                }
-            }
+        String declared = artifact.declaredNamespace();
+        LegacyMappings.SourceNamespace fallback;
+        if (declared == null) {
+            fallback = sources.containsValue(LegacyMappings.SourceNamespace.MOJANG)
+                    ? LegacyMappings.SourceNamespace.MOJANG : LegacyMappings.SourceNamespace.LEGACY;
+        } else if (declared.equalsIgnoreCase("mojang")) {
+            fallback = LegacyMappings.SourceNamespace.MOJANG;
+        } else if (declared.equalsIgnoreCase("spigot")) {
+            fallback = LegacyMappings.SourceNamespace.LEGACY;
+        } else {
+            throw new IOException("PLUGIN_MAPPING_NAMESPACE_UNSUPPORTED: " + declared + " in " + artifact.path());
+        }
+        if (plugin) LegacyMappings.registerDefaultNamespace(pluginId, fallback);
+        // Preserve physical entry order, including duplicate class names in multi-release JARs.
+        for (var type : artifact.declarations()) {
+            type.index(pluginId, sources.getOrDefault(type.owner(), fallback));
         }
     }
 
     static LegacyMappings.SourceNamespace sourceNamespace(ClassReader reader) {
         var parents = new ArrayList<>(List.of(reader.getInterfaces()));
         if (reader.getSuperName() != null) parents.add(reader.getSuperName());
-        return namespaceDetector(reader).sourceNamespace(reader.getClassName(), Map.of(reader.getClassName(), parents));
+        return namespaceDetector(reader, null).sourceNamespace(reader.getClassName(), Map.of(reader.getClassName(), parents));
     }
 
-    private static NamespaceDetector namespaceDetector(ClassReader reader) {
+    private static NamespaceDetector namespaceDetector(ClassReader reader, LegacyNameTransform.Declarations declarations) {
         var detector = new NamespaceDetector();
         var references = new ClassRemapper(REFERENCES, detector);
         reader.accept(new ClassVisitor(Opcodes.ASM9, references) {
+            @Override public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                if (declarations != null) declarations.add(false, name, descriptor, access);
+                return super.visitField(access, name, descriptor, signature, value);
+            }
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (declarations != null) declarations.add(true, name, descriptor, access);
                 if (!name.startsWith("<") && (access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) == 0) {
                     detector.overrides.add(new NamespaceDetector.Member(true, reader.getClassName(), name, descriptor));
                 }
@@ -191,7 +193,9 @@ public final class InternalAccessDetector {
             while (!pending.isEmpty()) {
                 String ancestor = pending.removeFirst();
                 if (!visited.add(ancestor)) continue;
-                for (Member method : overrides) inspect(new Member(true, ancestor, method.name, method.descriptor));
+                if (ancestor.startsWith("net/minecraft/")) {
+                    for (Member method : overrides) inspect(new Member(true, ancestor, method.name, method.descriptor));
+                }
                 pending.addAll(hierarchy.getOrDefault(ancestor, List.of()));
             }
             if (mojang && legacy) throw new IllegalArgumentException("PLUGIN_MAPPING_NAMESPACE_CONFLICT: " + owner);
@@ -200,19 +204,19 @@ public final class InternalAccessDetector {
         }
 
         @Override public String map(String name) {
-            if (classes.add(name) && LegacyMappings.isLegacyOnlyClass(name)) {
+            if (name.startsWith("net/minecraft/") && classes.add(name) && LegacyMappings.isLegacyOnlyClass(name)) {
                 legacy = true;
             }
             return name;
         }
 
         @Override public String mapMethodName(String owner, String name, String descriptor) {
-            if (!name.startsWith("<")) inspect(new Member(true, owner, name, descriptor));
+            if (owner.startsWith("net/minecraft/") && !name.startsWith("<")) inspect(new Member(true, owner, name, descriptor));
             return name;
         }
 
         @Override public String mapFieldName(String owner, String name, String descriptor) {
-            inspect(new Member(false, owner, name, descriptor));
+            if (owner.startsWith("net/minecraft/")) inspect(new Member(false, owner, name, descriptor));
             return name;
         }
 

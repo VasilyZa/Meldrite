@@ -19,7 +19,10 @@ public final class NativeBlockPlacement {
     public static BlockState setBlockState(LevelChunk chunk, BlockPos position, BlockState state, int flags,
             java.util.function.Supplier<BlockState> write) {
         Placement previous = PLACEMENT.get();
-        PLACEMENT.set(new Placement(chunk.getLevel(), position.immutable(), state, (flags & NO_PLACE) == 0));
+        boolean enabled = (flags & NO_PLACE) == 0;
+        // An ordinary nested write must still mask an outer NO_PLACE, even for the same state and position.
+        if (enabled && previous == null) return write.get();
+        PLACEMENT.set(new Placement(chunk.getLevel(), position.immutable(), state, enabled));
         try { return write.get(); }
         finally {
             if (previous == null) PLACEMENT.remove();

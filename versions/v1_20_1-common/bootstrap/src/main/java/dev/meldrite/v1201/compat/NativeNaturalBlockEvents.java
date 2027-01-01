@@ -92,6 +92,7 @@ public final class NativeNaturalBlockEvents {
         Target key = new Target(world, pos.immutable());
         if (!enter(key)) return false;
         try {
+            if (BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length == 0) return watch.unchanged();
             var facade = watch.facade();
             var event = new BlockPhysicsEvent(facade.getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
                     CraftBlockData.fromData(state),
@@ -136,6 +137,19 @@ public final class NativeNaturalBlockEvents {
                     || !watch.unchanged())) {
                 return new Change(false, proposed, watch);
             }
+            // An ignition listener can register a spread listener for this same change.
+            var handlers = switch (kind) {
+                case GROW -> BlockGrowEvent.getHandlerList();
+                case FADE -> BlockFadeEvent.getHandlerList();
+                case FORM -> BlockFormEvent.getHandlerList();
+                case MOISTURE -> MoistureChangeEvent.getHandlerList();
+                case SPREAD, FIRE_SPREAD -> BlockSpreadEvent.getHandlerList();
+            };
+            if (handlers.getRegisteredListeners().length == 0) {
+                boolean allowed = watch.unchanged();
+                if (kind == Kind.FIRE_SPREAD) allowed &= NativeNaturalBlockState.fireCurrent(world);
+                return new Change(allowed, proposed, watch);
+            }
             var snapshot = new CraftBlockState(world, pos, watch.before());
             snapshot.setFlag(flags);
             snapshot.setBlockData(CraftBlockData.fromData(proposed));
@@ -167,11 +181,14 @@ public final class NativeNaturalBlockEvents {
         Target key = new Target(world, pos.immutable());
         if (!enter(key)) return false;
         try {
-            var facade = watch.facade();
-            var event = new BlockBurnEvent(facade.getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
-                    source == null ? null : facade.getBlockAt(source.getX(), source.getY(), source.getZ()));
-            Bukkit.getPluginManager().callEvent(event);
-            if (event.isCancelled() || !watch.unchanged() || !NativeNaturalBlockState.fireCurrent(world)) return false;
+            if (BlockBurnEvent.getHandlerList().getRegisteredListeners().length != 0) {
+                var facade = watch.facade();
+                var event = new BlockBurnEvent(facade.getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
+                        source == null ? null : facade.getBlockAt(source.getX(), source.getY(), source.getZ()));
+                Bukkit.getPluginManager().callEvent(event);
+                if (event.isCancelled()) return false;
+            }
+            if (!watch.unchanged() || !NativeNaturalBlockState.fireCurrent(world)) return false;
             if (watch.before().getBlock() instanceof TntBlock
                     && !NativeTntEvents.allow(world, pos, TNTPrimeEvent.PrimeCause.FIRE, null, source)) return false;
             return watch.unchanged() && NativeNaturalBlockState.fireCurrent(world);

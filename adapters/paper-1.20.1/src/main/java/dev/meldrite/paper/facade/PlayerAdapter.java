@@ -9,6 +9,7 @@ public class PlayerAdapter implements org.bukkit.entity.Player {
     io.papermc.paper.threadedregions.scheduler.EntityScheduler scheduler;
     dev.meldrite.adventure.AudienceHandle handle;
     synchronized(this){schedulerRetired=true;scheduler=entityScheduler;handle=audienceHandle;}
+    context.retireIdentity(delegate.identity());
     try{if(scheduler!=null)context.retireEntityScheduler(scheduler);}
     finally{if(handle!=null)context.retirePlayerAudience(handle);}
   }

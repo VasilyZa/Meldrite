@@ -19,17 +19,38 @@ public final class NativePlayerMovement {
     }
 
     public boolean move(Player player, Location before, Location requested, Consumer<Location> correctPosition) {
+        if (belowThreshold(before, requested.getX(), requested.getY(), requested.getZ(),
+                requested.getYaw(), requested.getPitch())) return true;
+        return dispatch(player, before, requested.clone(), correctPosition);
+    }
+
+    /** Packet coordinates need a Bukkit destination only once the accumulated move exceeds the threshold. */
+    public boolean move(Player player, Location before, double x, double y, double z, float yaw, float pitch,
+                        Consumer<Location> correctPosition) {
+        if (belowThreshold(before, x, y, z, yaw, pitch)) return true;
+        Location requested = before.clone();
+        requested.setX(x);
+        requested.setY(y);
+        requested.setZ(z);
+        requested.setYaw(yaw);
+        requested.setPitch(pitch);
+        return dispatch(player, before, requested, correctPosition);
+    }
+
+    private boolean belowThreshold(Location before, double x, double y, double z, float yaw, float pitch) {
         if (lastEventLocation == null || !Objects.equals(lastEventLocation.getWorld(), before.getWorld())) {
             lastEventLocation = before.clone();
         }
-        Location from = lastEventLocation.clone();
-        double dx = from.getX() - requested.getX();
-        double dy = from.getY() - requested.getY();
-        double dz = from.getZ() - requested.getZ();
-        float angle = Math.abs(from.getYaw() - requested.getYaw()) + Math.abs(from.getPitch() - requested.getPitch());
-        if (dx * dx + dy * dy + dz * dz <= 1.0 / 256.0 && angle <= 10.0f) return true;
+        double dx = lastEventLocation.getX() - x;
+        double dy = lastEventLocation.getY() - y;
+        double dz = lastEventLocation.getZ() - z;
+        float angle = Math.abs(lastEventLocation.getYaw() - yaw) + Math.abs(lastEventLocation.getPitch() - pitch);
+        return dx * dx + dy * dy + dz * dz <= 1.0 / 256.0 && angle <= 10.0f;
+    }
 
-        lastEventLocation = requested.clone();
+    private boolean dispatch(Player player, Location before, Location requested, Consumer<Location> correctPosition) {
+        Location from = lastEventLocation.clone();
+        lastEventLocation = requested;
         long version = teleportVersion;
         var event = new PlayerMoveEvent(player, from, requested.clone());
         player.getServer().getPluginManager().callEvent(event);

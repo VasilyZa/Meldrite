@@ -44,12 +44,12 @@ public final class NativeNaturalBlockState {
         }
 
         public boolean unchanged() {
-            return sourceUnchanged() && targetUnchanged();
+            return (source == null || sourceUnchanged()) && targetUnchanged();
         }
 
         public boolean applied(BlockState accepted) {
             return live() && world.getBlockState(target) == accepted
-                    && (target.equals(source) || sourceUnchanged());
+                    && (source == null || target.equals(source) || sourceUnchanged());
         }
     }
 

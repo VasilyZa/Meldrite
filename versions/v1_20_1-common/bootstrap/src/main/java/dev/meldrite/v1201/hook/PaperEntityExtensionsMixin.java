@@ -35,6 +35,7 @@ public abstract class PaperEntityExtensionsMixin implements PaperEntityAccess {
     @Shadow private boolean hasVisualFire;
     @Unique private boolean meldrite$dispatchingGlide;
     @Unique private long meldrite$glideRevision;
+    @Unique private long meldrite$trackingOrder;
     @Unique private boolean meldrite$visibleByDefault = true;
     @Override public boolean meldrite$isVisibleByDefault() { return meldrite$visibleByDefault; }
     @Override public void meldrite$setVisibleByDefault(boolean visible) { meldrite$visibleByDefault = visible; }
@@ -86,6 +87,8 @@ public abstract class PaperEntityExtensionsMixin implements PaperEntityAccess {
     @Override public void meldrite$setPersistent(boolean value) { persist = value; }
     @Override public boolean meldrite$isTracked() { return valid; }
     @Override public void meldrite$setTracked(boolean value) { valid = value; }
+    @Override public long meldrite$trackingOrder() { return meldrite$trackingOrder; }
+    @Override public void meldrite$setTrackingOrder(long order) { meldrite$trackingOrder = order; }
     @Override public CraftEntity meldrite$getCachedBukkitEntity() { return meldrite$bukkitEntity; }
     @Override public void meldrite$setCachedBukkitEntity(CraftEntity entity) { meldrite$bukkitEntity = entity; }
     @Override public int meldrite$getMaximumNoDamageTicks() { return meldrite$maximumNoDamageTicks; }

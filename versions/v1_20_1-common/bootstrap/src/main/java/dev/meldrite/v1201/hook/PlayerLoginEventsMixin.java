@@ -16,6 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.RandomSource;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +41,15 @@ public abstract class PlayerLoginEventsMixin implements NativePlayerLoginEvents.
     @Unique private volatile FutureTask<AsyncPlayerPreLoginEvent> meldrite$preLogin;
     @Unique private boolean meldrite$preLoginAccepted;
     @Unique private NativePlayerLoginEvents.Admission meldrite$admission;
+
+    // Netty constructs listeners on different event loops, but vanilla shares one LegacyRandomSource.
+    @WrapOperation(method = "<init>(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/Connection;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/RandomSource;nextInt()I"), require = 1, allow = 1)
+    private int meldrite$loginChallenge(RandomSource random, Operation<Integer> original) {
+        synchronized (random) {
+            return original.call(random);
+        }
+    }
 
     @Override public void meldrite$setLoginHostname(String hostname) { meldrite$hostname = hostname; }
 

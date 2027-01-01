@@ -26,7 +26,8 @@ public abstract class FluidLevelEventsMixin {
     private void meldrite$observe(Level world, BlockPos pos, FluidState fluid, CallbackInfo callback,
             @Share("meldrite$fluidBefore") LocalRef<NativeNaturalBlockState.Watch> before) {
         if (NativeNaturalBlockEvents.enabled(world)) {
-            before.set(NativeNaturalBlockState.watch((ServerLevel) world, pos, pos));
+            // A level change has just one position. Observe it before native/Mod fluid calculations.
+            before.set(NativeNaturalBlockState.watch((ServerLevel) world, pos, null));
         }
     }
 

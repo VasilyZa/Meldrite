@@ -34,16 +34,18 @@ public final class NativeRedstoneEvents {
     private static Change decide(List<NativeRedstoneState.Watch> watches, int oldCurrent, int proposed,
             boolean force) {
         var watch = watches.isEmpty() ? null : watches.get(0);
-        if (watch == null || watches.stream().anyMatch(value -> !NativeRedstoneState.ready(value))) {
-            return new Change(oldCurrent, false, watch);
+        if (watch == null) return new Change(oldCurrent, false, null);
+        for (var candidate : watches) {
+            if (!NativeRedstoneState.ready(candidate)) return new Change(oldCurrent, false, watch);
         }
         if (oldCurrent == proposed && !force) return new Change(proposed, true, watch);
         try (var scope = NativeRedstoneState.enter(watches)) {
             if (scope == null) return new Change(oldCurrent, false, watch);
-            var event = new BlockRedstoneEvent(CraftBlock.at(watch.world(), watch.pos()), oldCurrent, proposed);
-            Bukkit.getPluginManager().callEvent(event);
-            return new Change(event.getNewCurrent(),
-                    watches.stream().allMatch(NativeRedstoneState.Watch::unchanged), watch);
+            int current = current(watch, oldCurrent, proposed);
+            for (var candidate : watches) {
+                if (!candidate.unchanged()) return new Change(current, false, watch);
+            }
+            return new Change(current, true, watch);
         }
     }
 
@@ -114,9 +116,14 @@ public final class NativeRedstoneEvents {
         int oldCurrent = watch.state().getValue(TripWireHookBlock.POWERED) ? 15 : 0;
         int proposed = powered ? 15 : 0;
         if (oldCurrent == proposed) return true;
+        return (current(watch, oldCurrent, proposed) > 0) == powered;
+    }
+
+    private static int current(NativeRedstoneState.Watch watch, int oldCurrent, int proposed) {
+        if (BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length == 0) return proposed;
         var event = new BlockRedstoneEvent(CraftBlock.at(watch.world(), watch.pos()), oldCurrent, proposed);
         Bukkit.getPluginManager().callEvent(event);
-        return (event.getNewCurrent() > 0) == powered;
+        return event.getNewCurrent();
     }
 
     public static Attempt attempt(Level world, BlockPos pos) {

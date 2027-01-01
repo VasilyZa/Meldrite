@@ -1,7 +1,6 @@
 package dev.meldrite.v1201.hook;
 
 import dev.meldrite.v1201.compat.NativeBlockStateCacheAccess;
-import dev.meldrite.v1201.perf.PerformanceSettings;
 import dev.meldrite.v1201.perf.SectionCollisionData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,16 +45,11 @@ public abstract class ChunkSectionCollisionCacheMixin {
             knownBlockCollisionData = null;
             return;
         }
-        knownBlockCollisionData = new long[128];
-        if (PerformanceSettings.COLLISION_CACHE) {
-            specialCollidingBlocks = SectionCollisionData.rebuild(states, knownBlockCollisionData);
-            return;
+        // Both the scalar and palette paths overwrite every word, including newly empty lanes.
+        if (knownBlockCollisionData == null || knownBlockCollisionData.length != 128) {
+            knownBlockCollisionData = new long[128];
         }
-        for (int index = 0; index < 4096; ++index) {
-            BlockState state = states.get(index & 15, index >>> 8, (index >>> 4) & 15);
-            meldrite$setKnownBlockInfo(index, state);
-            if (meldrite$isSpecial(state)) ++specialCollidingBlocks;
-        }
+        specialCollidingBlocks = SectionCollisionData.rebuild(states, knownBlockCollisionData);
     }
 
     @Inject(method = "setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;", at = @At("RETURN"))
@@ -65,8 +59,10 @@ public abstract class ChunkSectionCollisionCacheMixin {
     }
 
     public void updateKnownBlockInfo(int blockIndex, BlockState from, BlockState to) {
-        if (meldrite$isSpecial(from)) --specialCollidingBlocks;
-        if (meldrite$isSpecial(to)) ++specialCollidingBlocks;
+        if (from != to) {
+            if (meldrite$isSpecial(from)) --specialCollidingBlocks;
+            if (meldrite$isSpecial(to)) ++specialCollidingBlocks;
+        }
         if (nonEmptyBlockCount == 0) {
             knownBlockCollisionData = null;
             return;
@@ -78,8 +74,10 @@ public abstract class ChunkSectionCollisionCacheMixin {
     @Unique private void meldrite$setKnownBlockInfo(int blockIndex, BlockState state) {
         int arrayIndex = blockIndex >>> 5;
         int shift = (blockIndex & 31) << 1;
-        knownBlockCollisionData[arrayIndex] = (knownBlockCollisionData[arrayIndex] & ~(3L << shift))
+        long previous = knownBlockCollisionData[arrayIndex];
+        long updated = (previous & ~(3L << shift))
                 | (((NativeBlockStateCacheAccess) state).getBlockCollisionBehavior() << shift);
+        if (updated != previous) knownBlockCollisionData[arrayIndex] = updated;
     }
 
     @Unique private static boolean meldrite$isSpecial(BlockState state) {

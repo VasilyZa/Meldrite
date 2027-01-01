@@ -2,6 +2,7 @@ package dev.meldrite.v1201.compat;
 
 import dev.meldrite.foundation.EntityHandle;
 import dev.meldrite.paper.facade.FacadeContext;
+import dev.meldrite.paper.facade.IndexedMessenger;
 import dev.meldrite.v1201.bridge.NativeEntityPort;
 import dev.meldrite.v1201.bridge.NativeWorldPort;
 import dev.meldrite.v1201.hook.ServerWorldPaperAccessMixin;
@@ -17,14 +18,21 @@ import org.spigotmc.event.entity.EntityDismountEvent;
 
 /** Connects Craft/Paper entity extensions to the live native entity and world. */
 public final class NativeEntityExtensions {
-    private record Binding(FacadeContext context, NativeEntityPort entities) { }
+    private record Binding(FacadeContext context, NativeEntityPort entities, IndexedMessenger messenger) { }
     private static volatile Binding binding;
     private static final ThreadLocal<Entity> FORCED_DISMOUNT = new ThreadLocal<>();
     private static final ThreadLocal<DimensionBinding> DIMENSION_BINDING = new ThreadLocal<>();
 
     private NativeEntityExtensions() { }
     public static void bind(FacadeContext context, NativeEntityPort entities) {
-        binding = new Binding(Objects.requireNonNull(context), Objects.requireNonNull(entities));
+        var messenger = Objects.requireNonNull(context).server().getMessenger();
+        binding = new Binding(context, Objects.requireNonNull(entities),
+                messenger instanceof IndexedMessenger indexed ? indexed : null);
+    }
+
+    static IndexedMessenger channelMessenger() {
+        var active = binding;
+        return active != null && active.context.entitiesReady() ? active.messenger : null;
     }
 
     public static CraftEntity bukkit(Entity entity) {
@@ -115,9 +123,15 @@ public final class NativeEntityExtensions {
     public static CraftWorld world(ServerLevel world) {
         requireThread(world);
         var context = requireBinding().context;
+        if (world instanceof WorldBukkitAccess access) {
+            var cached = access.meldrite$getBukkitWorld();
+            if (cached != null && cached.meldrite$isCurrentFor(context, world)) return cached;
+        }
         var key = NativeWorldPort.key(world).key();
         var result = context.worldByKey(new org.bukkit.NamespacedKey(key.entryNamespace(), key.entryPath()));
-        if (!(result instanceof CraftWorld craft)) throw new IllegalStateException("WORLD_FACADE_NOT_PRESENT");
+        if (!(result instanceof CraftWorld craft) || craft.getHandle() != world) {
+            throw new IllegalStateException("WORLD_FACADE_NOT_PRESENT");
+        }
         return craft;
     }
 
@@ -171,8 +185,13 @@ public final class NativeEntityExtensions {
     }
     public static boolean eventsAvailable() { Binding active = binding; return active != null && active.context.entitiesReady(); }
     public static void tracking(Entity entity, boolean tracked) {
-        if (tracked) ((EntitySpawnReasonAccess) entity).meldrite$recordOrigin();
-        state(entity).meldrite$setTracked(tracked);
+        var access = state(entity);
+        if (tracked) {
+            ((EntitySpawnReasonAccess) entity).meldrite$recordOrigin();
+            var cached = access.meldrite$getCachedBukkitEntity();
+            if (cached != null && isCachedFor(cached, entity)) cached.meldrite$restoreIdentity();
+        }
+        access.meldrite$setTracked(tracked);
     }
     public static void requireThread(Entity entity) {
         var generation = NativeLimitedRegionEntities.owner(entity);

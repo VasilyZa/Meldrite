@@ -1,6 +1,7 @@
 package org.bukkit.craftbukkit.v1_20_R1;
 
 import dev.meldrite.craft.WorldDelegate;
+import dev.meldrite.craft.WrapperCache;
 import dev.meldrite.paper.facade.FacadeContext;
 import dev.meldrite.v1201.bridge.NativeWorldPort;
 import dev.meldrite.v1201.compat.WorldBukkitAccess;
@@ -8,10 +9,11 @@ import net.minecraft.server.level.ServerLevel;
 
 public class CraftWorld extends dev.meldrite.paper.facade.WorldAdapter {
     private final NativeWorldPort worlds;
-    private final java.util.concurrent.ConcurrentMap<Long, CraftChunk> chunks = new java.util.concurrent.ConcurrentHashMap<>();
+    private final WrapperCache chunks = new WrapperCache();
     private final java.util.List<org.bukkit.generator.BlockPopulator> populators = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile ServerLevel world;
     private volatile org.bukkit.WorldBorder worldBorder;
+    private volatile org.bukkit.NamespacedKey cachedKey;
     public CraftWorld(WorldDelegate delegate, FacadeContext context, NativeWorldPort worlds) {
         super(delegate, context);
         this.worlds = java.util.Objects.requireNonNull(worlds);
@@ -19,11 +21,27 @@ public class CraftWorld extends dev.meldrite.paper.facade.WorldAdapter {
         ((WorldBukkitAccess) this.world).meldrite$setBukkitWorld(this);
     }
     public ServerLevel getHandle() {
-        var reference = delegate.reference();
         if (!delegate.valid()) throw new IllegalStateException("STALE_CRAFT_WORLD");
+        return checkedHandle();
+    }
+    @Override public org.bukkit.NamespacedKey getKey() {
+        var key = cachedKey;
+        if (key == null) cachedKey = key = super.getKey();
+        return key;
+    }
+    public final boolean meldrite$isCurrentFor(FacadeContext expectedContext, ServerLevel expectedWorld) {
+        // The indexed lookup validates the current generation and rejects ambiguous Bukkit keys.
+        return context == expectedContext && world == expectedWorld
+                && context.worldByKey(getKey()) == this && checkedHandle() == expectedWorld;
+    }
+    private ServerLevel checkedHandle() {
+        var reference = delegate.reference();
         ServerLevel current = world;
         if (current == null) throw new IllegalStateException("STALE_CRAFT_WORLD");
-        if (!NativeWorldPort.key(current).equals(reference.key())) {
+        var key = reference.key().key();
+        var id = current.dimension().location();
+        if (!key.registryNamespace().equals("minecraft") || !key.registryPath().equals("dimension")
+                || !key.entryNamespace().equals(id.getNamespace()) || !key.entryPath().equals(id.getPath())) {
             throw new IllegalStateException("UNSUPPORTED_CRAFT_WORLD_REBIND");
         }
         ServerLevel canonical;
@@ -95,7 +113,7 @@ public class CraftWorld extends dev.meldrite.paper.facade.WorldAdapter {
     }
     private CraftChunk chunk(int x, int z) {
         long key = net.minecraft.world.level.ChunkPos.asLong(x, z);
-        return chunks.computeIfAbsent(key, ignored -> new CraftChunk(this, x, z));
+        return chunks.get(key, () -> new CraftChunk(this, x, z));
     }
     @Override public org.bukkit.Chunk getChunkAt(int x, int z) { return getChunkAt(x, z, true); }
     @Override public org.bukkit.Chunk getChunkAt(int x, int z, boolean generate) {

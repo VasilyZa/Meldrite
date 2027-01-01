@@ -25,13 +25,12 @@ public final class SchedulerAdapter implements org.bukkit.scheduler.BukkitSchedu
     var handle=asynchronous?ticks.scheduleAsync(owner,normalizedDelay,normalizedPeriod,operation,async):ticks.schedule(owner,normalizedDelay,normalizedPeriod,operation);return task(handle);
   }
   private <T> java.util.concurrent.Future<T> syncCall(org.bukkit.plugin.Plugin plugin,java.util.concurrent.Callable<T> callback){java.util.Objects.requireNonNull(callback);return ticks.callSync(owner(plugin),()->owned(plugin,callback));}
-  private void cancel(int id){for(var handle:ticks.tasks())if(handle.id()==id)handle.cancel();}
   private void cancelOwned(org.bukkit.plugin.Plugin plugin){java.util.Objects.requireNonNull(plugin);for(var handle:ticks.tasks())if(handle.owner() instanceof PluginTaskOwner owner && owner.plugin==plugin)handle.cancel();}
   private java.util.List<org.bukkit.scheduler.BukkitTask> pendingTasks(){return ticks.tasks().stream().map(this::task).toList();}
   private java.util.List<org.bukkit.scheduler.BukkitWorker> activeWorkers(){return async.workers().stream().map(worker->{var task=task(worker.task());return (org.bukkit.scheduler.BukkitWorker)new org.bukkit.scheduler.BukkitWorker(){public int getTaskId(){return task.getTaskId();}public org.bukkit.plugin.Plugin getOwner(){return task.getOwner();}public Thread getThread(){return worker.thread();}};}).toList();}
   private java.util.concurrent.Executor executor(org.bukkit.plugin.Plugin plugin){java.util.Objects.requireNonNull(plugin);return command->schedule(plugin,java.util.Objects.requireNonNull(command),0,-1,false);}
   @Override public <T extends java.lang.Object> java.util.concurrent.Future<T> callSyncMethod(org.bukkit.plugin.Plugin p0, java.util.concurrent.Callable<T> p1) { return syncCall(p0,p1); }
-  @Override public void cancelTask(int p0) { cancel(p0); }
+  @Override public void cancelTask(int p0) { ticks.cancel(p0); }
   @Override public void cancelTasks(org.bukkit.plugin.Plugin p0) { cancelOwned(p0); }
   @Override public java.util.List<org.bukkit.scheduler.BukkitWorker> getActiveWorkers() { return activeWorkers(); }
   @Override public java.util.concurrent.Executor getMainThreadExecutor(org.bukkit.plugin.Plugin p0) { return executor(p0); }

@@ -32,6 +32,9 @@ public final class NativeFluidEvents {
         Target key = new Target(world, target.immutable());
         if (!enter(key)) return new Flow(false, watch.sourceUnchanged());
         try {
+            if (BlockFromToEvent.getHandlerList().getRegisteredListeners().length == 0) {
+                return new Flow(watch.unchanged(), watch.sourceUnchanged());
+            }
             var event = new BlockFromToEvent(watch.facade().getBlockAt(source.getX(), source.getY(), source.getZ()),
                     CraftBlock.notchToBlockFace(direction));
             Bukkit.getPluginManager().callEvent(event);
@@ -51,6 +54,9 @@ public final class NativeFluidEvents {
         Target key = new Target((ServerLevel) level, pos.immutable());
         if (!enter(key)) return new NativeNaturalBlockEvents.Change(false, proposed, watch);
         try {
+            if (FluidLevelChangeEvent.getHandlerList().getRegisteredListeners().length == 0) {
+                return new NativeNaturalBlockEvents.Change(watch.unchanged(), proposed, watch);
+            }
             var event = new FluidLevelChangeEvent(watch.facade().getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
                     CraftBlockData.fromData(proposed));
             Bukkit.getPluginManager().callEvent(event);

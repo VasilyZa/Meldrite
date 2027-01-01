@@ -25,7 +25,7 @@ import dev.meldrite.paper.configuration.ServerConfiguration;
 public class ServerAdapter implements org.bukkit.Server {
   protected final FacadeContext context;
   private volatile ConsoleCommandSender consoleSender;
-  private final Messenger messenger = new StandardMessenger();
+  private final Messenger messenger = new IndexedMessenger();
   private volatile boolean stopping;
   private final org.bukkit.Server.Spigot spigot = new org.bukkit.Server.Spigot() {
     @Deprecated

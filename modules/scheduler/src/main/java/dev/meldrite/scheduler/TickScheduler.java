@@ -8,9 +8,12 @@ import java.util.function.*;
 /** Tick clock only: no wall-clock catchup or version conditionals. Callbacks execute outside the queue lock. */
 public final class TickScheduler implements AutoCloseable {
     public record Failure(int taskId,String owner,Throwable cause){}
+    // Deferred entries are still pending, but not in the heap until the end of this tick.
+    private static final byte NOT_QUEUED = 0, IN_HEAP = 1, DEFERRED = 2;
     private final class Entry {
         final TaskHandle handle;final long order,period;long due;
-        Optional<Consumer<TaskHandle>> action;Optional<GuardedFuture<?>> future;final Optional<AsyncScheduler> async;int inFlight;boolean queued,awaitingWorker,dispatchFailed;
+        Optional<Consumer<TaskHandle>> action;Optional<GuardedFuture<?>> future;final Optional<AsyncScheduler> async;int inFlight;boolean awaitingWorker,dispatchFailed;
+        byte queueState = NOT_QUEUED;
         Entry(TaskOwner owner,long delay,long period,Consumer<TaskHandle> action,Optional<GuardedFuture<?>> future,Optional<AsyncScheduler> async){
             this.period=period;this.order=++sequence;this.due=Math.addExact(tick,delay);this.action=Optional.of(action);this.future=future;this.async=async;
             this.handle=new TaskHandle(owner,async.isEmpty(),()->remove(this));
@@ -36,21 +39,34 @@ public final class TickScheduler implements AutoCloseable {
     private synchronized TaskHandle enqueue(TaskOwner owner,long delay,long period,Consumer<TaskHandle> task,Optional<GuardedFuture<?>> future,Optional<AsyncScheduler> async){
         Objects.requireNonNull(owner);owner.check();if(closed)throw new IllegalStateException("SCHEDULER_CLOSED");
         if(delay<0||(period!=-1&&period<1))throw new IllegalArgumentException("Invalid normalized tick schedule");
-        Entry entry=new Entry(owner,delay,period,task,future,async);owner.attach(entry.handle);tasks.put(entry.handle.id(),entry);queue.add(entry);entry.queued=true;return entry.handle;
+        Entry entry=new Entry(owner,delay,period,task,future,async);owner.attach(entry.handle);tasks.put(entry.handle.id(),entry);addToQueue(entry);return entry.handle;
     }
     public <T> Future<T> callSync(TaskOwner owner,Callable<T> task){
         Objects.requireNonNull(task);var future=new GuardedFuture<T>();
         TaskHandle handle=enqueue(owner,0,-1,taskHandle->{try{future.complete(task.call());}catch(Throwable failure){future.completeExceptionally(failure);throw new CompletionException(failure);}},Optional.of(future),Optional.empty());future.bind(handle);return future;
     }
+    public void cancel(int id) {
+        Entry entry;
+        synchronized (this) { entry = tasks.get(id); }
+        if (entry != null) entry.handle.cancel();
+    }
+    private void addToQueue(Entry entry) {
+        queue.add(entry);
+        entry.queueState = IN_HEAP;
+    }
+    private void unschedule(Entry entry) {
+        if (entry.queueState == IN_HEAP) queue.remove(entry);
+        entry.queueState = NOT_QUEUED;
+    }
     private synchronized void remove(Entry entry){
-        tasks.remove(entry.handle.id());queue.remove(entry);entry.queued=false;entry.action=Optional.empty();entry.future.ifPresent(future->future.cancel(false));entry.future=Optional.empty();
+        tasks.remove(entry.handle.id());unschedule(entry);entry.action=Optional.empty();entry.future.ifPresent(future->future.cancel(false));entry.future=Optional.empty();
     }
     public void tick(long nextTick){
         if(!execution.isPrimaryThread())throw new IllegalStateException("ASYNC_TICK_DRAIN");
         synchronized(this){if(closed)throw new IllegalStateException("SCHEDULER_CLOSED");if(draining)throw new IllegalStateException("REENTRANT_TICK_DRAIN");if(nextTick<=lastDrain||nextTick<tick)throw new IllegalArgumentException("Non-monotonic heartbeat");tick=nextTick;lastDrain=nextTick;draining=true;}
         // Reuse the registered entries on saturation. Reinserting after this
         // heartbeat avoids spinning and retains their original due order.
-        var deferred = new ArrayList<Entry>();
+        List<Entry> deferred = null;
         try {
             while (true) {
                 Entry entry;
@@ -60,7 +76,7 @@ public final class TickScheduler implements AutoCloseable {
                     entry = queue.peek();
                     if (entry == null || entry.due > nextTick) break;
                     queue.remove();
-                    entry.queued = false;
+                    entry.queueState = NOT_QUEUED;
                     if (entry.handle.cancelled() || !entry.handle.owner().active()) {
                         entry.handle.cancel();
                         continue;
@@ -71,8 +87,7 @@ public final class TickScheduler implements AutoCloseable {
                     if (entry.period > 0) {
                         try {
                             entry.due = Math.addExact(nextTick, entry.period);
-                            queue.add(entry);
-                            entry.queued = true;
+                            addToQueue(entry);
                         } catch (ArithmeticException failure) {
                             entry.dispatchFailed = true;
                             finish(entry, false, failure);
@@ -96,13 +111,13 @@ public final class TickScheduler implements AutoCloseable {
                             synchronized (this) {
                                 entry.awaitingWorker = false;
                                 entry.inFlight--;
-                                queue.remove(entry);
-                                entry.queued = false;
+                                unschedule(entry);
                                 if (entry.handle.cancelled() || !entry.handle.owner().active()) {
                                     entry.handle.cancel();
                                 } else {
                                     entry.due = due;
-                                    entry.queued = true;
+                                    entry.queueState = DEFERRED;
+                                    if (deferred == null) deferred = new ArrayList<>();
                                     deferred.add(entry);
                                     updateState(entry.handle, running.containsKey(entry.handle.id())
                                             ? TaskHandle.State.RUNNING : TaskHandle.State.PENDING);
@@ -113,8 +128,7 @@ public final class TickScheduler implements AutoCloseable {
                         synchronized (this) {
                             entry.awaitingWorker = false;
                             entry.dispatchFailed = true;
-                            queue.remove(entry);
-                            entry.queued = false;
+                            unschedule(entry);
                             finish(entry, false, failure);
                         }
                         failures.accept(new Failure(entry.handle.id(), entry.handle.owner().identity(), failure));
@@ -125,8 +139,10 @@ public final class TickScheduler implements AutoCloseable {
             }
         } finally {
             synchronized (this) {
-                for (Entry entry : deferred) {
-                    if (entry.queued && !entry.handle.cancelled()) queue.add(entry);
+                if (deferred != null) {
+                    for (Entry entry : deferred) {
+                        if (entry.queueState == DEFERRED && !entry.handle.cancelled()) addToQueue(entry);
+                    }
                 }
                 draining = false;
             }
@@ -143,12 +159,12 @@ public final class TickScheduler implements AutoCloseable {
         if(started){int count=running.getOrDefault(entry.handle.id(),0);if(count<=1)running.remove(entry.handle.id());else running.put(entry.handle.id(),count-1);}
         entry.inFlight--;
         if(entry.handle.cancelled()||!entry.handle.owner().active()){entry.handle.cancel();}
-        else if(!entry.queued&&entry.inFlight==0){updateState(entry.handle,failure==null&&!entry.dispatchFailed?TaskHandle.State.COMPLETED:TaskHandle.State.FAILED);remove(entry);entry.handle.owner().detach(entry.handle);}
+        else if(entry.queueState==NOT_QUEUED&&entry.inFlight==0){updateState(entry.handle,failure==null&&!entry.dispatchFailed?TaskHandle.State.COMPLETED:TaskHandle.State.FAILED);remove(entry);entry.handle.owner().detach(entry.handle);}
         else updateState(entry.handle,running.containsKey(entry.handle.id())?TaskHandle.State.RUNNING:TaskHandle.State.PENDING);
     }
     private static TaskHandle.State updateState(TaskHandle handle,TaskHandle.State next){return handle.state.updateAndGet(current->current==TaskHandle.State.CANCELLED?current:next);}
     public synchronized int pending(){return queue.size();}
-    public synchronized boolean queued(int id){Entry entry=tasks.get(id);return entry!=null&&(entry.queued||entry.awaitingWorker)&&!entry.handle.cancelled();}
+    public synchronized boolean queued(int id){Entry entry=tasks.get(id);return entry!=null&&(entry.queueState!=NOT_QUEUED||entry.awaitingWorker)&&!entry.handle.cancelled();}
     public synchronized boolean running(int id){return running.containsKey(id);}
     public synchronized List<TaskHandle> tasks(){return tasks.values().stream().map(entry->entry.handle).toList();}
     @Override public void close(){

@@ -2,9 +2,13 @@ package org.bukkit.craftbukkit.v1_20_R1;
 
 import dev.meldrite.v1201.compat.NativeChunkTickets;
 import dev.meldrite.v1201.compat.NativeChunkPersistentDataAccess;
+import dev.meldrite.v1201.compat.NativeEntityExtensions;
+import dev.meldrite.v1201.compat.NativeEntitySectionAccess;
 import dev.meldrite.v1201.compat.WorldBukkitAccess;
+import dev.meldrite.v1201.hook.ServerWorldPaperAccessMixin;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -104,10 +108,38 @@ public final class CraftChunk implements Chunk {
     }
     @Override public Entity[] getEntities() {
         ServerLevel current = requireWorldServer();
+        if (!current.getServer().isSameThread() || !(current instanceof ServerWorldPaperAccessMixin access)
+                || !(access.meldrite$entityManager() instanceof NativeEntitySectionAccess storage)) {
+            return scanEntities(current);
+        }
+        var visible = access.meldrite$entityLookup();
+        var candidates = new ArrayList<net.minecraft.world.entity.Entity>();
+        long key = net.minecraft.world.level.ChunkPos.asLong(x, z);
+        // Storage includes hidden entities. Use the same visible identity as ServerLevel.getAllEntities().
+        try (var sections = storage.meldrite$generationEntitySections().getExistingSectionsInChunk(key)) {
+            sections.forEach(section -> section.getEntities().forEach(candidate -> {
+                if (!(candidate instanceof net.minecraft.world.entity.Entity entity)
+                        || entity.isRemoved() || visible.get(entity.getId()) != entity) return;
+                var position = entity.chunkPosition();
+                if (position.x == x && position.z == z) candidates.add(entity);
+            }));
+        }
+        // Section order changes on vertical movement. Restore the visible map's insertion order.
+        if (candidates.size() > 1) {
+            for (var entity : candidates) {
+                if (NativeEntityExtensions.state(entity).meldrite$trackingOrder() == 0) return scanEntities(current);
+            }
+            candidates.sort(Comparator.comparingLong(entity -> NativeEntityExtensions.state(entity).meldrite$trackingOrder()));
+        }
+        Entity[] result = new Entity[candidates.size()];
+        for (int i = 0; i < result.length; i++) result[i] = NativeEntityExtensions.bukkit(candidates.get(i));
+        return result;
+    }
+    private Entity[] scanEntities(ServerLevel current) {
         var result = new ArrayList<Entity>();
         for (var nativeEntity : current.getAllEntities()) {
             var position = nativeEntity.chunkPosition();
-            if (position.x == x && position.z == z && !nativeEntity.isRemoved()) result.add(dev.meldrite.v1201.compat.NativeEntityExtensions.bukkit(nativeEntity));
+            if (position.x == x && position.z == z && !nativeEntity.isRemoved()) result.add(NativeEntityExtensions.bukkit(nativeEntity));
         }
         return result.toArray(Entity[]::new);
     }

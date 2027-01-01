@@ -18,6 +18,7 @@ public final class EntitySchedulerService implements AutoCloseable {
     private final Function<Plugin, PluginScope> scopes;
     private final PluginLoaderEngine engine;
     private final Set<BoundScheduler> active = Collections.newSetFromMap(new IdentityHashMap<>());
+    private BoundScheduler[] activeSnapshot;
     private final Map<Plugin, Owner> owners = new IdentityHashMap<>();
     private boolean closed, draining;
     private long sequence;
@@ -40,10 +41,11 @@ public final class EntitySchedulerService implements AutoCloseable {
         synchronized (this) {
             if (bound.retired) return;
             bound.retired = true;
-            active.remove(bound);
-            for (Task task : List.copyOf(bound.tasks)) {
+            deactivate(bound);
+            bound.queue.clear();
+            for (Task task : bound.tasks) {
                 if (task.state == ScheduledTask.ExecutionState.IDLE) {
-                    bound.queue.remove(task);
+                    task.queued = false;
                     notify.add(task);
                 } else if (task.state == ScheduledTask.ExecutionState.RUNNING && task.isRepeatingTask()) {
                     task.state = ScheduledTask.ExecutionState.CANCELLED_RUNNING;
@@ -62,12 +64,15 @@ public final class EntitySchedulerService implements AutoCloseable {
 
     public void tick() {
         requirePrimary();
-        List<BoundScheduler> snapshot;
+        BoundScheduler[] snapshot;
         synchronized (this) {
             if (closed) return;
             if (draining) throw new IllegalStateException("REENTRANT_ENTITY_SCHEDULER_TICK");
+            if (active.isEmpty()) return;
+            // Keep the current tick's iteration stable even when submissions invalidate the next snapshot.
+            if (activeSnapshot == null) activeSnapshot = active.toArray(BoundScheduler[]::new);
+            snapshot = activeSnapshot;
             draining = true;
-            snapshot = List.copyOf(active);
         }
         try {
             List<Task> due = new ArrayList<>();
@@ -77,7 +82,11 @@ public final class EntitySchedulerService implements AutoCloseable {
                 synchronized (this) {
                     if (bound.retired || !active.contains(bound)) continue;
                     bound.clock = Math.incrementExact(bound.clock);
-                    while (!bound.queue.isEmpty() && bound.queue.peek().due <= bound.clock) due.add(bound.queue.remove());
+                    while (!bound.queue.isEmpty() && bound.queue.peek().due <= bound.clock) {
+                        Task task = bound.queue.remove();
+                        task.queued = false;
+                        due.add(task);
+                    }
                 }
             }
             for (Task task : due) {
@@ -86,7 +95,7 @@ public final class EntitySchedulerService implements AutoCloseable {
                 }
                 if (!task.scheduler.present.getAsBoolean()) {
                     synchronized (this) {
-                        if (task.state == ScheduledTask.ExecutionState.IDLE) task.scheduler.queue.add(task);
+                        if (task.state == ScheduledTask.ExecutionState.IDLE) task.enqueue();
                     }
                     continue;
                 }
@@ -123,19 +132,26 @@ public final class EntitySchedulerService implements AutoCloseable {
                 } else {
                     task.state = ScheduledTask.ExecutionState.IDLE;
                     task.due = deadline(task.scheduler.clock, task.period);
-                    task.scheduler.queue.add(task);
+                    task.enqueue();
                 }
                 if (task.state != ScheduledTask.ExecutionState.IDLE) detach(task);
             }
         }
     }
 
+    private void deactivate(BoundScheduler scheduler) {
+        if (active.remove(scheduler)) activeSnapshot = null;
+    }
+
     private void detach(Task task) {
-        task.scheduler.queue.remove(task);
+        if (task.queued) {
+            task.scheduler.queue.remove(task);
+            task.queued = false;
+        }
         task.scheduler.tasks.remove(task);
         task.owner.tasks.remove(task);
         task.run = null; task.retired = null;
-        if (task.scheduler.tasks.isEmpty()) active.remove(task.scheduler);
+        if (task.scheduler.tasks.isEmpty()) deactivate(task.scheduler);
     }
 
     private Owner owner(Plugin plugin) {
@@ -195,7 +211,8 @@ public final class EntitySchedulerService implements AutoCloseable {
                 if (retired || closed) return null;
                 Owner owner = owner(plugin);
                 Task task = new Task(this, owner, run, retiredCallback, deadline(clock, delay), period, ++sequence);
-                tasks.add(task); queue.add(task); owner.tasks.add(task); active.add(this);
+                tasks.add(task); task.enqueue(); owner.tasks.add(task);
+                if (active.add(this)) activeSnapshot = null;
                 if (owner.closed || owner.scope.isClosed() || !plugin.isEnabled()) task.cancel();
                 return task;
             }
@@ -204,11 +221,15 @@ public final class EntitySchedulerService implements AutoCloseable {
 
     private final class Task implements ScheduledTask {
         final BoundScheduler scheduler; final Owner owner; final long period, order;
-        Consumer<ScheduledTask> run; Runnable retired; long due;
+        Consumer<ScheduledTask> run; Runnable retired; long due; boolean queued;
         ExecutionState state = ExecutionState.IDLE;
         Task(BoundScheduler scheduler, Owner owner, Consumer<ScheduledTask> run, Runnable retired, long due, long period, long order) {
             this.scheduler = scheduler; this.owner = owner; this.run = run; this.retired = retired;
             this.due = due; this.period = period; this.order = order;
+        }
+        private void enqueue() {
+            scheduler.queue.add(this);
+            queued = true;
         }
         @Override public Plugin getOwningPlugin() { return owner.plugin; }
         @Override public boolean isRepeatingTask() { return period > 0; }
@@ -240,6 +261,7 @@ public final class EntitySchedulerService implements AutoCloseable {
             closed = true;
             for (Owner owner : List.copyOf(owners.values())) owner.close();
             active.clear();
+            activeSnapshot = null;
         }
     }
 }

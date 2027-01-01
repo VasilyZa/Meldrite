@@ -23,6 +23,8 @@ public final class FacadeContext implements AutoCloseable {
     private final Map<EntityHandle,EntityService.Identity> identities=new ConcurrentHashMap<>();
     // Location weakly references its world, so loaded worlds own their published facades.
     private final Map<WorldService.Reference,World> liveWorlds=new HashMap<>();
+    private List<WorldService.Reference> indexedWorlds;
+    private Map<NamespacedKey,List<WorldService.Reference>> worldsByKey;
     private FacadeFactory<Entity,World> factory;
     private boolean factoryUsed;
     private Function<BlockDelegate,org.bukkit.block.Block> blockCreator;
@@ -37,7 +39,7 @@ public final class FacadeContext implements AutoCloseable {
     public synchronized void installCreators(Function<EntityDelegate,Entity> entity,Function<EntityDelegate,Entity> player,Function<WorldDelegate,World> world){requireOpen();if(factoryUsed)throw new IllegalStateException("FACADE_FACTORY_ALREADY_USED");factory=new FacadeFactory<>(entities,worlds,entity,player,world);}
     public synchronized void installBlockCreator(Function<BlockDelegate,org.bukkit.block.Block> creator){requireOpen();if(factoryUsed)throw new IllegalStateException("FACADE_FACTORY_ALREADY_USED");blockCreator=Objects.requireNonNull(creator);}
     public synchronized org.bukkit.block.Block block(BlockPosition position){available();factoryUsed=true;return factory.block(worlds.reference(position.world()),position,blockCreator);}
-    public Optional<Entity> entityForHandle(EntityHandle handle){available();EntityService.Identity identity=identities.get(handle);return identity==null||!entities.valid(identity)?Optional.empty():Optional.of(entity(identity));}
+    public Optional<Entity> entityForHandle(EntityHandle handle){available();EntityService.Identity identity=identities.get(handle);return identity==null||!entities.valid(identity)?Optional.empty():Optional.of(resolveEntity(identity));}
     public ServerInfo info(){return info;}public Server server(){return server;}public boolean primaryThread(){return execution.isPrimaryThread();}
     public synchronized void installEntitySchedulers(dev.meldrite.paper.scheduler.EntitySchedulerService service){requireOpen();if(entitySchedulers!=null)throw new IllegalStateException("ENTITY_SCHEDULERS_ALREADY_INSTALLED");entitySchedulers=Objects.requireNonNull(service);}
     public io.papermc.paper.threadedregions.scheduler.EntityScheduler entityScheduler(java.util.function.BooleanSupplier present,boolean retired){requireOpen();var service=entitySchedulers;if(service==null)throw new IllegalStateException("ENTITY_SCHEDULERS_NOT_INSTALLED");return service.create(present,retired);}
@@ -86,7 +88,30 @@ public final class FacadeContext implements AutoCloseable {
     }
     public boolean entitiesReady(){return worldsReady&&!closed;}
     public synchronized void markWorldsReady(){worlds.requirePrimary();if(closed)throw new IllegalStateException("FACADE_CONTEXT_CLOSED");worldsReady=true;}
-    public synchronized Entity entity(EntityService.Identity identity){requireOpen();identities.put(identity.handle(),identity);factoryUsed=true;return factory.entity(identity);}
+    public synchronized Entity entity(EntityService.Identity identity){
+        requireOpen();
+        factoryUsed=true;
+        var facade=factory.entity(identity);
+        // The event gateway can describe a player with id 0 after the native path
+        // published it. Keep the binding of the actual cached wrapper in the index.
+        var published = facade instanceof EntityAdapter entity ? entity.delegate.identity()
+                : facade instanceof PlayerAdapter player ? player.delegate.identity() : identity;
+        if (!published.handle().equals(identity.handle()) || !published.world().equals(identity.world())
+                || published.player() != identity.player()) throw new IllegalStateException("ENTITY_FACADE_IDENTITY_MISMATCH");
+        identities.put(identity.handle(),published);
+        return facade;
+    }
+    // Lookups on a snapshot of the index must never publish a retired binding again.
+    private synchronized Entity resolveEntity(EntityService.Identity identity){requireOpen();return factory.entity(identity);}
+    synchronized void retireIdentity(EntityService.Identity identity) {
+        // A callback may have rebound the same handle, even to an equal record.
+        if (identities.get(identity.handle()) == identity) identities.remove(identity.handle());
+    }
+    synchronized void restoreIdentity(EntityDelegate delegate) {
+        if (closed || !delegate.valid()) return;
+        var identity = delegate.identity();
+        identities.putIfAbsent(identity.handle(),identity);
+    }
     public synchronized Entity projectEntity(EntityHandle handle,int nativeId,boolean player,String name){
         available();worlds.requirePrimary();
         long generation = (long) nativeId + 1;
@@ -102,7 +127,7 @@ public final class FacadeContext implements AutoCloseable {
         var previous=delegate.identity();
         var replacement=new EntityService.Identity(handle,worlds.reference(handle.world()),nativeId,previous.player(),name);
         factory.rebind(delegate,replacement,facade);
-        identities.remove(previous.handle(),previous);identities.put(handle,replacement);
+        retireIdentity(previous);identities.put(handle,replacement);
     }
     public Entity spawn(WorldDelegate delegate,Location location,EntityType type){
         available();Objects.requireNonNull(location);Objects.requireNonNull(type);var reference=delegate.reference();
@@ -110,28 +135,47 @@ public final class FacadeContext implements AutoCloseable {
         if(!type.isSpawnable())throw new IllegalArgumentException("UNSPAWNABLE_ENTITY_TYPE: "+type);
         var key=type.getKey();var identity=entities.spawn(reference,new ResourceKey("minecraft","entity_type",key.getNamespace(),key.getKey()),dev.meldrite.paper.entity.EntityProjection.position(reference.key(),location));return entity(identity);
     }
-    public synchronized World world(WorldService.Reference reference){requireOpen();if(!worlds.valid(reference))throw new IllegalStateException("STALE_HANDLE: "+reference.key());factoryUsed=true;return liveWorlds.computeIfAbsent(reference,factory::world);}
+    public synchronized World world(WorldService.Reference reference){
+        requireOpen();
+        if(!worlds.valid(reference))throw new IllegalStateException("STALE_HANDLE: "+reference.key());
+        World current=liveWorlds.get(reference);
+        if(current!=null)return current;
+        factoryUsed=true;
+        return liveWorlds.computeIfAbsent(reference,factory::world);
+    }
     public NamespacedKey key(WorldService.Reference reference){ResourceKey key=reference.key().key();return new NamespacedKey(key.entryNamespace(),key.entryPath());}
     private void requireOpen(){if(closed)throw new IllegalStateException("FACADE_CONTEXT_CLOSED");}
     private void available(){requireOpen();if(!worldsReady)throw new IllegalStateException("PHASE_UNAVAILABLE: worlds are not ready");}
     public List<World> worlds(){requireOpen();return worlds.worlds().stream().map(this::world).toList();}
-    public List<Entity> entities(WorldService.Reference reference){available();if(!worlds.valid(reference))throw new IllegalStateException("STALE_HANDLE: "+reference.key());return identities.values().stream().filter(identity->identity.world().equals(reference)&&entities.valid(identity)).sorted(Comparator.comparing(i->i.handle().uuid())).map(this::entity).filter(Entity::isValid).toList();}
+    public List<Entity> entities(WorldService.Reference reference){available();if(!worlds.valid(reference))throw new IllegalStateException("STALE_HANDLE: "+reference.key());return identities.values().stream().filter(identity->identity.world().equals(reference)&&entities.valid(identity)).sorted(Comparator.comparing(i->i.handle().uuid())).map(this::resolveEntity).filter(Entity::isValid).toList();}
     public World worldByName(String name){requireOpen();return uniqueWorld(worlds.worlds().stream().filter(world->world.name().equalsIgnoreCase(name)).toList(),"AMBIGUOUS_WORLD_NAME");}
     public World worldByUid(UUID uid){requireOpen();return uniqueWorld(worlds.worlds().stream().filter(world->world.uid().equals(uid)).toList(),"AMBIGUOUS_WORLD_UID");}
-    public World worldByKey(NamespacedKey key){requireOpen();return uniqueWorld(worlds.worlds().stream().filter(world->key(world).equals(key)).toList(),"AMBIGUOUS_WORLD_KEY");}
+    public synchronized World worldByKey(NamespacedKey key){
+        requireOpen();
+        var snapshot=worlds.worlds();
+        if(indexedWorlds!=snapshot){
+            // Distinct registry keys can project to the same Bukkit namespace and path.
+            worldsByKey=snapshot.stream().collect(java.util.stream.Collectors.groupingBy(this::key));
+            indexedWorlds=snapshot;
+        }
+        return uniqueWorld(worldsByKey.getOrDefault(key,List.of()),"AMBIGUOUS_WORLD_KEY");
+    }
     private World uniqueWorld(List<WorldService.Reference> matches,String ambiguity){if(matches.size()>1)throw new IllegalStateException(ambiguity);return matches.isEmpty()?null:world(matches.get(0));}
-    private List<EntityService.Identity> matching(UUID uuid,boolean player){available();return identities.values().stream().filter(identity->identity.handle().uuid().equals(uuid)&&(!player||identity.player())&&entities.valid(identity)&&entity(identity).isValid()).toList();}
-    public Entity entityByUuid(UUID uuid){var matches=matching(uuid,false);if(matches.size()>1)throw new IllegalStateException("AMBIGUOUS_ENTITY_IDENTITY: "+uuid);return matches.isEmpty()?null:entity(matches.get(0));}
-    public Player playerByUuid(UUID uuid){var matches=matching(uuid,true);if(matches.size()>1)throw new IllegalStateException("AMBIGUOUS_PLAYER_IDENTITY: "+uuid);return matches.isEmpty()?null:(Player)entity(matches.get(0));}
-    public Player playerExact(String name){available();var matches=identities.values().stream().filter(identity->identity.player()&&identity.name().equalsIgnoreCase(name)&&entities.valid(identity)&&entity(identity).isValid()).toList();if(matches.size()>1)throw new IllegalStateException("AMBIGUOUS_PLAYER_NAME: "+name);return matches.isEmpty()?null:(Player)entity(matches.get(0));}
-    public Collection<? extends Player> players(){available();return identities.values().stream().filter(identity->identity.player()&&entities.valid(identity)).sorted(Comparator.comparing(i->i.handle().uuid())).map(identity->(Player)entity(identity)).filter(Entity::isValid).toList();}
+    private List<EntityService.Identity> matching(UUID uuid,boolean player){available();return identities.values().stream().filter(identity->identity.handle().uuid().equals(uuid)&&(!player||identity.player())&&entities.valid(identity)&&resolveEntity(identity).isValid()).toList();}
+    public Entity entityByUuid(UUID uuid){var matches=matching(uuid,false);if(matches.size()>1)throw new IllegalStateException("AMBIGUOUS_ENTITY_IDENTITY: "+uuid);return matches.isEmpty()?null:resolveEntity(matches.get(0));}
+    public Player playerByUuid(UUID uuid){var matches=matching(uuid,true);if(matches.size()>1)throw new IllegalStateException("AMBIGUOUS_PLAYER_IDENTITY: "+uuid);return matches.isEmpty()?null:(Player)resolveEntity(matches.get(0));}
+    public Player playerExact(String name){available();var matches=identities.values().stream().filter(identity->identity.player()&&identity.name().equalsIgnoreCase(name)&&entities.valid(identity)&&resolveEntity(identity).isValid()).toList();if(matches.size()>1)throw new IllegalStateException("AMBIGUOUS_PLAYER_NAME: "+name);return matches.isEmpty()?null:(Player)resolveEntity(matches.get(0));}
+    public Collection<? extends Player> players(){available();return identities.values().stream().filter(identity->identity.player()&&entities.valid(identity)).sorted(Comparator.comparing(i->i.handle().uuid())).map(identity->(Player)resolveEntity(identity)).filter(Entity::isValid).toList();}
     public void remove(EntityDelegate delegate) {
         var identity = delegate.identity();
         delegate.remove();
         // Native removal can run lifecycle callbacks that rebind this facade.
-        if (delegate.identity() == identity) {
-            identities.remove(identity.handle());
-            factory.invalidateEntity(identity);
+        synchronized (this) {
+            var current = identities.get(identity.handle());
+            if (delegate.identity() == identity && (current == null || current == identity)) {
+                identities.remove(identity.handle());
+                factory.invalidateEntity(identity);
+            }
         }
     }
     public synchronized void unload(WorldService.Reference reference){worlds.requirePrimary();liveWorlds.remove(reference);identities.entrySet().removeIf(entry->entry.getValue().world().equals(reference));factory.unload(reference);}
@@ -142,7 +186,7 @@ public final class FacadeContext implements AutoCloseable {
         finally{
             closed=true;
             try{for(var reference:worlds.worlds())unload(reference);}
-            finally{liveWorlds.clear();identities.clear();playerAudiences.clear();}
+            finally{liveWorlds.clear();indexedWorlds=null;worldsByKey=null;identities.clear();playerAudiences.clear();}
         }
     }
 }

@@ -18,6 +18,8 @@ public final class SectionCollisionData {
 
     public static int rebuild(PalettedContainer<BlockState> container, long[] result) {
         if (result.length != 128) throw new IllegalArgumentException("A section needs 128 collision words");
+        // Paper metadata is required even when the optimized palette reader is disabled.
+        if (!PerformanceSettings.COLLISION_CACHE) return scalar(container, result);
         // Read the volatile data only once so palette and storage always belong together.
         var data = container.data;
         var palette = data.palette();
@@ -25,16 +27,19 @@ public final class SectionCollisionData {
         int size = palette.getSize();
         // A global ID palette can contain many more states than this section. Do not scan it all.
         if (size < 1 || size > 256 || storage.getSize() != 4096) return scalar(container, result);
+        if (size == 1) {
+            BlockState state = palette.valueFor(0);
+            long behavior = ((NativeBlockStateCacheAccess) state).getBlockCollisionBehavior();
+            if (behavior < 0 || behavior > 3) return scalar(container, result);
+            Arrays.fill(result, 0x5555555555555555L * behavior);
+            return special(state) ? 4096 : 0;
+        }
         int[] metadata = new int[size];
         for (int i = 0; i < size; i++) {
             BlockState state = palette.valueFor(i);
             long behavior = ((NativeBlockStateCacheAccess) state).getBlockCollisionBehavior();
             if (behavior < 0 || behavior > 3) return scalar(container, result);
             metadata[i] = (int) behavior | (special(state) ? 4 : 0);
-        }
-        if (size == 1) {
-            Arrays.fill(result, 0x5555555555555555L * (metadata[0] & 3));
-            return (metadata[0] & 4) == 0 ? 0 : 4096;
         }
         Scratch cached = SCRATCH.get();
         Scratch scratch = cached.busy ? new Scratch() : cached;

@@ -3,6 +3,8 @@ package dev.meldrite.v1201.hook;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import dev.meldrite.v1201.compat.NativeEntityExtensions;
 import dev.meldrite.v1201.compat.NativeEntityToggleEvents;
 import dev.meldrite.v1201.compat.NativeGameModeChanges;
@@ -48,6 +50,7 @@ public abstract class PlayerNetworkEventsMixin {
     @Shadow @Final private MinecraftServer server;
     @Unique private final NativePlayerMovement meldrite$movement = new NativePlayerMovement();
     @Unique private Location meldrite$packetFrom;
+    @Unique private Location meldrite$moveBuffer;
 
     // Vanilla has already validated and acknowledged this packet and queued it on
     // the server thread. Preserve its parse/signature/execution path when unchanged.
@@ -125,37 +128,50 @@ public abstract class PlayerNetworkEventsMixin {
     }
 
     @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V", shift = At.Shift.AFTER), require = 1)
-    private void meldrite$captureMoveOrigin(ServerboundMovePlayerPacket packet, CallbackInfo callback) {
+    private void meldrite$captureMoveOrigin(ServerboundMovePlayerPacket packet, CallbackInfo callback,
+            @Share("meldrite$moveOrigin") LocalRef<Location> captured) {
         meldrite$packetFrom = null;
         if (PlayerMoveEvent.getHandlerList().getRegisteredListeners().length == 0) {
             meldrite$movement.reset();
             return;
         }
         if (!player.wonGame && !player.isRemoved()) {
-            meldrite$packetFrom = NativeEntityExtensions.bukkit(player).getLocation();
+            var facade = NativeEntityExtensions.bukkit(player);
+            Location buffer = meldrite$moveBuffer;
+            meldrite$moveBuffer = null;
+            meldrite$packetFrom = buffer == null ? facade.getLocation() : facade.getLocation(buffer);
+            captured.set(meldrite$packetFrom);
         }
     }
 
     // Both accepted walking and mounted look packets commit their final position
     // here. Rejected, invalid and unacknowledged packets never fire a move event.
     @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;absMoveTo(DDDFF)V"), cancellable = true, require = 1)
-    private void meldrite$moveEvent(ServerboundMovePlayerPacket packet, CallbackInfo callback) {
-        Location before = meldrite$packetFrom;
-        if (before == null) return;
-        var facade = (Player) NativeEntityExtensions.bukkit(player);
-        Location to = before.clone();
-        if (!player.isPassenger()) {
-            to.setX(packet.getX(before.getX()));
-            to.setY(packet.getY(before.getY()));
-            to.setZ(packet.getZ(before.getZ()));
+    private void meldrite$moveEvent(ServerboundMovePlayerPacket packet, CallbackInfo callback,
+            @Share("meldrite$moveOrigin") LocalRef<Location> captured) {
+        Location before = captured.get();
+        if (before == null || meldrite$packetFrom == null) return;
+        // Native validation can dispatch another packet before this one reaches its commit.
+        if (before != meldrite$packetFrom) {
+            callback.cancel();
+            return;
         }
-        to.setYaw(packet.getYRot(before.getYaw()));
-        to.setPitch(packet.getXRot(before.getPitch()));
-        // Collision validation temporarily moved the native entity. Listeners
-        // must observe the original position, just as in CraftBukkit.
-        player.absMoveTo(before.getX(), before.getY(), before.getZ(), before.getYaw(), before.getPitch());
-        if (!meldrite$movement.move(facade, before, to,
-                from -> NativeEntityExtensions.teleport((ServerGamePacketListenerImpl) (Object) this, from))) callback.cancel();
+        try {
+            var facade = (Player) NativeEntityExtensions.bukkit(player);
+            boolean mounted = player.isPassenger();
+            double x = mounted ? before.getX() : packet.getX(before.getX());
+            double y = mounted ? before.getY() : packet.getY(before.getY());
+            double z = mounted ? before.getZ() : packet.getZ(before.getZ());
+            float yaw = packet.getYRot(before.getYaw());
+            float pitch = packet.getXRot(before.getPitch());
+            // Collision validation temporarily moved the native entity. Listeners
+            // must observe the original position, just as in CraftBukkit.
+            player.absMoveTo(before.getX(), before.getY(), before.getZ(), before.getYaw(), before.getPitch());
+            if (!meldrite$movement.move(facade, before, x, y, z, yaw, pitch,
+                    from -> NativeEntityExtensions.teleport((ServerGamePacketListenerImpl) (Object) this, from))) callback.cancel();
+        } finally {
+            meldrite$moveBuffer = before;
+        }
     }
 
     @Inject(method = "teleport(DDDFFLjava/util/Set;)V", at = @At("TAIL"), require = 1)

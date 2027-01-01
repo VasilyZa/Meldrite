@@ -26,6 +26,8 @@ public interface PaperEntityAccess {
     void meldrite$setPersistent(boolean persistent);
     boolean meldrite$isTracked();
     void meldrite$setTracked(boolean tracked);
+    long meldrite$trackingOrder();
+    void meldrite$setTrackingOrder(long order);
     CraftPersistentDataContainer meldrite$getPersistentDataContainer();
     CraftEntity meldrite$getCachedBukkitEntity();
     void meldrite$setCachedBukkitEntity(CraftEntity entity);
