@@ -87,12 +87,22 @@ public final class NativeNaturalBlockEvents {
     public static boolean physics(Level level, BlockPos pos, BlockState state, BlockPos source) {
         if (!enabled(level)) return true;
         ServerLevel world = (ServerLevel) level;
+        if (BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            // No plugin can mutate the observations in this branch. Keep the loaded,
+            // canonical-world and reentrant-target guards without building a snapshot.
+            NativeEntityExtensions.requireThread(world);
+            if (!NativeNaturalBlockState.loaded(world, pos) || (source != null && !NativeNaturalBlockState.loaded(world, source))
+                    || world.getServer().getLevel(world.dimension()) != world
+                    || NativeEntityExtensions.world(world).getHandle() != world
+                    || world.getBlockState(pos) != state) return false;
+            var active = ACTIVE.get();
+            return active == null || !active.contains(new Target(world, pos));
+        }
         var watch = NativeNaturalBlockState.watch(world, pos, source);
         if (watch == null || watch.before() != state) return false;
         Target key = new Target(world, pos.immutable());
         if (!enter(key)) return false;
         try {
-            if (BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length == 0) return watch.unchanged();
             var facade = watch.facade();
             var event = new BlockPhysicsEvent(facade.getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
                     CraftBlockData.fromData(state),

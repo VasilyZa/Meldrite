@@ -74,10 +74,15 @@ public final class NativeLimitedRegionLiveEntities {
             Executor primary, Supplier<CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>> original) {
         if (status != ChunkStatus.FEATURES || !NativeBlockPopulation.hasRegionPopulators(level)) return original.get();
         ChunkAccess center = dependencies.get(dependencies.size() / 2);
-        List<ChunkAccess> neighbours = dependencies.stream().filter(chunk ->
-                Math.abs((long) chunk.getPos().x - center.getPos().x) <= 1
-                        && Math.abs((long) chunk.getPos().z - center.getPos().z) <= 1).toList();
-        if (neighbours.stream().noneMatch(chunk -> liveChunk(chunk) != null)) return original.get();
+        List<ChunkAccess> neighbours = new ArrayList<>(9);
+        boolean hasLive = false;
+        for (ChunkAccess chunk : dependencies) {
+            if (Math.abs((long) chunk.getPos().x - center.getPos().x) > 1
+                    || Math.abs((long) chunk.getPos().z - center.getPos().z) > 1) continue;
+            neighbours.add(chunk);
+            hasLive |= liveChunk(chunk) != null;
+        }
+        if (!hasLive) return original.get();
         // This executor is pumped by ChunkMap's managedBlock loop when the server waits for generation.
         return CompletableFuture.supplyAsync(() -> new Context(level, center, neighbours), primary)
                 .thenComposeAsync(context -> {

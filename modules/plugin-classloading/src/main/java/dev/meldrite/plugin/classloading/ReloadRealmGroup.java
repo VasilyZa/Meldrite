@@ -48,10 +48,10 @@ final class ReloadRealmGroup {
         pending.clear();
         return finish;
     }
-    private static void closeResources(List<PluginRealm> realms) throws IOException {
+    private void closeResources(List<PluginRealm> realms) throws IOException {
         IOException aggregate = null;
         Collections.reverse(realms);
-        for (var realm : realms) try { realm.closeResources(); }
+        for (var realm : realms) try { realm.finishReload(this); }
         catch (IOException | RuntimeException | Error failure) {
             if (aggregate == null) aggregate = new IOException("RELOAD_REALM_CLOSE_FAILED");
             aggregate.addSuppressed(failure);

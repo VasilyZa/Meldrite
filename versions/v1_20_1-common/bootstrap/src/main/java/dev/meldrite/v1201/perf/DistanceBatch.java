@@ -14,12 +14,36 @@ public final class DistanceBatch {
     }
     private DistanceBatch() { }
     private static long key(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
-    public static boolean[][] tracking(double[] entityX, double[] entityZ, int[] range,
+    // Each row has exclusive words; each segment stays well below a G1 humongous allocation.
+    static final class Nearby {
+        private static final int SEGMENT_SHIFT = 12;
+        private static final int SEGMENT_WORDS = 1 << SEGMENT_SHIFT;
+        private final int stride;
+        private final long[][] segments;
+
+        Nearby(int entities, int players) {
+            stride = Math.toIntExact(((long) players + 63) >>> 6);
+            int size = Math.multiplyExact(stride, entities);
+            segments = new long[(int) (((long) size + SEGMENT_WORDS - 1) >>> SEGMENT_SHIFT)][];
+            for (int i = 0; i < segments.length; i++)
+                segments[i] = new long[Math.min(SEGMENT_WORDS, size - (i << SEGMENT_SHIFT))];
+        }
+        void set(int row, int player) {
+            int word = row * stride + (player >>> 6);
+            segments[word >>> SEGMENT_SHIFT][word & (SEGMENT_WORDS - 1)] |= 1L << (player & 63);
+        }
+        boolean get(int row, int player) {
+            int word = row * stride + (player >>> 6);
+            return (segments[word >>> SEGMENT_SHIFT][word & (SEGMENT_WORDS - 1)] & (1L << (player & 63))) != 0;
+        }
+    }
+
+    static Nearby tracking(double[] entityX, double[] entityZ, int[] range,
                                         double[] playerX, double[] playerZ, int[] viewDistance) {
         if (entityX.length != entityZ.length || entityX.length != range.length
                 || playerX.length != playerZ.length || playerX.length != viewDistance.length)
             throw new IllegalArgumentException("Position snapshot dimensions differ");
-        boolean[][] result = new boolean[entityX.length][playerX.length];
+        Nearby result = new Nearby(entityX.length, playerX.length);
         if (playerX.length == 0) return result;
         double[] limits = new double[playerX.length];
         int[] indices = new int[playerX.length];
@@ -35,10 +59,10 @@ public final class DistanceBatch {
             indices[i] = i;
         }
         if (!gridSafe) {
-            ComputeService.forEach(entityX.length, 128, (from, to) -> {
+            ComputeService.forEach(entityX.length, Math.max(128, 32_768 / playerX.length), (from, to) -> {
                 for (int entity = from; entity < to; entity++)
                     KERNEL.nearby(entityX[entity], entityZ[entity], range[entity], playerX, playerZ, limits,
-                            indices, 0, playerX.length, result[entity]);
+                            indices, 0, playerX.length, result, entity);
             });
             return result;
         }
@@ -62,14 +86,14 @@ public final class DistanceBatch {
             packedLimits[destination] = limits[player]; indices[destination] = player;
         }
         final int maxView = maximumView;
-        ComputeService.forEach(entityX.length, 128, (from, to) -> {
+        ComputeService.forEach(entityX.length, Math.max(128, 32_768 / playerX.length), (from, to) -> {
             for (int entity = from; entity < to; entity++) {
                 double ex = entityX[entity], ez = entityZ[entity];
                 int limit = Math.min(range[entity], maxView * 16);
                 if (limit < 0 || !Double.isFinite(ex) || !Double.isFinite(ez)
                         || Math.abs(ex) >= 1.0e9 || Math.abs(ez) >= 1.0e9) {
                     KERNEL.nearby(ex, ez, range[entity], packedX, packedZ, packedLimits,
-                            indices, 0, playerX.length, result[entity]);
+                            indices, 0, playerX.length, result, entity);
                     continue;
                 }
                 int minX = (int) Math.floor(Math.nextDown(ex - limit) / CELL), maxX = (int) Math.floor(Math.nextUp(ex + limit) / CELL);
@@ -80,14 +104,14 @@ public final class DistanceBatch {
                 if (VECTOR_LANES > 1 && playerX.length <= VECTOR_LANES * 64
                         && visitedCells * VECTOR_LANES * 2 >= playerX.length) {
                     KERNEL.nearby(ex, ez, range[entity], packedX, packedZ, packedLimits,
-                            indices, 0, playerX.length, result[entity]);
+                            indices, 0, playerX.length, result, entity);
                     continue;
                 }
                 for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) {
                     Cell players = grid.get(key(x, z));
                     if (players != null)
                         KERNEL.nearby(ex, ez, range[entity], packedX, packedZ, packedLimits,
-                                indices, players.from, players.to, result[entity]);
+                                indices, players.from, players.to, result, entity);
                 }
             }
         });
