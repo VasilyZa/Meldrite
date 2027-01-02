@@ -556,38 +556,66 @@ public final class NativeLimitedRegionHangingPlacement {
         }
 
         void requireUnchanged(LevelChunk source) {
-            TerrainSnapshot current = new TerrainSnapshot(source);
-            if (status != current.status || highestStatus != current.highestStatus
-                    || lightCorrect != current.lightCorrect || maxLightLevel != current.maxLightLevel
-                    || !saved.equals(current.saved) || !pending.equals(current.pending)
-                    || !heightmaps.keySet().equals(current.heightmaps.keySet())
-                    || sections.length != current.sections.length) throw terrainConflict();
-            for (var entry : heightmaps.entrySet()) {
-                if (!Arrays.equals(entry.getValue(), current.heightmaps.get(entry.getKey()))) throw terrainConflict();
+            if (!source.getLevel().getServer().isSameThread()) {
+                throw new IllegalStateException("GENERATION_ENTITY_HANGING_TERRAIN_SNAPSHOT_WRONG_THREAD");
             }
+            var current = source.getSections();
+            if (status != source.getStatus() || highestStatus != source.getHighestGeneratedStatus()
+                    || lightCorrect != source.isLightCorrect() || maxLightLevel != source.getMaxLightLevel()
+                    || sections.length != current.length) throw terrainConflict();
+            int heights = 0;
+            for (var entry : source.getHeightmaps()) {
+                if (!Arrays.equals(heightmaps.get(entry.getKey()), entry.getValue().getRawData())) throw terrainConflict();
+                heights++;
+            }
+            if (heights != heightmaps.size()) throw terrainConflict();
+            // Compare directly against the primary-owned chunk. No second detached terrain copy.
             for (int index = 0; index < sections.length; index++) {
                 LevelChunkSection before = sections[index];
-                LevelChunkSection after = current.sections[index];
-                for (int x = 0; x < 16; x++) {
-                    for (int y = 0; y < 16; y++) {
-                        for (int z = 0; z < 16; z++) {
-                            if (before.getBlockState(x, y, z) != after.getBlockState(x, y, z)) throw terrainConflict();
-                        }
+                LevelChunkSection after = current[index];
+                if (!sameEncoding(before.getStates(), after.getStates())) {
+                    for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                        if (before.getBlockState(x, y, z) != after.getBlockState(x, y, z)) throw terrainConflict();
                     }
                 }
-                for (int x = 0; x < 4; x++) {
-                    for (int y = 0; y < 4; y++) {
-                        for (int z = 0; z < 4; z++) {
-                            if (before.getNoiseBiome(x, y, z) != after.getNoiseBiome(x, y, z)) throw terrainConflict();
-                        }
-                    }
+                for (int y = 0; y < 4; y++) for (int z = 0; z < 4; z++) for (int x = 0; x < 4; x++) {
+                    if (before.getNoiseBiome(x, y, z) != after.getNoiseBiome(x, y, z)) throw terrainConflict();
                 }
             }
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    if (sky.getLowestSourceY(x, z) != current.sky.getLowestSourceY(x, z)) throw terrainConflict();
-                }
+            var currentSky = source.getSkyLightSources();
+            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                if (sky.getLowestSourceY(x, z) != currentSky.getLowestSourceY(x, z)) throw terrainConflict();
             }
+            var positions = source.getBlockEntitiesPos();
+            var liveEntities = source.getBlockEntities();
+            if (positions.size() != saved.size()) throw terrainConflict();
+            for (BlockPos block : positions) {
+                var packed = source.getBlockEntityNbt(block);
+                if (!java.util.Objects.equals(pending.get(block), packed)) throw terrainConflict();
+                var original = liveEntities.get(block);
+                if (original != null && original.isRemoved()) throw terrainConflict();
+                var tag = original == null ? packed : original.saveWithFullMetadata();
+                if (tag == null || !BlockEntity.getPosFromTag(tag).equals(block)) throw terrainConflict();
+                if (original == null) tag = tag.copy(); // Never alter the native pending NBT.
+                tag.putBoolean("keepPacked", original == null);
+                if (!tag.equals(saved.get(block))) throw terrainConflict();
+            }
+            if (status != source.getStatus()) throw terrainConflict();
+        }
+
+        private static boolean sameEncoding(net.minecraft.world.level.chunk.PalettedContainer<BlockState> before,
+                                            net.minecraft.world.level.chunk.PalettedContainer<BlockState> after) {
+            var a = before.data;
+            var b = after.data;
+            if (a.storage().getBits() != b.storage().getBits()
+                    || !Arrays.equals(a.storage().getRaw(), b.storage().getRaw())) return false;
+            var ap = a.palette();
+            var bp = b.palette();
+            if (ap == bp) return true;
+            int size = ap.getSize();
+            if (size > 256 || size != bp.getSize()) return false;
+            for (int i = 0; i < size; i++) if (ap.valueFor(i) != bp.valueFor(i)) return false;
+            return true;
         }
 
         private IllegalStateException terrainConflict() {

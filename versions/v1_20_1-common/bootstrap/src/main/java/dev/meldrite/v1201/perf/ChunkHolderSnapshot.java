@@ -6,6 +6,10 @@ import dev.meldrite.scheduler.ComputeService;
 public final class ChunkHolderSnapshot {
     // Below ~5 MiB of array data, native clone avoids worker dispatch overhead.
     public static final int PARALLEL_THRESHOLD = 262_144;
+    private static final int MAX_PARALLEL_ARRAY_LENGTH = 1 << 20;
+    private static final java.util.concurrent.atomic.LongAdder COPIED_BYTES = new java.util.concurrent.atomic.LongAdder();
+    private static final java.util.concurrent.atomic.LongAdder PARALLEL_COPIES = new java.util.concurrent.atomic.LongAdder();
+    private static final java.util.concurrent.atomic.LongAdder LARGE_CLONES = new java.util.concurrent.atomic.LongAdder();
     private static final ThreadLocal<Integer> DEPTH = new ThreadLocal<>();
 
     private ChunkHolderSnapshot() { }
@@ -26,13 +30,29 @@ public final class ChunkHolderSnapshot {
     }
 
     public static boolean shouldCopy(int length) {
-        if (!PerformanceSettings.SNAPSHOT_COPY || length < PARALLEL_THRESHOLD) return false;
+        if (length < PARALLEL_THRESHOLD) return false;
         Integer depth = DEPTH.get();
-        return depth != null && depth > 0;
+        if (depth == null || depth <= 0) return false;
+        if (!PerformanceSettings.SNAPSHOT_COPY || length > MAX_PARALLEL_ARRAY_LENGTH || ComputeService.parallelism() < 2) {
+            LARGE_CLONES.increment();
+            return false;
+        }
+        var vm = Runtime.getRuntime();
+        if (vm.maxMemory() - (vm.totalMemory() - vm.freeMemory()) < 64L * length) {
+            LARGE_CLONES.increment();
+            return false;
+        }
+        return true;
+    }
+
+    public static String statistics() {
+        return "holder snapshots: parallel copies=" + PARALLEL_COPIES.sum() + ", primitive bytes=" + COPIED_BYTES.sum()
+                + ", large native clones=" + LARGE_CLONES.sum();
     }
 
     public static long[] copy(long[] source) {
-        if (!shouldCopy(source.length)) return source.clone();
+        PARALLEL_COPIES.increment();
+        COPIED_BYTES.add((long) source.length * Long.BYTES);
         long[] target = new long[source.length];
         ComputeService.forEach(source.length, 65_536,
                 (from, to) -> System.arraycopy(source, from, target, from, to - from));
@@ -40,7 +60,7 @@ public final class ChunkHolderSnapshot {
     }
 
     public static Object[] copy(Object[] source) {
-        if (!shouldCopy(source.length)) return source.clone();
+        PARALLEL_COPIES.increment();
         // Preserve the runtime component type, including mod-supplied array subclasses.
         Object[] target = (Object[]) java.lang.reflect.Array.newInstance(
                 source.getClass().getComponentType(), source.length);

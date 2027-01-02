@@ -104,6 +104,8 @@ public final class ParallelRangeExecutor implements AutoCloseable {
         finally { if (previous == null) IN_BATCH.remove(); else IN_BATCH.set(previous); }
     }
 
+    public int parallelism() { return parallelism; }
+
     public Statistics statistics() {
         return new Statistics(parallelism, executor.getPoolSize(), executor.getActiveCount(),
                 executor.getQueue().size(), queueCapacity, executor.getCompletedTaskCount(), callerFallbacks.sum());

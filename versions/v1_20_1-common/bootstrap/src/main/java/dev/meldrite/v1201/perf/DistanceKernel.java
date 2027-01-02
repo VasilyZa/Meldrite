@@ -4,14 +4,14 @@ package dev.meldrite.v1201.perf;
 interface DistanceKernel {
     default int lanes() { return 1; }
 
-    DistanceKernel SCALAR = (ex, ez, range, x, z, limits, indices, from, to, result) -> {
+    DistanceKernel SCALAR = (ex, ez, range, x, z, limits, indices, from, to, result, row) -> {
         for (int i = from; i < to; i++) {
             double dx = x[i] - ex, dz = z[i] - ez;
             double limit = Math.min(range, limits[i]);
-            result[indices[i]] = dx * dx + dz * dz <= limit * limit;
+            if (dx * dx + dz * dz <= limit * limit) result.set(row, indices[i]);
         }
     };
 
     void nearby(double ex, double ez, int range, double[] x, double[] z, double[] limits,
-                int[] indices, int from, int to, boolean[] result);
+                int[] indices, int from, int to, DistanceBatch.Nearby result, int row);
 }

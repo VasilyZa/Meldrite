@@ -47,8 +47,12 @@ public final class NativeBlockPopulation {
 
     public static boolean hasRegionPopulators(ServerLevel level) {
         var world = ((WorldBukkitAccess) level).meldrite$getBukkitWorld();
-        return world != null && List.copyOf(world.getPopulators()).stream()
-                .anyMatch(populator -> REGION_POPULATOR.get(populator.getClass()));
+        if (world == null) return false;
+        // CraftWorld's populator list is copy-on-write; iteration already has a stable snapshot.
+        for (BlockPopulator populator : world.getPopulators()) {
+            if (REGION_POPULATOR.get(populator.getClass())) return true;
+        }
+        return false;
     }
 
     public static void populate(WorldGenLevel access, ChunkAccess chunk) {

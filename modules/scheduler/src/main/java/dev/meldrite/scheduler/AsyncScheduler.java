@@ -120,6 +120,11 @@ public final class AsyncScheduler implements AutoCloseable {
         if (handle.cancelled()) group.cancel();
         return true;
     }
+    // A closed pool must be attempted once so the registered task gets the real rejection.
+    boolean canAttemptDispatch() {
+        synchronized (dispatchLock) { return closed || dispatchers < parallelism || queue.size() < capacity; }
+    }
+
     private boolean enqueue(Submission submission) {
         synchronized (dispatchLock) {
             if (closed) throw new RejectedExecutionException("ASYNC_SCHEDULER_CLOSED");

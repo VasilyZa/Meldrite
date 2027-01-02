@@ -57,15 +57,22 @@ public final class SpigotConfig {
         if (configFile == null) throw new IllegalArgumentException("configFile");
         try {
             ServerConfiguration store = ServerConfiguration.initialize(configFile.toPath().toAbsolutePath().normalize().getParent());
-            config = store.spigot();
-            version = getInt("config-version", 12);
-            config.set("config-version", version);
-            loadValues();
+            publish(store);
             store.save();
         } catch (IOException | RuntimeException failure) {
             logger().log(Level.SEVERE, "Could not load spigot.yml", failure);
             throw new IllegalStateException("SPIGOT_CONFIG_INIT_FAILED", failure);
         }
+    }
+
+    /** Reload already read the files; do not serialize and rewrite all three documents on the tick thread. */
+    public static synchronized void refreshFromDiskSnapshot(ServerConfiguration store) { publish(store); }
+
+    private static void publish(ServerConfiguration store) {
+        config = store.spigot();
+        version = getInt("config-version", 12);
+        config.set("config-version", version);
+        loadValues();
     }
 
     public static synchronized void readConfig(Class<?> ignored, Object instance) {

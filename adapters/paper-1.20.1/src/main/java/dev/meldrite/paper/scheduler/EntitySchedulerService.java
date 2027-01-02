@@ -4,6 +4,7 @@ import dev.meldrite.bridge.ExecutionPort;
 import dev.meldrite.plugin.classloading.PluginLoaderEngine;
 import dev.meldrite.plugin.classloading.PluginRealm;
 import dev.meldrite.plugin.spi.PluginScope;
+import dev.meldrite.scheduler.IndexedTaskQueue;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.*;
@@ -83,7 +84,7 @@ public final class EntitySchedulerService implements AutoCloseable {
                     if (bound.retired || !active.contains(bound)) continue;
                     bound.clock = Math.incrementExact(bound.clock);
                     while (!bound.queue.isEmpty() && bound.queue.peek().due <= bound.clock) {
-                        Task task = bound.queue.remove();
+                        Task task = bound.queue.poll();
                         task.queued = false;
                         due.add(task);
                     }
@@ -185,7 +186,7 @@ public final class EntitySchedulerService implements AutoCloseable {
     private final class BoundScheduler implements EntityScheduler {
         final BooleanSupplier present;
         final Set<Task> tasks = new LinkedHashSet<>();
-        final PriorityQueue<Task> queue = new PriorityQueue<>(Comparator.comparingLong((Task task) -> task.due).thenComparingLong(task -> task.order));
+        final IndexedTaskQueue<Task> queue = new IndexedTaskQueue<>(Comparator.comparingLong((Task task) -> task.due).thenComparingLong(task -> task.order));
         long clock; boolean retired;
         BoundScheduler(BooleanSupplier present, boolean retired) { this.present = present; this.retired = retired; }
         EntitySchedulerService service() { return EntitySchedulerService.this; }
@@ -219,7 +220,10 @@ public final class EntitySchedulerService implements AutoCloseable {
         }
     }
 
-    private final class Task implements ScheduledTask {
+    private final class Task implements ScheduledTask, IndexedTaskQueue.Task {
+        private int heapIndex = -1;
+        @Override public int heapIndex() { return heapIndex; }
+        @Override public void heapIndex(int index) { heapIndex = index; }
         final BoundScheduler scheduler; final Owner owner; final long period, order;
         Consumer<ScheduledTask> run; Runnable retired; long due; boolean queued;
         ExecutionState state = ExecutionState.IDLE;

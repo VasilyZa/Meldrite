@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntitySectionStorage;
+import net.minecraft.world.level.entity.EntityLookup;
 import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,10 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntitySpawnEventsMixin implements NativeEntitySectionAccess {
     @Shadow public abstract boolean isLoaded(UUID uuid);
     @Shadow @Final private EntitySectionStorage<?> sectionStorage;
+    @Shadow @Final private EntityLookup<?> visibleEntityStorage;
 
     @Override public EntitySectionStorage<?> meldrite$generationEntitySections() {
         return sectionStorage;
     }
+
+    @Override public int meldrite$visibleEntityCount() { return visibleEntityStorage.count(); }
 
     @Inject(method = {"autoSave", "saveAll"}, at = @At("HEAD"), require = 2)
     private void meldrite$guardFailedGenerationEdits(CallbackInfo callback) {

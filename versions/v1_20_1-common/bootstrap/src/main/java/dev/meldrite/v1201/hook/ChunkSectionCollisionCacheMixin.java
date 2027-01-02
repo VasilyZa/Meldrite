@@ -23,26 +23,36 @@ public abstract class ChunkSectionCollisionCacheMixin {
 
     protected int specialCollidingBlocks;
     private long[] knownBlockCollisionData;
+    @Unique private long meldrite$uniformCollisionWord;
 
-    public final boolean hasSpecialCollidingBlocks() { return specialCollidingBlocks != 0; }
+    public final synchronized boolean hasSpecialCollidingBlocks() { return specialCollidingBlocks != 0; }
 
     @Unique private static long meldrite$extractKnownBlockInfo(int blockIndex, long value) {
         return (value >>> ((blockIndex & 31) << 1)) & 3L;
     }
 
-    public final long getKnownBlockInfo(int blockIndex) {
-        return knownBlockCollisionData == null ? 0L : meldrite$extractKnownBlockInfo(blockIndex, knownBlockCollisionData[blockIndex >>> 5]);
+    public final synchronized long getKnownBlockInfo(int blockIndex) {
+        return meldrite$extractKnownBlockInfo(blockIndex, knownBlockCollisionData == null
+                ? meldrite$uniformCollisionWord : knownBlockCollisionData[blockIndex >>> 5]);
     }
 
-    public final long getKnownBlockInfoHorizontalRaw(int localY, int localZ) {
-        return knownBlockCollisionData == null ? 0L : knownBlockCollisionData[((localZ << 4) | (localY << 8)) >>> 5];
+    public final synchronized long getKnownBlockInfoHorizontalRaw(int localY, int localZ) {
+        return knownBlockCollisionData == null ? meldrite$uniformCollisionWord : knownBlockCollisionData[((localZ << 4) | (localY << 8)) >>> 5];
     }
 
     @Inject(method = "recalcBlockCounts", at = @At("RETURN"))
-    private void meldrite$rebuildCollisionData(CallbackInfo callback) {
+    private synchronized void meldrite$rebuildCollisionData(CallbackInfo callback) {
         specialCollidingBlocks = 0;
         if (nonEmptyBlockCount == 0) {
             knownBlockCollisionData = null;
+            meldrite$uniformCollisionWord = 0;
+            return;
+        }
+        int uniform = SectionCollisionData.uniform(states);
+        if (uniform >= 0) {
+            knownBlockCollisionData = null;
+            meldrite$uniformCollisionWord = 0x5555555555555555L * (uniform & 3);
+            specialCollidingBlocks = (uniform & 4) != 0 ? 4096 : 0;
             return;
         }
         // Both the scalar and palette paths overwrite every word, including newly empty lanes.
@@ -58,16 +68,21 @@ public abstract class ChunkSectionCollisionCacheMixin {
         updateKnownBlockInfo(x | (z << 4) | (y << 8), callback.getReturnValue(), state);
     }
 
-    public void updateKnownBlockInfo(int blockIndex, BlockState from, BlockState to) {
+    public synchronized void updateKnownBlockInfo(int blockIndex, BlockState from, BlockState to) {
         if (from != to) {
             if (meldrite$isSpecial(from)) --specialCollidingBlocks;
             if (meldrite$isSpecial(to)) ++specialCollidingBlocks;
         }
         if (nonEmptyBlockCount == 0) {
             knownBlockCollisionData = null;
+            meldrite$uniformCollisionWord = 0;
             return;
         }
-        if (knownBlockCollisionData == null) knownBlockCollisionData = new long[128];
+        if (knownBlockCollisionData == null) {
+            if (((NativeBlockStateCacheAccess) to).getBlockCollisionBehavior() == (meldrite$uniformCollisionWord & 3)) return;
+            knownBlockCollisionData = new long[128];
+            java.util.Arrays.fill(knownBlockCollisionData, meldrite$uniformCollisionWord);
+        }
         meldrite$setKnownBlockInfo(blockIndex, to);
     }
 

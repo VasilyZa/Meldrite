@@ -10,11 +10,22 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 public final class SectionCollisionData {
     private static final class Scratch {
         final int[] indices = new int[4096];
+        final int[] metadata = new int[256];
         boolean busy;
     }
     private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
 
     private SectionCollisionData() { }
+
+    /** Classification (two state bits + special flag) for genuinely uniform storage. */
+    public static int uniform(PalettedContainer<BlockState> container) {
+        if (!PerformanceSettings.COLLISION_CACHE) return -1;
+        var data = container.data;
+        if (data.storage().getBits() != 0 || data.palette().getSize() != 1) return -1;
+        BlockState state = data.palette().valueFor(0);
+        long behavior = ((NativeBlockStateCacheAccess) state).getBlockCollisionBehavior();
+        return behavior >= 0 && behavior <= 3 ? (int) behavior | (special(state) ? 4 : 0) : -1;
+    }
 
     public static int rebuild(PalettedContainer<BlockState> container, long[] result) {
         if (result.length != 128) throw new IllegalArgumentException("A section needs 128 collision words");
@@ -34,17 +45,17 @@ public final class SectionCollisionData {
             Arrays.fill(result, 0x5555555555555555L * behavior);
             return special(state) ? 4096 : 0;
         }
-        int[] metadata = new int[size];
-        for (int i = 0; i < size; i++) {
-            BlockState state = palette.valueFor(i);
-            long behavior = ((NativeBlockStateCacheAccess) state).getBlockCollisionBehavior();
-            if (behavior < 0 || behavior > 3) return scalar(container, result);
-            metadata[i] = (int) behavior | (special(state) ? 4 : 0);
-        }
         Scratch cached = SCRATCH.get();
         Scratch scratch = cached.busy ? new Scratch() : cached;
         scratch.busy = true;
         try {
+            var metadata = scratch.metadata;
+            for (int i = 0; i < size; i++) {
+                BlockState state = palette.valueFor(i);
+                long behavior = ((NativeBlockStateCacheAccess) state).getBlockCollisionBehavior();
+                if (behavior < 0 || behavior > 3) return scalar(container, result);
+                metadata[i] = (int) behavior | (special(state) ? 4 : 0);
+            }
             storage.unpack(scratch.indices);
             return CollisionDataPacking.pack(metadata, scratch.indices, result);
         } finally {

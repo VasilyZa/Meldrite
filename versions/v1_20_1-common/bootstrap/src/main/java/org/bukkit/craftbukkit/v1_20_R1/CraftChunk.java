@@ -101,7 +101,8 @@ public final class CraftChunk implements Chunk {
     }
     @Override public org.bukkit.ChunkSnapshot getChunkSnapshot() { return getChunkSnapshot(true, false, false); }
     @Override public org.bukkit.ChunkSnapshot getChunkSnapshot(boolean includeMaxBlockY, boolean includeBiome, boolean includeBiomeTemp) {
-        return new CraftChunkSnapshot(world, getHandle(), includeBiome, includeBiomeTemp);
+        dev.meldrite.v1201.compat.NativeEntityExtensions.requireThread(requireWorldServer());
+        return new CraftChunkSnapshot(world, getHandle(), includeMaxBlockY, includeBiome, includeBiomeTemp);
     }
     @Override public boolean isEntitiesLoaded() {
         return requireWorldServer().areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(x, z));

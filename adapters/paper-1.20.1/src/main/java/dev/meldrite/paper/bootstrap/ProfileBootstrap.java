@@ -231,12 +231,13 @@ public final class ProfileBootstrap implements AutoCloseable {
             org.bukkit.event.HandlerList.unregisterAll();
         }
     }
-    private void reload(Runnable clearPluginState, Runnable reloadResources, Runnable publishCommands) {
+    private void reload(Runnable validateReload, Runnable clearPluginState, Runnable reloadResources, Runnable publishCommands) {
         primary();
         if (closed || ((ServerAdapter) facade.server()).isStopping()) throw new IllegalStateException("PROFILE_STOPPING");
         if (!serverLoaded) throw new IllegalStateException("RELOAD_BEFORE_WORLDS_READY");
         if (reloading) throw new IllegalStateException("PLUGIN_RELOAD_REENTRANT");
         if (controller != null) controller.checkIdle();
+        validateReload.run();
         var manager = facade.server().getPluginManager();
         reloading = true;
         boolean pluginsChanged = false;
@@ -245,7 +246,7 @@ public final class ProfileBootstrap implements AutoCloseable {
             var configuration = dev.meldrite.paper.configuration.ServerConfiguration.current();
             reloadStage("configuration", () -> {
                 configuration.reload();
-                org.spigotmc.SpigotConfig.init(configuration.directory().resolve("spigot.yml").toFile());
+                org.spigotmc.SpigotConfig.refreshFromDiskSnapshot(configuration);
             });
             pluginsChanged = true;
             reloadStage("retire class loaders", engine::prepareReload);
@@ -409,6 +410,8 @@ public final class ProfileBootstrap implements AutoCloseable {
         return "Async: limit=" + background.threads() + ", active=" + background.active()
                 + ", queued=" + background.queued() + "/" + background.queueCapacity()
                 + ", completed=" + background.completed() + ", rejected=" + background.rejected()
+                + ", deferred=" + ticks.deferredCount() + ", oldest deferred ticks=" + ticks.oldestDeferredTicks()
+                + ", deferred retries=" + ticks.asyncRetries()
                 + " | Compute: lanes=" + compute.parallelism() + ", active=" + compute.active()
                 + ", queued=" + compute.queued() + "/" + compute.queueCapacity()
                 + ", completed=" + compute.completed() + ", caller fallbacks=" + compute.callerFallbacks()
@@ -565,8 +568,21 @@ public final class ProfileBootstrap implements AutoCloseable {
         @Override public io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler getGlobalRegionScheduler() { return runtime.paperScheduler; }
         @Override public org.bukkit.inventory.ItemFactory getItemFactory() { return runtime.itemFactory(); }
         @Override public org.bukkit.plugin.ServicesManager getServicesManager() { return runtime.services; }
-        @Override public void reload() { runtime.reload(this::clearPluginState, this::reloadServerResources, this::publishReloadedPlugins); }
+        @Override public void reload() { runtime.reload(this::validateReload, this::clearPluginState, this::reloadServerResources, this::publishReloadedPlugins); }
         /** Version-owned resources stay outside the shared plugin lifecycle. */
+        protected void validateReload() {
+            for (var world : getWorlds()) {
+                rejectPluginWorldCallback(world, world.getGenerator(), "generator");
+                rejectPluginWorldCallback(world, world.getBiomeProvider(), "biome provider");
+                for (var populator : world.getPopulators()) rejectPluginWorldCallback(world, populator, "populator");
+            }
+        }
+        private static void rejectPluginWorldCallback(org.bukkit.World world, Object callback, String kind) {
+            if (callback != null && callback.getClass().getClassLoader() instanceof dev.meldrite.plugin.classloading.PluginRealm realm) {
+                throw new IllegalStateException("PLUGIN_RELOAD_WORLD_CALLBACK: " + world.getName() + " uses " + kind
+                        + " from " + realm.pluginId() + "; unload the world or restart the server");
+            }
+        }
         protected void clearPluginState() { }
         protected void reloadServerResources() { }
         protected void publishReloadedPlugins() { syncCommands(); }

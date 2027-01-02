@@ -154,7 +154,10 @@ public final class NativeServerComposition implements AutoCloseable {
         if (started && coordinator.phase() == BootstrapCoordinator.Phase.READY) profile.tick();
     }
 
-    public String workerStatus() { return profile.workerStatus(); }
+    public String workerStatus() {
+        return profile.workerStatus() + "\n" + dev.meldrite.v1201.compat.NativePluginChannels.statistics()
+                + "\n" + dev.meldrite.v1201.perf.ChunkHolderSnapshot.statistics();
+    }
 
     @Override
     public void close() {

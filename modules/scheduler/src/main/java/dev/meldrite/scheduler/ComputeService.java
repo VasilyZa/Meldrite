@@ -26,6 +26,7 @@ public final class ComputeService {
         long reserve = Math.min(256L * 1024 * 1024, runtime.maxMemory() / 8);
         current.executor.forEach(length, headroom < reserve ? Integer.MAX_VALUE : minimumBatch, operation);
     }
+    public static int parallelism() { return work.executor.parallelism(); }
     public static int minimumBatch() { return work.minimumBatch; }
     public static ParallelRangeExecutor.Statistics statistics() { return work.executor.statistics(); }
     public static void close() { work.executor.close(); }

@@ -91,6 +91,17 @@ public class PluginRealm extends OwnedRealm {
         if (request) group.closeWhenIdle(this);
         if (finish) closeResources();
     }
+    void finishReload(ReloadRealmGroup group) throws IOException {
+        try {
+            closeResources();
+        } finally {
+            // A retired realm may still be reachable through non-host objects. It must
+            // not keep every realm of that generation alive after the close barrier.
+            synchronized (this) {
+                if (reloadGroup == group) reloadGroup = null;
+            }
+        }
+    }
     protected void closeResources() throws IOException {
         IOException error = null;
         try { super.close(); } catch (IOException failure) { error = failure; }

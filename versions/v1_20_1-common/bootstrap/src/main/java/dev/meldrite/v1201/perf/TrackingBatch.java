@@ -19,13 +19,14 @@ public final class TrackingBatch {
         boolean attempted;
         TrackingBatch batch;
     }
-    private record Tracked(Entity entity, Vec3 position, Object world, int range, boolean[] nearby) { }
+    private record Tracked(Entity entity, Vec3 position, Object world, int range, int row) { }
     private final ChunkMap storage;
     private final Map<Object, Tracked> tracked;
     private final Map<ServerPlayer, Integer> players;
     private final Vec3[] playerPositions;
     private final Object[] playerWorlds;
     private final int[] views;
+    private final DistanceBatch.Nearby nearby;
 
     private TrackingBatch(ChunkMap storage, List<ServerPlayer> viewers,
                           TrackingSnapshotSource[] sources) {
@@ -36,13 +37,14 @@ public final class TrackingBatch {
         playerWorlds = new Object[viewers.size()];
         views = new int[viewers.size()];
         double[] playerX = new double[viewers.size()], playerZ = new double[viewers.size()];
+        int worldView = NativePlayerDistances.worldView(storage);
         for (int i = 0; i < viewers.size(); i++) {
             ServerPlayer player = viewers.get(i);
             players.put(player, i);
             Vec3 position = playerPositions[i] = player.position();
             playerWorlds[i] = player.level();
             playerX[i] = position.x; playerZ[i] = position.z;
-            views[i] = NativePlayerDistances.view(player, NativePlayerDistances.worldView(storage));
+            views[i] = NativePlayerDistances.view(player, worldView);
         }
         double[] x = new double[sources.length], z = new double[sources.length];
         int[] ranges = new int[sources.length];
@@ -60,10 +62,10 @@ public final class TrackingBatch {
             ranges[i] = source.meldrite$trackingRange();
             if (source.meldrite$canSnapshotTrackingRange()) entities[i] = entity;
         }
-        boolean[][] nearby = DistanceBatch.tracking(x, z, ranges, playerX, playerZ, views);
+        nearby = DistanceBatch.tracking(x, z, ranges, playerX, playerZ, views);
         for (int i = 0; i < sources.length; i++) {
             if (entities[i] != null)
-                tracked.put(sources[i], new Tracked(entities[i], positions[i], worlds[i], ranges[i], nearby[i]));
+                tracked.put(sources[i], new Tracked(entities[i], positions[i], worlds[i], ranges[i], i));
         }
     }
 
@@ -116,7 +118,7 @@ public final class TrackingBatch {
         TrackingBatch batch = tick.batch;
         Tracked target = batch.tracked.get(tracker);
         Integer index = batch.players.get(player);
-        if (target == null || index == null || target.nearby[index]) return false;
+        if (target == null || index == null || batch.nearby.get(target.row, index)) return false;
         TrackingSnapshotSource source = (TrackingSnapshotSource) tracker;
         if (source.meldrite$hasTrackingListener(player) || !source.meldrite$canSnapshotTrackingRange()) return false;
         Entity entity = source.meldrite$trackedEntity();

@@ -6,4 +6,7 @@ import org.bukkit.craftbukkit.v1_20_R1.CraftWorld;
 public interface WorldBukkitAccess {
     CraftWorld meldrite$getBukkitWorld();
     void meldrite$setBukkitWorld(CraftWorld world);
+    void meldrite$beginEntityRemoval();
+    void meldrite$endEntityRemoval(boolean possiblyStale);
+    boolean meldrite$canCountVisibleEntities();
 }

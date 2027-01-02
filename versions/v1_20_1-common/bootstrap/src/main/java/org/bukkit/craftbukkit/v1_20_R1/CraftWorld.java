@@ -135,21 +135,32 @@ public class CraftWorld extends dev.meldrite.paper.facade.WorldAdapter {
         return manager.getChunkFuture(x, z, net.minecraft.world.level.chunk.ChunkStatus.FULL, generate)
                 .thenApply(result -> result.map(loaded -> chunk(x, z), unloaded -> null));
     }
-    private java.util.stream.Stream<net.minecraft.world.level.chunk.LevelChunk> loadedChunks() {
+    private it.unimi.dsi.fastutil.objects.ObjectCollection<net.minecraft.server.level.ChunkHolder> visibleHolders() {
         var world = getHandle();
         dev.meldrite.v1201.compat.NativeEntityExtensions.requireThread(world);
         var storage = (dev.meldrite.v1201.hook.ThreadedAnvilChunkStoragePaperAccessMixin) world.getChunkSource().chunkMap;
-        return storage.meldrite$getChunkHolders().values().stream()
-                .flatMap(holder -> holder.getFullChunkFuture()
-                        .getNow(net.minecraft.server.level.ChunkHolder.UNLOADED_LEVEL_CHUNK).left().stream());
+        return storage.meldrite$getChunkHolders().values();
     }
-    @Override public int getChunkCount() { return Math.toIntExact(loadedChunks().count()); }
+    @Override public int getChunkCount() {
+        int count = 0;
+        for (var holder : visibleHolders()) if (holder.getFullChunk() != null) count++;
+        return count;
+    }
     @Override public org.bukkit.Chunk[] getLoadedChunks() {
-        return loadedChunks()
-                .map(nativeChunk -> chunk(nativeChunk.getPos().x, nativeChunk.getPos().z)).toArray(org.bukkit.Chunk[]::new);
+        var chunks = new java.util.ArrayList<org.bukkit.Chunk>();
+        for (var holder : visibleHolders()) {
+            var loaded = holder.getFullChunk();
+            if (loaded != null) chunks.add(chunk(loaded.getPos().x, loaded.getPos().z));
+        }
+        return chunks.toArray(org.bukkit.Chunk[]::new);
     }
     @Override public int getTileEntityCount() {
-        return loadedChunks().mapToInt(nativeChunk -> nativeChunk.getBlockEntities().size()).sum();
+        int count = 0;
+        for (var holder : visibleHolders()) {
+            var loaded = holder.getFullChunk();
+            if (loaded != null) count += loaded.getBlockEntities().size();
+        }
+        return count;
     }
     @Override public org.bukkit.ChunkSnapshot getEmptyChunkSnapshot(int x, int z, boolean includeBiome, boolean includeBiomeTempRain) {
         getHandle();
@@ -1042,8 +1053,14 @@ public class CraftWorld extends dev.meldrite.paper.facade.WorldAdapter {
         return entity == null ? null : dev.meldrite.v1201.compat.NativeEntityExtensions.bukkit(entity);
     }
     @Override public int getEntityCount() {
+        var world = getHandle();
+        dev.meldrite.v1201.compat.NativeEntityExtensions.requireThread(world);
+        if (((WorldBukkitAccess) world).meldrite$canCountVisibleEntities()) {
+            var manager = ((dev.meldrite.v1201.hook.ServerWorldPaperAccessMixin) world).meldrite$entityManager();
+            return ((dev.meldrite.v1201.compat.NativeEntitySectionAccess) manager).meldrite$visibleEntityCount();
+        }
         int count = 0;
-        for (var entity : getNMSEntities()) if (!entity.isRemoved()) count++;
+        for (var entity : world.getAllEntities()) if (!entity.isRemoved()) count++;
         return count;
     }
     @Override public <T extends org.bukkit.entity.Entity> java.util.Collection<T> getEntitiesByClass(Class<T> type) {
@@ -1063,7 +1080,11 @@ public class CraftWorld extends dev.meldrite.paper.facade.WorldAdapter {
     private <T extends org.bukkit.entity.Entity> java.util.List<T> collectEntities(Class<T> type) {
         Class<?> nativeType = nativeQueryType(type);
         var result = new java.util.ArrayList<T>();
-        for (var nativeEntity : getNMSEntities()) {
+        var world = getHandle();
+        Iterable<? extends net.minecraft.world.entity.Entity> candidates =
+                nativeType == net.minecraft.server.level.ServerPlayer.class && world.getServer().isSameThread()
+                ? world.players() : world.getAllEntities();
+        for (var nativeEntity : candidates) {
             if (nativeType != null && !nativeType.isInstance(nativeEntity)) continue;
             var entity = dev.meldrite.v1201.compat.NativeEntityExtensions.bukkit(nativeEntity);
             if (type.isInstance(entity) && entity.isValid()) result.add(type.cast(entity));
@@ -1073,15 +1094,19 @@ public class CraftWorld extends dev.meldrite.paper.facade.WorldAdapter {
     private <T extends org.bukkit.entity.Entity> java.util.List<T> collectEntities(Class<?>[] types,
             java.util.function.Function<org.bukkit.entity.Entity, T> match) {
         java.util.Objects.requireNonNull(types, "types");
+        if (types.length == 0) return new java.util.ArrayList<>();
         var nativeTypes = new Class<?>[types.length];
         boolean filterNative = true;
+        boolean playersOnly = true;
         for (int i = 0; i < types.length; i++) {
             nativeTypes[i] = nativeQueryType(java.util.Objects.requireNonNull(types[i], "type"));
             filterNative &= nativeTypes[i] != null;
+            playersOnly &= nativeTypes[i] == net.minecraft.server.level.ServerPlayer.class;
         }
-        var nativeEntities = getNMSEntities();
+        var world = getHandle();
+        Iterable<? extends net.minecraft.world.entity.Entity> nativeEntities = playersOnly && world.getServer().isSameThread()
+                ? world.players() : world.getAllEntities();
         var result = new java.util.ArrayList<T>();
-        if (types.length == 0) return result;
         for (var nativeEntity : nativeEntities) {
             if (filterNative && !matchesAny(nativeEntity, nativeTypes)) continue;
             var entity = dev.meldrite.v1201.compat.NativeEntityExtensions.bukkit(nativeEntity);
